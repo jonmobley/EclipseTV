@@ -200,8 +200,8 @@
 - Frame names (2026-11-14): `CameraFrame.name` (optional, ≤40 chars); `CameraFrameStore.displayName(for:)` falls back to
   "Frame N" by creation order. Renamed from a preset tile's ⋯ → Rename Frame or by holding a frame in full-screen Camera.
   Preset tiles show the name (or "Camera Preset"). Syncs as CloudKit field `CameraFrame.name`, written only when a frame
-  has a name: **the field must be deployed Development → Production in the CloudKit Console** before names sync in
-  TestFlight/App Store builds (until then a renamed frame's save is refused there; unnamed frames are unaffected).
+  has a name. The field is deployed to Production (checked in the CloudKit Console 2026-11-29), so names sync in
+  TestFlight/App Store builds.
 - Other apps' music (2026-11-14, `AppAudioSession.swift`): Eclipse must never stop Spotify etc. just by being open.
   Launch sets `.ambient`; audible video uses `.playback` + `.mixWithOthers` (non-mixing only when Pause Music for
   Video is on); the camera has `automaticallyConfiguresApplicationAudioSession = false`, records with
@@ -351,8 +351,9 @@
   records `playlist-<UUID>`, never parented, last writer wins on `modifiedAt` (tie → remote). Protected items
   (Background Music + Chill Low Fi) never sync; `caf` and files over 200 MB stay on the phone. Clocks and
   acknowledgements live in `MusicSyncLedger`, not in the saved track/playlist format. Playlists keep song ids the
-  phone has no file for yet (`MusicSyncPolicy.mergeOrder` on reorder). **Both record types must be deployed
-  Development → Production in the CloudKit Console** before music syncs in TestFlight/App Store builds.
+  phone has no file for yet (`MusicSyncPolicy.mergeOrder` on reorder). Both record types are deployed to
+  Production (checked 2026-11-29). A new CloudKit field or record type still needs Deploy Schema Changes in the
+  Console (container iCloud.com.mobleypro.eclipse.EclipseiPhone) before release builds can save it.
 - Mac remote on iPhone/iPad is the Mac's own page (2026-11-25, `MacRemote/`): Settings → Connect to Mac (or an
   `eclipse://mac-remote` QR / link) finds the Mac, then `MacRemoteWebViewController` shows the remote page that Eclipse
   on the Mac serves (eclipsepro `EclipsePro/RemoteControl/WebRemote`). There is no second, hand-built remote screen any
