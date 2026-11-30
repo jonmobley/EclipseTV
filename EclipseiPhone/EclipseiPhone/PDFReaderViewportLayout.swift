@@ -9,12 +9,14 @@ import UIKit
 
 /// Viewport geometry for the phone PDF reader (`PDFRemoteViewController`).
 ///
-/// The reader always frames the page the way the audience sees it: a panel in
-/// the output shape (Display Mode aspect, or a custom screen size), whether or
-/// not a projector is attached yet, in both phone orientations. The panel is
-/// the exact mirror of the TV. The rest of the stage shows the surrounding page
-/// dimmed (`PDFAudienceFrameView`), so a 16:9 panel on a portrait phone is no
-/// longer a sliver with nothing around it.
+/// While the reader is the live PDF on a connected screen (AirPlay / HDMI), it
+/// frames the page the way the audience sees it: a panel in the output shape
+/// (Display Mode aspect, or a custom screen size), the exact mirror of the TV,
+/// with the surrounding page dimmed (`PDFAudienceFrameView`).
+///
+/// Otherwise (a phone Preview, Practice Mode, nothing connected) the page fills
+/// the whole stage (owner's call, 2026-11-29): boxing it to a wide LED wall's
+/// shape left a thin strip in a mostly black screen.
 enum PDFReaderViewportLayout {
 
     // MARK: - Geometry
@@ -23,18 +25,22 @@ enum PDFReaderViewportLayout {
     /// frame reads as a frame and some dimmed page shows around it.
     static let framePanelInset: CGFloat = 12
 
-    /// Frame for the reader's audience panel inside `stageBounds`.
+    /// Frame for the reader's page panel inside `stageBounds`.
     ///
     /// - Parameters:
     ///   - stageBounds: Bounds of the reader stage (the safe area above the ribbon).
+    ///   - mirrorsScreen: True while the reader drives a connected screen; only
+    ///     then is the panel boxed to the output shape.
     ///   - aspect: Output width ÷ height; defaults to the current output shape.
-    /// - Returns: The largest centered rect of `aspect` inside the inset stage,
-    ///   or `.zero` when it does not fit.
+    /// - Returns: The whole stage when not mirroring; otherwise the largest
+    ///   centered rect of `aspect` inside the inset stage, or `.zero` when it does not fit.
     static func panelRect(
         in stageBounds: CGRect,
+        mirrorsScreen: Bool = true,
         aspect: CGFloat = ExternalOutputSettings.outputAspectRatio
     ) -> CGRect {
         guard stageBounds.width > 0, stageBounds.height > 0 else { return .zero }
+        guard mirrorsScreen else { return stageBounds }
         let framed = stageBounds.insetBy(dx: framePanelInset, dy: framePanelInset)
         guard framed.width > 0, framed.height > 0 else { return .zero }
         return ExternalOutputSettings.panelRect(in: framed, aspect: aspect)

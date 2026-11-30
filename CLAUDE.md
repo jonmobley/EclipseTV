@@ -250,6 +250,10 @@
   a row taller than the screen (zoomed in) scrolls freely and stops at its edge. A pinch clears the lit preset.
   Default is Fit with natural scrolling. PDF tile pictures are 960 on the long side (`PDFThumbnailStore.renderSize`, `<id>-v2.jpg`).
   A hero refresh can un-hide the still picture (e.g. `clearWebPreview`), so `showPDFPreview` re-hides it every time.
+- PDF reader shape (2026-11-29, `PDFReaderViewportLayout.panelRect(mirrorsScreen:)`): the full-screen reader (⋯ Preview,
+  hero expand) fills the whole screen. Only while it is the live PDF on an attached AirPlay / HDMI screen
+  (`ExternalDisplayManager.isConnected`) is the page boxed to the output shape with the dimmed surround and outline. The owner
+  found the box wrong for reading: a wide custom size (LED wall) left a thin strip in a mostly black screen.
 - PDF reader zoom snap (2026-11-14): pinching in `PDFRemoteViewController` catches where the current page exactly fills
   the audience frame's width and where it fills its height (`PDFZoomSnap`, ±4% hold band, light haptic on entry). It
   rides the scroll view's own pinch recognizer (added target, never the delegate). Holding sets the zoom, and the scroll

@@ -10,9 +10,9 @@ import PDFKit
 
 /// Phone-side PDF reader that drives a live AirPlay PDFView.
 ///
-/// Frames the page the way the audience sees it (Display Mode aspect or custom
-/// screen size), with or without a projector, in both phone orientations — see
-/// `PDFReaderViewportLayout`. The framed panel is the exact TV mirror; a
+/// While it is the live PDF on a connected screen, frames the page the way the
+/// audience sees it (Display Mode aspect or custom screen size); otherwise the
+/// page fills the screen — see `PDFReaderViewportLayout`. The framed panel is the exact TV mirror; a
 /// display-only copy behind it shows the surrounding page dimmed
 /// (`PDFAudienceFrameView`), and drags anywhere on the stage move the frame's
 /// PDF (`PDFReaderStageView`). A page counter and
@@ -82,8 +82,8 @@ final class PDFRemoteViewController: UIViewController {
         driver?.becomeActive()
     }
 
-    /// Turns with the phone: the audience frame keeps the output shape either way,
-    /// so a turned phone just gives the framed page more room.
+    /// Turns with the phone: a framed page keeps the output shape either way,
+    /// so a turned phone just gives it more room.
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         .allButUpsideDown
     }
@@ -230,6 +230,13 @@ final class PDFRemoteViewController: UIViewController {
         present(alert, animated: true)
     }
 
+    /// True while this reader is the live PDF on an attached screen (AirPlay /
+    /// HDMI). Only then is the page boxed to the screen's shape.
+    private var mirrorsConnectedScreen: Bool {
+        let mgr = ExternalDisplayManager.shared
+        return mgr.isConnected && mgr.isPDFLive && mgr.livePDFDocumentId == document.id
+    }
+
     /// Sizes the audience frame for the stage. Skips when the frame is unchanged
     /// so layout passes don't reset the user's zoom.
     private func layoutPhonePDFViewport(force: Bool) {
@@ -237,9 +244,13 @@ final class PDFRemoteViewController: UIViewController {
         let bounds = stage.bounds
         guard bounds.width > 0, bounds.height > 0 else { return }
 
-        let panel = PDFReaderViewportLayout.panelRect(in: bounds)
+        let mirrors = mirrorsConnectedScreen
+        let panel = PDFReaderViewportLayout.panelRect(in: bounds, mirrorsScreen: mirrors)
         if !force, panel == lastPanelFrame { return }
         lastPanelFrame = panel
+        // Filling the screen there is nothing outside the page to dim or outline.
+        frameOverlay.isHidden = !mirrors
+        contextPDFView?.isHidden = !mirrors
 
         if panelView == nil {
             let host = UIView(frame: panel)
@@ -321,8 +332,8 @@ final class PDFRemoteViewController: UIViewController {
         title = latest.title
     }
 
-    /// Relayouts when a display arrives or drops while the reader is open
-    /// (the frame itself only depends on the output shape).
+    /// Relayouts when a display arrives or drops while the reader is open: the
+    /// page is boxed to the screen's shape only while one is attached.
     @objc private func externalDisplayChanged() {
         layoutPhonePDFViewport(force: false)
     }
