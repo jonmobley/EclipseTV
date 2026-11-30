@@ -72,9 +72,13 @@ extension LibraryThumbnailCell {
         guard namesBelow else { return }
         // Two-line captions (Prompter excerpt, Countdown end time) keep only
         // their first line, the card's name.
-        let title = captionLabel.isHidden
-            ? nil
-            : captionLabel.text?.components(separatedBy: "\n").first
+        let firstLine = captionLabel.text?.components(separatedBy: "\n").first
+        // A second pass (the Camera tile re-runs this when its live preview
+        // attaches) finds the caption already hidden by the first one: keep
+        // the name that pass moved down instead of blanking it.
+        let alreadyMoved = captionLabel.isHidden && !hidesCaptions
+            && !nameLabel.isHidden && nameLabel.text == firstLine
+        let title = captionLabel.isHidden && !alreadyMoved ? nil : firstLine
         nameLabel.text = title
         nameLabel.isHidden = (title ?? "").isEmpty
         captionLabel.isHidden = true
