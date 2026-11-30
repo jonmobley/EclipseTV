@@ -206,8 +206,8 @@
 - Frame names (2026-11-14): `CameraFrame.name` (optional, ≤40 chars); `CameraFrameStore.displayName(for:)` falls back to
   "Frame N" by creation order. Renamed from a preset tile's ⋯ → Rename Frame or by holding a frame in full-screen Camera.
   Preset tiles show the name (or "Camera Preset"). Syncs as CloudKit field `CameraFrame.name`, written only when a frame
-  has a name: **the field must be deployed Development → Production in the CloudKit Console** before names sync in
-  TestFlight/App Store builds (until then a renamed frame's save is refused there; unnamed frames are unaffected).
+  has a name. The field is deployed to Production (checked in the CloudKit Console 2026-11-29), so names sync in
+  TestFlight/App Store builds.
 - Other apps' music (2026-11-14, `AppAudioSession.swift`): Eclipse must never stop Spotify etc. just by being open.
   Launch sets `.ambient`; audible video uses `.playback` + `.mixWithOthers` (non-mixing only when Pause Music for
   Video is on); the camera has `automaticallyConfiguresApplicationAudioSession = false`, records with
@@ -264,6 +264,10 @@
   DirectAdjust (Live Lock, Blackout hold, phone Preview, another Show live, remote operator, tucked hero). The browser
   is presented inside a nav controller, so its `viewWillDisappear` must also check `navigationController?.isBeingDismissed`:
   without that it never handed the warm page back and the hero showed a still after Close.
+- PDF reader shape (2026-11-29, `PDFReaderViewportLayout.panelRect(mirrorsScreen:)`): the full-screen reader (⋯ Preview,
+  hero expand) fills the whole screen. Only while it is the live PDF on an attached AirPlay / HDMI screen
+  (`ExternalDisplayManager.isConnected`) is the page boxed to the output shape with the dimmed surround and outline. The owner
+  found the box wrong for reading: a wide custom size (LED wall) left a thin strip in a mostly black screen.
 - PDF reader zoom snap (2026-11-14): pinching in `PDFRemoteViewController` catches where the current page exactly fills
   the audience frame's width and where it fills its height (`PDFZoomSnap`, ±4% hold band, light haptic on entry). It
   rides the scroll view's own pinch recognizer (added target, never the delegate). Holding sets the zoom, and the scroll
@@ -374,8 +378,9 @@
   records `playlist-<UUID>`, never parented, last writer wins on `modifiedAt` (tie → remote). Protected items
   (Background Music + Chill Low Fi) never sync; `caf` and files over 200 MB stay on the phone. Clocks and
   acknowledgements live in `MusicSyncLedger`, not in the saved track/playlist format. Playlists keep song ids the
-  phone has no file for yet (`MusicSyncPolicy.mergeOrder` on reorder). **Both record types must be deployed
-  Development → Production in the CloudKit Console** before music syncs in TestFlight/App Store builds.
+  phone has no file for yet (`MusicSyncPolicy.mergeOrder` on reorder). Both record types are deployed to
+  Production (checked 2026-11-29). A new CloudKit field or record type still needs Deploy Schema Changes in the
+  Console (container iCloud.com.mobleypro.eclipse.EclipseiPhone) before release builds can save it.
 - Mac remote on iPhone/iPad is the Mac's own page (2026-11-25, `MacRemote/`): Settings → Connect to Mac (or an
   `eclipse://mac-remote` QR / link) finds the Mac, then `MacRemoteWebViewController` shows the remote page that Eclipse
   on the Mac serves (eclipsepro `EclipsePro/RemoteControl/WebRemote`). There is no second, hand-built remote screen any

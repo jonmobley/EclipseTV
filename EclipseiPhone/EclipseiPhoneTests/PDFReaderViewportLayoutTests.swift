@@ -52,6 +52,22 @@ struct PDFReaderViewportLayoutTests {
         }
     }
 
+    @Test func withoutAConnectedScreenThePageFillsTheStage() {
+        for stage in [portraitStage, landscapeStage] {
+            let panel = PDFReaderViewportLayout.panelRect(
+                in: stage, mirrorsScreen: false, aspect: 2048.0 / 768.0
+            )
+            #expect(panel == stage)
+        }
+    }
+
+    @Test func mirroringAWideWallStillFramesItsShape() {
+        let panel = PDFReaderViewportLayout.panelRect(
+            in: portraitStage, mirrorsScreen: true, aspect: 2048.0 / 768.0
+        )
+        #expect(abs(panel.width / panel.height - 2048.0 / 768.0) < 0.01)
+    }
+
     @Test func contextColumnSpansTheStageHeightUnderTheFrame() {
         let panel = PDFReaderViewportLayout.panelRect(in: portraitStage, aspect: 16.0 / 9.0)
         let context = PDFReaderViewportLayout.contextRect(for: panel, in: portraitStage)
