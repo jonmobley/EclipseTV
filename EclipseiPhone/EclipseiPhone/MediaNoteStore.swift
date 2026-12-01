@@ -24,16 +24,16 @@ enum MediaNoteVisibility: String, CaseIterable {
 ///
 /// Never sent on Multipeer or written onto `LibraryItemDTO`, so TV manifest
 /// replaces cannot wipe them. Photo and video notes sync through iCloud on the
-/// item's `MediaItem` record (`note`), so the Mac app shows them too. Notes on
-/// other card kinds stay on this iPhone for now: their iCloud records have no
-/// `note` field yet. Cleared when the card is deleted.
+/// item's `MediaItem` record (`note`); website, PDF, slideshow, countdown and poll
+/// notes on their own record (`note`), so the Mac app shows them too. Prompter
+/// notes stay on this iPhone. Cleared when the card is deleted.
 enum MediaNoteStore {
     private static let notesKey = "EclipseTV.media.notes"
     private static let visibilityKey = "EclipseTV.media.notesVisibility"
     /// Ids whose note the user deleted, so iCloud is told `""` instead of
     /// leaving the old text on other devices.
     private static let clearedKey = "EclipseTV.media.notesCleared"
-    private static let firstUploadKey = "EclipseTV.media.notesFirstUploadQueued"
+    private static let firstUploadKey = "EclipseTV.media.notesFirstUploadQueuedV2"
 
     static let didChangeNotification = Notification.Name("MediaNoteStore.didChange")
 

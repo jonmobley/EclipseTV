@@ -162,7 +162,7 @@ final class MediaNoteComposerViewController: UIViewController {
         let before = MediaNoteStore.note(forId: itemId)
         MediaNoteStore.setNote(textView.text, forId: itemId)
         guard MediaNoteStore.note(forId: itemId) != before else { return }
-        EclipseSyncController.shared.backend.scheduleMediaPrefsSave(libraryId: itemId)
+        EclipseSyncController.shared.scheduleNoteSave(forId: itemId)
     }
 
     @objc private func doneTapped() {
