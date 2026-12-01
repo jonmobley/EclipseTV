@@ -117,6 +117,11 @@
 
 ## TestFlight builds
 
+- Apple TV is its own App Store Connect app, "EclipseTV" (id 6741536265), so it has its own TestFlight testers.
+  Until 2026-11-30 it had only an external group with an un-sent invite, so the TV's TestFlight showed just the iPhone
+  app. It now has internal group "VIP" (all builds, automatic) with the owner's two Apple IDs; new TV uploads reach it
+  with no review. Internal testers are added with `POST /v1/betaTesters` (email + group); linking an existing tester
+  id to the group returns 409 "Tester(s) cannot be assigned".
 - The iPhone project reads LivePollKit / EclipsePhoneCameraClient from `../../eclipsepro/Packages` (and CamTailKit from `../../CamTail`), i.e. whatever branch `~/apps/eclipsepro` has checked out. To archive against eclipsepro `main` without touching that checkout, lay out worktrees side by side in a scratch dir (`<dir>/EclipseTV`, `<dir>/eclipsepro`, `<dir>/CamTail` symlink) and archive from there.
 - Build numbers: current scheme is `YYYYMMDDNN`; pass it explicitly (`Scripts/set_build_number.sh 2026101801`) since the script's default `YYYYMMDD.minute` sorts below it.
 - Upload from the CLI (2026-11-14): `xcodebuild archive … -allowProvisioningUpdates`, then
