@@ -118,7 +118,7 @@ struct MediaNoteStoreTests {
 
     @Test func existingNotesAreQueuedForUploadOnce() {
         let id = uniqueId()
-        let key = "EclipseTV.media.notesFirstUploadQueued"
+        let key = "EclipseTV.media.notesFirstUploadQueuedV2"
         let previous = UserDefaults.standard.object(forKey: key)
         defer {
             MediaNoteStore.clear(forId: id)

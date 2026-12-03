@@ -49,24 +49,32 @@ extension CloudKitSyncEngine {
                 )
             }
             if let page = WebPageStore.shared.page(id: uuid) {
-                return CloudKitRecordMapper.makeWebPageRecord(
-                    from: page, existing: existing
+                return CloudKitRecordMapper.withCardNote(
+                    CloudKitRecordMapper.makeWebPageRecord(from: page, existing: existing)
                 )
             }
             if let show = SlideshowStore.shared.slideshow(id: uuid) {
-                return makeSlideshowRecordToSave(show, existing: existing)
+                return CloudKitRecordMapper.withCardNote(
+                    makeSlideshowRecordToSave(show, existing: existing)
+                )
             }
             if let item = CountdownStore.shared.countdown(id: uuid) {
-                return makeCountdownRecordToSave(item, existing: existing)
+                return CloudKitRecordMapper.withCardNote(
+                    makeCountdownRecordToSave(item, existing: existing)
+                )
             }
             if let card = TemplateCardStore.shared.card(id: uuid) {
                 return makeTemplateCardRecordToSave(card, existing: existing)
             }
             if let item = LivePollStore.shared.poll(id: uuid) {
-                return makeLivePollRecordToSave(item, existing: existing)
+                return CloudKitRecordMapper.withCardNote(
+                    makeLivePollRecordToSave(item, existing: existing)
+                )
             }
             if let doc = PDFStore.shared.documents.first(where: { $0.id == uuid }) {
-                return makePDFRecordToSave(doc, existing: existing)
+                return CloudKitRecordMapper.withCardNote(
+                    makePDFRecordToSave(doc, existing: existing)
+                )
             }
             if CameraFrameStore.shared.image(for: uuid) != nil {
                 return makeCameraFrameRecordToSave(id: uuid, existing: existing)

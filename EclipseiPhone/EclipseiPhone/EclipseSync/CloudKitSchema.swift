@@ -89,6 +89,20 @@ enum CloudKitSchema {
         static let note = "note"
     }
 
+    /// Fields shared by the card record types that carry a presenter note
+    /// (`WebPage`, `PDFDoc`, `Slideshow`, `Countdown`, `LivePoll`). The record name
+    /// is the card's UUID string, which is also its `MediaNoteStore` key.
+    enum CardKey {
+        /// Presenter note (`""` = deleted; absent = never set by any device).
+        static let note = "note"
+    }
+
+    /// Record types that carry `CardKey.note`. Prompter and template cards do not.
+    static let cardNoteRecordTypes: Set<String> = [
+        RecordType.webPage, RecordType.pdfDoc, RecordType.slideshow,
+        RecordType.countdown, RecordType.livePoll
+    ]
+
     enum PDFKey {
         static let title = "title"
         static let createdAt = "createdAt"

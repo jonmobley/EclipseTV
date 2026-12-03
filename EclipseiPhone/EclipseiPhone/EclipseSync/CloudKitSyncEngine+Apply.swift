@@ -35,6 +35,13 @@ extension CloudKitSyncEngine {
     }
 
     func applyChildRecord(_ record: CKRecord) {
+        // A note edited here and not yet sent must not be overwritten by the older
+        // server copy; the pending save will carry it up.
+        CloudKitRecordMapper.applyRemoteCardNote(
+            from: record,
+            hasPendingLocalEdits: engine?.state.pendingRecordZoneChanges
+                .contains(.saveRecord(record.recordID)) ?? false
+        )
         switch record.recordType {
         case CloudKitSchema.RecordType.mediaItem:
             applyRemoteMedia(record)
