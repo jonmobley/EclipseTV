@@ -18,7 +18,8 @@ extension OverlayCardScoreboardContent {
     func scoreValue(
         _ score: Int,
         key: String,
-        fontSize: CGFloat
+        fontSize: CGFloat,
+        color: Color? = nil
     ) -> some View {
         let hitPad = flankButtonSize + flankSpacing
         Text("\(score)")
@@ -27,7 +28,7 @@ extension OverlayCardScoreboardContent {
                 weight: style.titleWeight.weight,
                 design: style.fontDesign.design
             ))
-            .foregroundColor(labelColor(style.textColor.color))
+            .foregroundColor(labelColor(color ?? style.textColor.color))
             .monospacedDigit()
             .overlay(alignment: .leading) {
                 if interactionOverlay, onAdjustScore != nil {
