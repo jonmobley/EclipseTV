@@ -17,6 +17,13 @@ final class QuestPollSessionStore {
         "QuestPollSessionStore.didChange"
     )
 
+    /// Posted when only the Controls sheet has something new to show: the
+    /// QR button's label, the Screen menu's ticks, the time left, results,
+    /// or a tap being on its way. The Show page ignores it.
+    static let controlsDidChangeNotification = Notification.Name(
+        "QuestPollSessionStore.controlsDidChange"
+    )
+
     private(set) var session: LivePollSession?
     /// ShowLivePoll.id owning the live room, when started from a card.
     private(set) var membershipId: UUID?
@@ -127,7 +134,10 @@ final class QuestPollSessionStore {
 
     /// Marks a host-control round-trip so ribbon taps do not stack.
     func setControlInFlight(_ inFlight: Bool) {
+        guard isControlInFlight != inFlight else { return }
         isControlInFlight = inFlight
+        // Controls greys its buttons while a tap is on its way.
+        NotificationCenter.default.post(name: Self.controlsDidChangeNotification, object: nil)
     }
 
     /// Ribbon index for the current room, or 0 when idle.
@@ -228,7 +238,16 @@ final class QuestPollSessionStore {
         from before: QuestPollSessionSnapshot
     ) -> QuestPollSessionChange {
         let change = QuestPollSessionChange.classify(from: before, to: snapshot)
-        guard change != .none else { return .none }
+        guard change != .none else {
+            // Nothing for the Show page, but Controls may show it (QR
+            // label, Screen ticks, time left, results).
+            if QuestPollSessionChange.controlsChanged(from: before, to: snapshot) {
+                NotificationCenter.default.post(
+                    name: Self.controlsDidChangeNotification, object: nil
+                )
+            }
+            return .none
+        }
         lastChange = change
         NotificationCenter.default.post(name: Self.didChangeNotification, object: nil)
         return change
