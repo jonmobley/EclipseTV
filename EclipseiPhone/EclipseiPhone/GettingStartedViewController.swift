@@ -70,7 +70,7 @@ final class GettingStartedViewController: UITableViewController {
             and tapping the preview opens Controls. ⋯ Practice rehearses on this \
             iPhone without opening a room. Add Q&A from + for audience questions: \
             tap the live preview to see them and put one on screen. Your plan, \
-            sign-out, and account are in Settings → QuestPoll.
+            sign-out, and account are in Settings → Eclipse Polls.
             """,
             systemImage: "chart.bar.fill",
             tint: .systemOrange
@@ -114,7 +114,7 @@ final class GettingStartedViewController: UITableViewController {
             body: """
             Landscape (16:9) is the default; Vertical is in Settings → Display Mode. \
             Inside a Show: header Blackout blanks the display, Background sets a \
-            resting image, Screensaver loops a video, + adds media, and QuestPoll \
+            resting image, Screensaver loops a video, + adds media, and a Poll \
             or Countdown run on AirPlay or HDMI.
             """,
             systemImage: "moon.fill",
