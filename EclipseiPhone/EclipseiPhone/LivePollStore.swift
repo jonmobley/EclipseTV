@@ -178,11 +178,23 @@ final class LivePollStore {
     }
 
     /// Deletes every card belonging to `showId`.
+    ///
+    /// The cards are removed from iCloud too, so a deleted Show leaves no
+    /// poll cards behind for other devices to keep downloading. A Show that
+    /// was deleted on another device arrives with its own removals.
     func deleteAll(forShowId showId: UUID) {
-        let before = polls.count
+        let removed = polls.filter { $0.showId == showId }
+        guard !removed.isEmpty else { return }
         polls.removeAll { $0.showId == showId }
-        guard polls.count != before else { return }
+        for item in removed {
+            MediaNoteStore.clear(forId: item.id.uuidString)
+            syncedIds.remove(item.id.uuidString)
+        }
         persist()
+        guard !EclipseSyncController.shared.isApplyingRemote else { return }
+        for item in removed {
+            EclipseSyncController.shared.backend.scheduleLivePollDelete(id: item.id)
+        }
     }
 
     /// Drops retired singleton `__eclipse.tool.livePoll` tokens (no pollId).
