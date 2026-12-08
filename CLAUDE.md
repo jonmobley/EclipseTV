@@ -417,3 +417,9 @@
   wiring `iPhoneMainViewController+AppSearch`). Tapping a Show opens it; anything else goes to its page with the typed text
   applied as that page's own filter (`searchingTab`), and typing again returns to the whole-app list. Known limits: only the
   open Show's cards are searched (other Shows by name only), and the Library page's type filter still applies.
+- Web videos (2026-12-08, `WebVideoHeroPlayer`, `LiveHeaderView+WebVideo`): with nothing connected, a live YouTube / Vimeo /
+  direct-file link plays in the hero, in the library video's slot, so transport, Freeze and teardown are shared
+  (`libraryVideoPlaybackState` etc. answer for both). Fit (default) / Fill is ⋯ › Screen Fit on the card, stored in
+  `MediaFitSettings` under the page id, this phone only; the hero poster follows it. The YouTube shell loads as
+  `https://<bundle id>` (`WebVideoLink.appIdentityURL`), YouTube's rule for apps, never as youtube.com. Player errors
+  show as a toast (`WebVideoFailure`). Fill assumes YouTube videos are 16:9.

@@ -835,6 +835,10 @@ final class LibraryGridViewController: UIViewController {
             self?.reloadGridIfSafe()
             self?.refreshLiveHeader()
         }
+        observe(WebVideoFailure.didFailNotification) { [weak self] note in
+            guard let message = note.userInfo?[WebVideoFailure.messageKey] as? String else { return }
+            self?.showPresentationToast(message, duration: 5)
+        }
         observe(ExternalDisplayManager.videoPlaybackDidChangeNotification) { [weak self] _ in
             self?.applyAirPlayVideoPlaybackToHero()
         }

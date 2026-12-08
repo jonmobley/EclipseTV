@@ -787,7 +787,10 @@ final class ExternalDisplayManager {
         let source: PresentationSource
         switch link {
         case .directFile(let url):
-            source = .video(url, isLooping: false, isMuted: false)
+            source = .video(
+                url, isLooping: false, isMuted: false,
+                fill: pageId.map { MediaFitSettings.isFill(forId: $0.uuidString) } ?? false
+            )
         case .youTube, .vimeo:
             source = .webVideo(link)
         }
@@ -797,6 +800,30 @@ final class ExternalDisplayManager {
             preservingCameraOverlay: false,
             liveOverlayId: pageId
         )
+    }
+
+    /// Whether the live video link fills (and crops to) the panel; Fit by default.
+    var isLiveWebVideoFill: Bool {
+        liveWebVideoPageId.map { MediaFitSettings.isFill(forId: $0.uuidString) } ?? false
+    }
+
+    /// Reframes the live video link after its Fit / Fill changed, without restarting it.
+    func refreshLiveWebVideoFit() {
+        guard isWebVideoLive, let source = lastSource else { return }
+        let fill = isLiveWebVideoFill
+        switch source.content {
+        case .webVideo:
+            presentationVC?.setWebVideoFill(fill)
+        case .video(let url, let isLooping, let isMuted):
+            lastSource = .video(
+                url, isLooping: isLooping, isMuted: isMuted,
+                startAt: source.videoStartAt, autoplay: source.videoAutoplay, fill: fill
+            )
+            presentationVC?.playerLayer?.videoGravity =
+                PresentationViewController.videoGravity(fill: fill)
+        default:
+            break
+        }
     }
 
     /// Whether a web-video card is the active presentation source.

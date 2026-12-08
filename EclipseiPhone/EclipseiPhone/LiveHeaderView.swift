@@ -68,6 +68,8 @@ final class LiveHeaderView: UIView {
     var libraryVideoPlayer: AVPlayer?
     var libraryVideoLayer: AVPlayerLayer?
     var libraryVideoItemId: String?
+    /// YouTube / Vimeo embed in the library video's slot (`LiveHeaderView+WebVideo`).
+    var webVideoPlayer: WebVideoHeroPlayer?
     var libraryVideoIsLooping = false
     /// The hero's library video plays its cross-faded loop.
     var libraryVideoBlendsLoop = false
@@ -587,6 +589,8 @@ final class LiveHeaderView: UIView {
         systemImage: String?,
         fillColor: UIColor,
         thumbnail: UIImage? = nil,
+        thumbnailContentMode: UIView.ContentMode = .scaleAspectFill,
+        keepVideoPreview: Bool = false,
         keepWebPreview: Bool = false,
         keepScreensaverPreview: Bool = false,
         keepCameraPreview: Bool = false,
@@ -602,6 +606,7 @@ final class LiveHeaderView: UIView {
             + ":web\(keepWebPreview):ss\(keepScreensaverPreview):cam\(keepCameraPreview)"
             + ":pdf\(keepPDFPreview)"
             + ":badge\(showLiveBadge):transport\(showsTransport)"
+            + ":fit\(thumbnailContentMode.rawValue):video\(keepVideoPreview)"
         )
         applyContent(key: key) {
             // After the snapshot, and only for previews this overlay is not keeping.
@@ -617,12 +622,15 @@ final class LiveHeaderView: UIView {
             if !keepPDFPreview {
                 self.clearPDFPreview()
             }
-            self.clearLibraryVideoPreview()
+            if !keepVideoPreview {
+                self.clearLibraryVideoPreview()
+            }
             self.hideCountdownClock()
             self.hidePrompterLines()
             self.backgroundColor = fillColor
-            // Background / website / camera art always fills the hero.
-            self.imageView.contentMode = .scaleAspectFill
+            // Background / website / camera art fills the hero; a video link's
+            // poster follows its Fit / Fill.
+            self.imageView.contentMode = thumbnailContentMode
             self.imageView.image = thumbnail
             self.imageView.isHidden = thumbnail == nil
             if let systemImage {

@@ -323,7 +323,9 @@ extension PresentationViewController {
 
     /// Loads a YouTube / Vimeo shell into the transition overlay.
     private func installIncomingWebVideo(_ link: WebVideoLink, generation: Int) {
-        guard let html = WebVideoShellHTML.document(for: link),
+        guard let html = WebVideoShellHTML.document(
+                  for: link, fill: ExternalDisplayManager.shared.isLiveWebVideoFill
+              ),
               let base = link.shellBaseURL else {
             notifyIfCurrent(generation)
             return
