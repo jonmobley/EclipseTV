@@ -63,7 +63,7 @@ final class GettingStartedViewController: UITableViewController {
             title: "Polls",
             body: """
             Add Poll from + inside a Show and pick one of your polls, or tap + \
-            there to write a new one (sign in with your polls.eclipseapp.com email once). \
+            there to write a new one (sign in with your queso.live email once). \
             ⋯ Edit Poll changes its questions. Tapping the card puts it \
             on AirPlay or HDMI (or the preview on this iPhone when nothing is connected); EclipseTV alone can't show it. The \
             ribbon under the live preview cues Join, each question, and its results, \
