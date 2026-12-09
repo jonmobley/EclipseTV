@@ -56,6 +56,9 @@ extension LibraryGridViewController {
         var showsSlideshowRibbon: Bool
         /// iPhone landscape: no marketing carousel on Home.
         var hidesHero: Bool = false
+        /// Display Mode whose tile shape the live ribbon uses
+        /// (see `ribbonThumbOrientation`).
+        var ribbonOrientation: ExternalOutputOrientation = ExternalOutputSettings.orientation
 
         /// Home with nothing playing — the state to assume once the controller is gone.
         static let home = HomeLayoutState(
@@ -108,7 +111,8 @@ extension LibraryGridViewController {
                 return Self.slideshowRibbonSection(
                     containerWidth: width,
                     sectionInset: sectionInset,
-                    spacing: spacing
+                    spacing: spacing,
+                    orientation: live.ribbonOrientation
                 )
             case .shows:
                 if live.isShowMode {
@@ -480,12 +484,14 @@ extension LibraryGridViewController {
     private static func slideshowRibbonSection(
         containerWidth: CGFloat,
         sectionInset: CGFloat,
-        spacing: CGFloat
+        spacing: CGFloat,
+        orientation: ExternalOutputOrientation
     ) -> NSCollectionLayoutSection {
         let thumb = slideshowRibbonThumbSize(
             containerWidth: containerWidth,
             sectionInset: sectionInset,
-            spacing: spacing
+            spacing: spacing,
+            orientation: orientation
         )
 
         let itemSize = NSCollectionLayoutSize(

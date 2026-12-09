@@ -6,7 +6,8 @@
 //
 //  A Show's cards take the output picture's shape (custom screen size or an
 //  odd-shaped screen), and very wide shapes drop columns: one card per row on
-//  a phone held upright, one fewer column on wider panes.
+//  a phone held upright, one fewer column on wider panes. Poll ribbon cues
+//  stay 16:9 even in a Vertical show; slide ribbons keep the show's shape.
 //
 
 import Testing
@@ -76,6 +77,23 @@ struct ShowCardShapeTests {
             orientation: .landscape, cardAspect: 9.0 / 16.0
         )
         #expect(columns == 3)
+    }
+
+    @Test func pollRibbonTilesStaySixteenByNineInVertical() {
+        let orientation = LibraryGridViewController.ribbonThumbOrientation(
+            showsPollCues: true, displayMode: .portrait
+        )
+        let thumb = LibraryGridViewController.slideshowRibbonThumbSize(
+            containerWidth: phoneWidth, sectionInset: inset, spacing: spacing,
+            orientation: orientation
+        )
+        #expect(abs(thumb.width / thumb.height - 16.0 / 9.0) < 0.05)
+    }
+
+    @Test func slideRibbonTilesKeepTheShowsShape() {
+        #expect(LibraryGridViewController.ribbonThumbOrientation(
+            showsPollCues: false, displayMode: .portrait
+        ) == .portrait)
     }
 
     @Test func columnsNeverDropBelowOne() {
