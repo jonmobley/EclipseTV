@@ -185,7 +185,7 @@ struct QuestPollSessionChangeTests {
     @Test func screenSettingRefreshesControls() {
         let base = makeSession(phase: .questionOpen, questionIndex: 0, answeredCount: 2)
         var changed = base
-        changed.display = LivePollDisplay(showTimer: false)
+        changed.display = LivePollDisplay(showTimer: false, keepJoinQR: false, voteSeconds: nil)
         #expect(QuestPollSessionChange.controlsChanged(from: snap(base), to: snap(changed)))
     }
 
