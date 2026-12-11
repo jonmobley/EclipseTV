@@ -423,3 +423,10 @@
   `MediaFitSettings` under the page id, this phone only; the hero poster follows it. The YouTube shell loads as
   `https://<bundle id>` (`WebVideoLink.appIdentityURL`), YouTube's rule for apps, never as youtube.com. Player errors
   show as a toast (`WebVideoFailure`). Fill assumes YouTube videos are 16:9.
+- Search is a pager page of its own, one swipe left of Home (owner's call 2026-12-11: swipe from Home to search and back,
+  like the other tabs). `HomeTab` is unchanged (no tab for it): positions still count from Home = 0, search is -1, and every
+  pager offset goes through `HomeTabPaging.offset(of:pageWidth:)` / `position(forOffset:pageWidth:)`, never `rawValue * width`.
+  `isSearchPageInFront` says the pager rests there while `homeTab` keeps the page search was opened from (Cancel returns to
+  it; a swipe back lands on Home and closes the search in `homeTabDidSettle`). `AppSearchResultsView` is that page, inside
+  the pager, not an overlay. The icon is drawn in the tabs' own type (`HomeTabStripView.tabFont`), grey like an unselected
+  tab, with its glass on the 16 pt page margin; the tab line slides under it (`searchSlotFrame`).
