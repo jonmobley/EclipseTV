@@ -61,7 +61,7 @@
   phone's saved sizes if missing), and any Screen Size change in Settings while a Show is open is saved to that Show
   (`saveScreenSizeToOpenShow`, from the settings notice). Syncs as Show record fields `screenWidth` / `screenHeight`, written only
   when a Show has a size. **Both fields must be deployed to Production in the CloudKit Console before a TestFlight / App Store
-  build**, or Shows with a custom size fail to save to iCloud. The Mac does not read them (its format is per presentation).
+  build**, or Shows with a custom size fail to save to iCloud. The Mac reads and writes them as its Show format (eclipsepro `SyncShow.screenSize`, custom format ↔ size; a Mac build without that ignores them).
   One-time migration: the Landscape Show opened most recently keeps the size that was selected; other Shows start standard.
   New Show is a sheet (`NewShowViewController`): name + Display (Standard 16:9 default, Vertical, saved sizes, Custom Size…).
   A size typed there is held on the sheet until Create, so the open Show's output never moves while the sheet is up.
