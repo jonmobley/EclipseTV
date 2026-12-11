@@ -117,6 +117,7 @@ extension LiveHeaderView {
             player.play()
         }
         pushLibraryVideoPlaybackToControls()
+        applyCollapseChrome()
     }
 
     /// Frames the hero player to match the item's Fit / Fill choice.
@@ -150,6 +151,7 @@ extension LiveHeaderView {
         resetTransportChrome()
         setLibraryVideoFullscreenAvailable(false)
         setStaticPreviewHidden(false)
+        applyCollapseChrome()
     }
 
     /// Toggles play/pause on the in-hero library video player.

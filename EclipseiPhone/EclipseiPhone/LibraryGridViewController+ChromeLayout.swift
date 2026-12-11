@@ -174,6 +174,7 @@ extension LibraryGridViewController {
             liveHeader.clearScreensaverPreview()
             liveHeader.clearCameraPreview()
             updateLiveHeroBackdrop()
+            layoutHeroTransportBar()
             syncHeroOverlayInsets(preservingProgress: currentHeroScrollProgress())
             updateHeroCollapse()
             layoutDockedSlideshowRibbon()
@@ -188,6 +189,7 @@ extension LibraryGridViewController {
             applyStackedHeroChrome()
         }
         updateLiveHeroBackdrop()
+        layoutHeroTransportBar()
         syncHeroOverlayInsets(preservingProgress: currentHeroScrollProgress())
         updateHeroCollapse()
         layoutDockedSlideshowRibbon()
@@ -300,7 +302,7 @@ extension LibraryGridViewController {
     /// change can't leave a stale inset.
     func expandedHeroOverlayInset() -> CGFloat {
         var inset = headerInset + estimatedExpandedHeroHeight()
-            + liveChromeBottomPadding
+            + heroTransportBarHeight + liveChromeBottomPadding
         if docksLiveSlideshowRibbon {
             let thumb = Self.slideshowRibbonThumbSize(
                 containerWidth: ribbonThumbContainerWidth(),
@@ -339,6 +341,11 @@ extension LibraryGridViewController {
     /// Estimated stacked hero height before the first layout pass.
     func estimatedExpandedHeroHeight() -> CGFloat {
         stackedHeroSize().size.height
+    }
+
+    /// Stacked hero width, from geometry rather than measured bounds.
+    func estimatedExpandedHeroWidth() -> CGFloat {
+        stackedHeroSize().size.width
     }
 
     /// Stacked live-preview height for this pane and Display Mode aspect.
@@ -483,6 +490,18 @@ extension LibraryGridViewController {
             aspect: aspect,
             horizontalSizeClass: sizeClass
         )
+        // Judged on the preview before the row takes its height: a preview the
+        // row would squeeze below the minimum still gets it.
+        sideBySideTransportBarFits = Self.heroTransportBarFits(heroWidth: hero.width)
+        if liveHeader.wantsDetachedTransport, sideBySideTransportBarFits {
+            availableHeight = max(0, availableHeight - PlaybackControlsView.barHeight)
+            hero = sideBySideHeroSize(
+                availableWidth: availableWidth,
+                availableHeight: availableHeight,
+                aspect: aspect,
+                horizontalSizeClass: sizeClass
+            )
+        }
         if docksLiveSlideshowRibbon {
             if usesVerticalDockedRibbon {
                 // Two-pass: size thumbs from the trailing grid, then reserve width.

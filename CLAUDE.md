@@ -288,6 +288,12 @@
   the video itself (nothing connected / Practice Mode, or a phone Preview). They fade 3s into playback; a tap on the
   picture shows them, a tap while they show hides them (it no longer toggles play/pause; the button does). They stay up
   while paused, while scrubbing and with VoiceOver on. A TV-driven hero (AirPlay / Eclipse TV) is a remote and never hides.
+- Hero video controls under the picture (2026-12-11, `LibraryGridViewController+HeroTransportBar`,
+  `LiveHeaderView+DetachedTransport`): when the hero plays the video itself, the transport is a one-row bar
+  (`PlaybackControlsView(style: .bar)`, 52pt) docked between the hero and the ribbon, so nothing covers the picture and
+  the fade rules above no longer apply. They still apply when the hero is under 300pt wide (Vertical on a phone), which
+  keeps the on-picture panel. A TV-driven hero keeps the on-picture panel too (owner's call). The hero reports the need
+  from `applyCollapseChrome`; the grid re-lays-out a main-queue turn later. Not yet run on a device or simulator.
 - Live overlays move on the hero (2026-11-26, `LiveHeaderView+OverlayAdjust`, `OverlayAdjustSession`): one-finger drag
   moves a live template card or photo/video overlay, pinch resizes it (cards 0.25–3×, media 10–100% width, the Mac's
   ranges), snapping to the centerlines with a tick. The TV follows through `LiveOverlayController.setAdjusting` (no

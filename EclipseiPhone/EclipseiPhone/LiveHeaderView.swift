@@ -149,6 +149,24 @@ final class LiveHeaderView: UIView {
     /// Phone-played video only: transport and expand control are tucked away, like
     /// a video player's chrome. Owned by `LiveHeaderView+TransportAutoHide`.
     var isTransportChromeTucked = false
+    /// One-row transport the host docks under the picture. While the hero plays
+    /// the video itself it takes over from `controls`, so nothing covers the
+    /// picture. See `LiveHeaderView+DetachedTransport`.
+    weak var detachedTransport: PlaybackControlsView? {
+        didSet { wireDetachedTransport() }
+    }
+    /// Host's verdict on whether the docked row fits under the hero. When it
+    /// does not (a narrow Vertical hero), `controls` stay on the picture.
+    var detachedTransportHasRoom = true {
+        didSet {
+            guard detachedTransportHasRoom != oldValue else { return }
+            applyCollapseChrome()
+        }
+    }
+    /// The hero started or stopped wanting the docked row; the host re-lays-out.
+    var onDetachedTransportNeedChange: (() -> Void)?
+    /// Last need reported through `onDetachedTransportNeedChange`.
+    var reportedDetachedTransportNeed = false
     /// Tucks the transport a few seconds into playback. See `+TransportAutoHide`.
     var transportAutoHideTimer: Timer?
     /// Compact presentation progress (0 = full hero, 1 = tucked mini preview).
@@ -782,6 +800,9 @@ final class LiveHeaderView: UIView {
     /// Applies the latest playback state to the transport controls.
     func updatePlayback(_ state: PlaybackState) {
         controls.update(isPlaying: state.isPlaying, currentTime: state.currentTime, duration: state.duration)
+        detachedTransport?.update(
+            isPlaying: state.isPlaying, currentTime: state.currentTime, duration: state.duration
+        )
     }
 
     /// FREEZE FRAME badge while Freeze holds the audience screen still.
