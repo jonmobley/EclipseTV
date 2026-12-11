@@ -72,6 +72,19 @@ struct WebVideoLinkTests {
         #expect(map["start"] == "12")
     }
 
+    @Test func youTubePlayerStartsWithCaptionsOff() throws {
+        let link = WebVideoLink.youTube(id: "dQw4w9WgXcQ", startAt: 0)
+        let html = try #require(WebVideoShellHTML.document(for: link))
+        // The page switches YouTube's captions off when the player is ready,
+        // when it reports new modules, and when playback starts.
+        #expect(html.contains("unloadModule('captions')"))
+        #expect(html.contains("onApiChange: function() { captionsOff(); }"))
+        // Nothing asks YouTube to force captions on.
+        #expect(!html.contains("cc_load_policy"))
+        let embed = try #require(link.embedURL)
+        #expect(!embed.absoluteString.contains("cc_load_policy"))
+    }
+
     // MARK: - Vimeo
 
     @Test func parsesVimeoNumericURL() throws {

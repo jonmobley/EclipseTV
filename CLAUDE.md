@@ -447,3 +447,7 @@
   it; a swipe back lands on Home and closes the search in `homeTabDidSettle`). `AppSearchResultsView` is that page, inside
   the pager, not an overlay. The icon is drawn in the tabs' own type (`HomeTabStripView.tabFont`), grey like an unselected
   tab, with its glass on the 16 pt page margin; the tab line slides under it (`searchSlotFrame`).
+- YouTube captions start off (2026-12-11, `WebVideoShellHTML.captionsOff`): the embed has no "captions off" parameter
+  and YouTube can turn them on by itself, so the page unloads the player's captions module on ready, on `onApiChange`
+  and when playback starts. The player has `controls: 0`, so there is no CC button; a captions switch would have to be
+  Eclipse's own. Checked in the simulator by forcing captions on (`cc_load_policy: 1`): shown without the unload, gone with it.
