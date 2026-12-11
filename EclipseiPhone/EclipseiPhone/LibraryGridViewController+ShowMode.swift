@@ -155,6 +155,9 @@ extension LibraryGridViewController {
         LocalAlbumStore.shared.touchRecentlyOpened(id: album.id)
         let wasShowMode = isShowMode
         openShowId = album.id
+        // The output takes this Show's own screen size (after `openShowId`, so the
+        // settings notice it posts already sees this Show as the open one).
+        applyOpenShowScreenSize()
         markShowSurfaceRevealed()
         updateVisibleLibraryPage()
         applyShowPageLayout()

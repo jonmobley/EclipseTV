@@ -134,6 +134,9 @@ final class LibraryGridViewController: UIViewController {
     var openShowId: UUID? {
         didSet { syncStatusBanner.isOnHome = openShowId == nil }
     }
+    /// Set while the output is taking the open Show's own screen size, so the
+    /// settings notice that posts is not read as the user picking a size.
+    var isApplyingShowScreenSize = false
     /// Surface ids of the open Show as of the last album-store change. Anything new
     /// on the next change is a just-added tile the grid snaps to.
     var revealedShowSurface: (showId: UUID, ids: Set<String>)?
@@ -710,11 +713,14 @@ final class LibraryGridViewController: UIViewController {
         installForeignLivePreview()
         updateHeroVisibility()
         applyLayoutMode()
+        migrateScreenSizeToShowsIfNeeded()
         observe(ExternalOutputSettings.didChangeNotification) { [weak self] _ in
             self?.applyLayoutMode()
             // Settings Display Mode: keep the open Show by adopting the new format.
             // Cross-mode Show opens clear `openShowId` first so nothing is rewritten.
             self?.validateOpenShow(adoptingCurrentDisplayMode: true)
+            // Settings Screen Size: the open Show remembers the size just picked.
+            self?.saveScreenSizeToOpenShow()
             self?.refreshVisibleCameraTilePreview()
             self?.reloadLivePollForDisplayMode()
         }
@@ -728,6 +734,8 @@ final class LibraryGridViewController: UIViewController {
         }
         observe(LocalAlbumStore.didChangeNotification) { [weak self] _ in
             self?.validateOpenShow()
+            // Another device changed the open Show's screen size.
+            self?.applyOpenShowScreenSize()
             self?.revealShowMembersAddedSinceLastChange()
             self?.reloadGridIfSafe()
             self?.updateEmptyState()

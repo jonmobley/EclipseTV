@@ -37,7 +37,12 @@ final class SettingsDisplayModeViewController: UITableViewController {
     /// (UIKit throws when a reload lands inside a swipe-to-delete commit).
     private var isApplyingRowEdit = false
 
-    init() {
+    /// The Show that is open behind Settings; Screen Size is saved with it.
+    private let openShowId: UUID?
+
+    /// - Parameter openShowId: The open Show, or nil when Settings is on Home.
+    init(openShowId: UUID? = nil) {
+        self.openShowId = openShowId
         super.init(style: .insetGrouped)
     }
 
@@ -160,8 +165,8 @@ final class SettingsDisplayModeViewController: UITableViewController {
         case .rotation:
             return "Which way the image rotates for a vertically mounted display."
         case .screenSize:
-            return """
-            For a screen that is not 16:9, such as an LED wall, enter its size. \
+            return screenSizeOwnerNote + """
+             For a screen that is not 16:9, such as an LED wall, enter its size. \
             The AirPlay picture is fitted to that shape with black around it, and the \
             phone frames content the same way. Only the proportions matter. \
             Swipe a size to delete it; tap ⓘ to edit.
@@ -245,6 +250,14 @@ final class SettingsDisplayModeViewController: UITableViewController {
             break
         }
         return config
+    }
+
+    /// Says which Show the Screen Size choice is saved with.
+    private var screenSizeOwnerNote: String {
+        guard let openShowId, let show = LocalAlbumStore.shared.album(id: openShowId) else {
+            return "Each Show keeps its own screen size. Open a Show to set its size."
+        }
+        return "Saved with “\(show.name)”. Each Show keeps its own screen size."
     }
 
     private var connectedScreenFooter: String {
