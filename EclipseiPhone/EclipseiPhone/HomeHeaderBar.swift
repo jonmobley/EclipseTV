@@ -85,11 +85,15 @@ final class HomeHeaderBar: UIView {
     /// Height of the row of controls, without the text tabs.
     static let rowHeight: CGFloat = 52
     /// Search button's left edge. Its 36-point tap area is wider than the glass
-    /// drawn in it, so this puts the glass on the 16-point page margin.
-    static let searchButtonLeading: CGFloat = 7
-    /// Tap area to the tabs: leaves the glass as far from "Home" as the tabs
-    /// are from each other.
-    static let searchToTabsGap: CGFloat = 13
+    /// drawn in it; this sets the glass just inside the 16-point page margin,
+    /// where its round shape reads as level with the cards' edge.
+    static let searchButtonLeading: CGFloat = 9
+    /// Tap area to the tabs. Shrinks as `searchButtonLeading` grows, so the
+    /// tabs stay where they are.
+    static let searchToTabsGap: CGFloat = 11
+    /// How far below the row's centre the glass sits: centred on the tab
+    /// words' lowercase letters, not on their full line height.
+    static let searchButtonDrop: CGFloat = 1.5
 
     /// Bar height: the row alone, or the row plus the text tabs under it. In phone
     /// landscape the tabs sit inside the row, where height is short and width is not.
@@ -426,7 +430,9 @@ final class HomeHeaderBar: UIView {
             searchButton.leadingAnchor.constraint(
                 equalTo: leadingAnchor, constant: Self.searchButtonLeading
             ),
-            searchButton.centerYAnchor.constraint(equalTo: tabStrip.centerYAnchor),
+            searchButton.centerYAnchor.constraint(
+                equalTo: tabStrip.centerYAnchor, constant: Self.searchButtonDrop
+            ),
             searchToTabs,
             tabStrip.trailingAnchor.constraint(
                 lessThanOrEqualTo: trailingAnchor, constant: -12
@@ -440,7 +446,9 @@ final class HomeHeaderBar: UIView {
             searchButton.leadingAnchor.constraint(
                 equalTo: leadingNavStack.trailingAnchor, constant: 8
             ),
-            searchButton.centerYAnchor.constraint(equalTo: rowGuide.centerYAnchor),
+            searchButton.centerYAnchor.constraint(
+                equalTo: rowGuide.centerYAnchor, constant: Self.searchButtonDrop
+            ),
             tabStrip.leadingAnchor.constraint(
                 equalTo: searchButton.trailingAnchor, constant: Self.searchToTabsGap
             ),
