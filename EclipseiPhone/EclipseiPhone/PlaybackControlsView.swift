@@ -14,6 +14,21 @@ import UIKit
 /// status is applied via `update(isPlaying:currentTime:duration:)`.
 final class PlaybackControlsView: UIView {
 
+    /// How the transport is drawn.
+    enum Style {
+        /// Two rows on a dimmed panel, laid over the hero picture.
+        case overlay
+        /// One row with no panel, docked under the hero picture.
+        case bar
+    }
+
+    /// Height of the one-row `bar` style.
+    static let barHeight: CGFloat = 52
+    /// Narrowest width the one-row `bar` style stays usable at.
+    static let barMinimumWidth: CGFloat = 300
+
+    let style: Style
+
     // MARK: - Callbacks
 
     var onTogglePlayPause: (() -> Void)?
@@ -56,8 +71,9 @@ final class PlaybackControlsView: UIView {
 
     // MARK: - Init
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    init(style: Style = .overlay) {
+        self.style = style
+        super.init(frame: .zero)
         setupViews()
     }
 
@@ -71,17 +87,24 @@ final class PlaybackControlsView: UIView {
 
     // MARK: - Setup
 
+    private var skipSymbolConfig: UIImage.SymbolConfiguration {
+        UIImage.SymbolConfiguration(pointSize: style == .bar ? 20 : 22, weight: .semibold)
+    }
+
+    private var playSymbolConfig: UIImage.SymbolConfiguration {
+        UIImage.SymbolConfiguration(pointSize: style == .bar ? 24 : 30, weight: .bold)
+    }
+
     private func setupViews() {
-        backgroundColor = UIColor.black.withAlphaComponent(0.35)
-        layer.cornerRadius = CornerRadii.standard
+        if style == .overlay {
+            backgroundColor = UIColor.black.withAlphaComponent(0.35)
+            layer.cornerRadius = CornerRadii.standard
+        }
         layer.masksToBounds = true
 
-        let buttonConfig = UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
-        configureControlButton(skipBackButton, systemName: "gobackward.10", config: buttonConfig)
-        configureControlButton(skipForwardButton, systemName: "goforward.10", config: buttonConfig)
-
-        let playConfig = UIImage.SymbolConfiguration(pointSize: 30, weight: .bold)
-        configureControlButton(playPauseButton, systemName: "play.fill", config: playConfig)
+        configureControlButton(skipBackButton, systemName: "gobackward.10", config: skipSymbolConfig)
+        configureControlButton(skipForwardButton, systemName: "goforward.10", config: skipSymbolConfig)
+        configureControlButton(playPauseButton, systemName: "play.fill", config: playSymbolConfig)
         playPauseButton.accessibilityLabel = "Play/Pause"
         skipBackButton.accessibilityLabel = "Skip back 10 seconds"
         skipForwardButton.accessibilityLabel = "Skip forward 10 seconds"
@@ -96,7 +119,9 @@ final class PlaybackControlsView: UIView {
         buttonStack.alignment = .center
         buttonStack.distribution = .equalCentering
         buttonStack.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(buttonStack)
+        if style == .overlay {
+            addSubview(buttonStack)
+        }
 
         configureTimeLabel(currentTimeLabel)
         configureTimeLabel(durationLabel)
@@ -120,6 +145,11 @@ final class PlaybackControlsView: UIView {
         scrubberStack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(scrubberStack)
 
+        guard style == .overlay else {
+            installBarLayout(buttonStack: buttonStack, scrubberStack: scrubberStack)
+            return
+        }
+
         NSLayoutConstraint.activate([
             buttonStack.topAnchor.constraint(equalTo: topAnchor, constant: 10),
             Self.flexible(
@@ -137,6 +167,38 @@ final class PlaybackControlsView: UIView {
                 scrubberStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12)
             ),
             scrubberStack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10)
+        ])
+    }
+
+    /// One row: the three buttons, then elapsed time, scrubber and duration.
+    private func installBarLayout(buttonStack: UIStackView, scrubberStack: UIStackView) {
+        buttonStack.distribution = .fill
+        buttonStack.spacing = 0
+        buttonStack.setContentHuggingPriority(.required, for: .horizontal)
+        for button in [skipBackButton, playPauseButton, skipForwardButton] {
+            // Not required: the row has to survive a hero that is still 0pt wide.
+            let width = button.widthAnchor.constraint(equalToConstant: 44)
+            width.priority = .defaultHigh
+            width.isActive = true
+            button.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        }
+
+        let row = UIStackView(arrangedSubviews: [buttonStack, scrubberStack])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = 6
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+
+        // Pinned to the top, not centred: the bar opens and closes by its height,
+        // and a centred row would slide while it does.
+        let rowHeight = row.heightAnchor.constraint(equalToConstant: Self.barHeight)
+        rowHeight.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: topAnchor),
+            rowHeight,
+            Self.flexible(row.leadingAnchor.constraint(equalTo: leadingAnchor)),
+            Self.flexible(row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8))
         ])
     }
 
@@ -264,8 +326,7 @@ final class PlaybackControlsView: UIView {
 
     private func setPlayPauseSymbol(isPlaying: Bool) {
         let symbol = isPlaying ? "pause.fill" : "play.fill"
-        let playConfig = UIImage.SymbolConfiguration(pointSize: 30, weight: .bold)
-        playPauseButton.setImage(UIImage(systemName: symbol, withConfiguration: playConfig), for: .normal)
+        playPauseButton.setImage(UIImage(systemName: symbol, withConfiguration: playSymbolConfig), for: .normal)
     }
 
     // MARK: - Helpers

@@ -452,6 +452,24 @@ final class LibraryGridViewController: UIViewController {
     /// Measured note-card height (0 when parked).
     var liveNoteHeightConstraint: NSLayoutConstraint?
 
+    /// One-row video transport docked under the preview while the phone plays
+    /// the video itself. See `LibraryGridViewController+HeroTransportBar`.
+    let heroTransportBar: PlaybackControlsView = {
+        let bar = PlaybackControlsView(style: .bar)
+        bar.alpha = 0
+        bar.isUserInteractionEnabled = false
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        return bar
+    }()
+    /// Height of the docked transport row (0 when parked).
+    var heroTransportBarHeightConstraint: NSLayoutConstraint?
+    /// Side-by-side pass: the leading preview is wide enough for the row.
+    var sideBySideTransportBarFits = false
+    /// Whether the hero wanted the row at the last chrome pass.
+    var presentedHeroTransportNeed = false
+    /// A re-layout for the row is queued for the next main-queue turn.
+    var isHeroTransportSyncScheduled = false
+
     /// A full grid reload is queued for after the current frame (`scheduleGridReloadAfterFrame`).
     var isGridReloadScheduled = false
 
@@ -643,6 +661,11 @@ final class LibraryGridViewController: UIViewController {
         installLibraryPages()
         view.addSubview(heroSpacer)
         view.addSubview(liveHeader)
+        view.addSubview(heroTransportBar)
+        liveHeader.detachedTransport = heroTransportBar
+        liveHeader.onDetachedTransportNeedChange = { [weak self] in
+            self?.scheduleHeroTransportBarSync()
+        }
         view.addSubview(slideshowRibbonView)
         view.addSubview(liveNoteCard)
         view.addSubview(emptyLabel)
