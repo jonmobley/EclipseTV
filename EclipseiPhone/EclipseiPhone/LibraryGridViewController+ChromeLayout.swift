@@ -305,7 +305,8 @@ extension LibraryGridViewController {
             let thumb = Self.slideshowRibbonThumbSize(
                 containerWidth: ribbonThumbContainerWidth(),
                 sectionInset: sectionInset,
-                spacing: interitemSpacing
+                spacing: interitemSpacing,
+                orientation: ribbonThumbOrientation
             )
             inset += Self.sideBySideGutter
                 + Self.dockedSlideshowRibbonHeight(thumbHeight: thumb.height)
@@ -492,7 +493,8 @@ extension LibraryGridViewController {
                 let thumb = Self.slideshowRibbonThumbSize(
                     containerWidth: gridWidth,
                     sectionInset: sectionInset,
-                    spacing: interitemSpacing
+                    spacing: interitemSpacing,
+                    orientation: ribbonThumbOrientation
                 )
                 availableWidth = max(
                     0,
@@ -510,7 +512,8 @@ extension LibraryGridViewController {
                         sideBySideHeroWidth: hero.width
                     ),
                     sectionInset: sectionInset,
-                    spacing: interitemSpacing
+                    spacing: interitemSpacing,
+                    orientation: ribbonThumbOrientation
                 )
                 availableHeight = max(
                     0,
@@ -626,7 +629,8 @@ extension LibraryGridViewController {
                 let provisional = Self.slideshowRibbonThumbSize(
                     containerWidth: max(minGrid, width),
                     sectionInset: sectionInset,
-                    spacing: interitemSpacing
+                    spacing: interitemSpacing,
+                    orientation: ribbonThumbOrientation
                 )
                 width -= Self.sideBySideGutter + provisional.width
             }

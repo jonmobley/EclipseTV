@@ -305,7 +305,8 @@ extension LibraryGridViewController {
         let thumb = Self.slideshowRibbonThumbSize(
             containerWidth: ribbonThumbContainerWidth(),
             sectionInset: sectionInset,
-            spacing: interitemSpacing
+            spacing: interitemSpacing,
+            orientation: ribbonThumbOrientation
         )
         applyDockedRibbonItemSize(thumb, vertical: vertical)
         if vertical {

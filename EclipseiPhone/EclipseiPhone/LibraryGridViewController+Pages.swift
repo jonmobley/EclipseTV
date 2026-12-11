@@ -103,7 +103,9 @@ extension LibraryGridViewController {
         ) { [weak self] in
             HomeLayoutState(
                 isShowMode: true,
-                showsSlideshowRibbon: self?.showsInGridSlideshowRibbon ?? false
+                showsSlideshowRibbon: self?.showsInGridSlideshowRibbon ?? false,
+                ribbonOrientation: self?.ribbonThumbOrientation
+                    ?? ExternalOutputSettings.orientation
             )
         }
     }
