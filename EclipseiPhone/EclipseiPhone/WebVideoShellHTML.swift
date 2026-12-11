@@ -14,54 +14,70 @@ import Foundation
 /// `null` origin rejects the player API).
 enum WebVideoShellHTML {
 
-    /// Full document for `link`. Returns nil for direct files (those use AVPlayer).
-    static func document(for link: WebVideoLink) -> String? {
+    /// Full document for `link`, letterboxed unless `fill`. Returns nil for direct files (those use AVPlayer).
+    static func document(for link: WebVideoLink, fill: Bool = false) -> String? {
         switch link {
         case .youTube(let id, let startAt):
-            return youTubeDocument(videoId: id, startAt: startAt)
+            return youTubeDocument(videoId: id, startAt: startAt, fill: fill)
         case .vimeo:
             guard let embedURL = link.embedURL else { return nil }
-            return vimeoDocument(embedSrc: embedURL.absoluteString)
+            return vimeoDocument(embedSrc: embedURL.absoluteString, fill: fill)
         case .directFile:
             return nil
         }
     }
 
+    /// Fill: the player keeps the video's shape (16:9 unless the page learns
+    /// otherwise) and grows past the screen until no bars are left.
+    private static let fitCSS = """
+    :root { --ar: 1.77778; }
+    body.fill #player { inset: auto; left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: max(100vw, calc(100vh * var(--ar)));
+      height: max(100vh, calc(100vw / var(--ar))); }
+    """
+
     // MARK: - YouTube
 
     /// YouTube IFrame API shell. Player posts state on `eclipseWebVideo`.
     ///
-    /// `YT.Player` creates its own fullscreen iframe. The document itself must
-    /// load with `baseURL` `https://www.youtube.com` so `postMessage` is accepted.
-    private static func youTubeDocument(videoId: String, startAt: TimeInterval) -> String {
+    /// `YT.Player` creates its own fullscreen iframe. The document must load with
+    /// `WebVideoLink.appIdentityURL` as `baseURL`, and `origin` must match it.
+    private static func youTubeDocument(
+        videoId: String, startAt: TimeInterval, fill: Bool
+    ) -> String {
         let start = max(0, Int(startAt))
         return """
         <!DOCTYPE html>
         <html>
         <head>
+        <meta name="referrer" content="strict-origin-when-cross-origin">
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
         <style>
           html, body { margin: 0; padding: 0; background: #000; overflow: hidden;
             width: 100%; height: 100%; }
           #player { position: absolute; inset: 0; width: 100%; height: 100%;
             border: 0; }
+          \(fitCSS)
         </style>
         </head>
-        <body>
+        <body class="\(fill ? "fill" : "")">
         <div id="player"></div>
         <script>
         var tag = document.createElement('script');
         tag.src = 'https://www.youtube.com/iframe_api';
+        tag.onerror = function() { post('error', -1); };
         document.head.appendChild(tag);
 
         var player = null;
 
-        function post(action) {
+        function post(action, code) {
           try {
             if (!window.webkit || !webkit.messageHandlers
                 || !webkit.messageHandlers.eclipseWebVideo) { return; }
             var payload = {
               action: action,
+              code: code || 0,
               currentTime: 0,
               duration: 0,
               paused: true,
@@ -92,9 +108,12 @@ enum WebVideoShellHTML {
               modestbranding: 1,
               controls: 0,
               enablejsapi: 1,
+              origin: window.location.origin,
+              widget_referrer: window.location.href,
               start: \(start)
             },
             events: {
+              onError: function(e) { post('error', e.data); },
               onReady: function() {
                 post('ready');
                 setInterval(function() {
@@ -136,20 +155,22 @@ enum WebVideoShellHTML {
     // MARK: - Vimeo
 
     /// Vimeo Player.js shell. Same message shape as the YouTube path.
-    private static func vimeoDocument(embedSrc: String) -> String {
+    private static func vimeoDocument(embedSrc: String, fill: Bool) -> String {
         """
         <!DOCTYPE html>
         <html>
         <head>
+        <meta name="referrer" content="strict-origin-when-cross-origin">
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
         <style>
           html, body { margin: 0; padding: 0; background: #000; overflow: hidden;
             width: 100%; height: 100%; }
           iframe { position: absolute; inset: 0; width: 100%; height: 100%;
             border: 0; }
+          \(fitCSS)
         </style>
         </head>
-        <body>
+        <body class="\(fill ? "fill" : "")">
         <iframe id="player"
           src="\(embedSrc)"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
@@ -184,7 +205,25 @@ enum WebVideoShellHTML {
         player.on('pause', function() { post('pause'); });
         player.on('ended', function() { post('ended'); });
         player.on('timeupdate', function() { post('timeupdate'); });
-        player.ready().then(function() { post('ready'); });
+        function fail(code) {
+          try {
+            webkit.messageHandlers.eclipseWebVideo.postMessage(
+              { action: 'error', code: code });
+          } catch (e) {}
+        }
+        // Only these mean the video won't play; others are one failed command.
+        player.on('error', function(e) {
+          if (e && (e.name === 'PrivacyError' || e.name === 'PasswordError')) { fail(101); }
+          if (e && e.name === 'NotFoundError') { fail(100); }
+        });
+        player.ready().then(function() {
+          post('ready');
+          Promise.all([player.getVideoWidth(), player.getVideoHeight()]).then(function(s) {
+            if (s[0] > 0 && s[1] > 0) {
+              document.documentElement.style.setProperty('--ar', s[0] / s[1]);
+            }
+          }).catch(function() {});
+        }).catch(function() { fail(0); });
 
         window.__eclipseWebVideo = {
           play: function() { player.play().catch(function() {}); },
