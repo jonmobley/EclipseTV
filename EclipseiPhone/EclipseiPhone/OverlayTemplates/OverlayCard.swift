@@ -47,6 +47,8 @@ enum OverlayCardTemplateKind: String, Codable, CaseIterable, Identifiable {
     case scoreboardPlayers
     case scoreboardClock
     case scoreboardSeries
+    case scoreboardRace
+    case scoreboardTiles
 
     var id: String { rawValue }
 }
@@ -270,7 +272,7 @@ struct OverlayCardTemplate: Identifiable {
         sponsorEndcard,
         socialHandle, subscribeCta, pollPrompt, chatQuestion,
         scoreboardVersus, scoreboardMatch, scoreboardPlayers,
-        scoreboardClock, scoreboardSeries
+        scoreboardClock, scoreboardSeries, scoreboardRace, scoreboardTiles
     ]
 
     /// Free placement used for centered cards (QR, sponsor end-card).

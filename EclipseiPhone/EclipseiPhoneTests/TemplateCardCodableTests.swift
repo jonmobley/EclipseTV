@@ -74,7 +74,7 @@ struct TemplateCardCodableTests {
     }
 
     @Test func everyTemplateRoundTrips() throws {
-        #expect(OverlayCardTemplateKind.allCases.count == 27)
+        #expect(OverlayCardTemplateKind.allCases.count == 29)
         for template in OverlayCardTemplate.all {
             let json = try #require(template.sampleConfig.syncJSONString())
             #expect(OverlayCardConfig.fromSyncJSON(json) == template.sampleConfig)
@@ -85,6 +85,8 @@ struct TemplateCardCodableTests {
         let raw = OverlayCardTemplateKind.allCases.map(\.rawValue)
         #expect(raw.first == "wifi")
         #expect(raw.contains("scoreboardSeries"))
+        #expect(raw.contains("scoreboardRace"))
+        #expect(raw.contains("scoreboardTiles"))
         #expect(raw.contains("lowerThirdGlass"))
         #expect(OverlayCardCategory.sports.rawValue == "sports")
         #expect(OverlayCorner.bottomTrailing.rawValue == "bottomTrailing")
