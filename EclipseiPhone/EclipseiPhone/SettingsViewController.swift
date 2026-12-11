@@ -416,7 +416,7 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
             switch PlaybackRow(rawValue: indexPath.row) {
             case .displayMode:
                 navigationController?.pushViewController(
-                    SettingsDisplayModeViewController(), animated: true
+                    SettingsDisplayModeViewController(openShowId: openShowId), animated: true
                 )
             case .transition:
                 navigationController?.pushViewController(
