@@ -7,7 +7,7 @@
 
 import UIKit
 
-// MARK: - Home Pager (Home | Library | Show | Music)
+// MARK: - Home Pager (Search | Home | Library | Show | Music)
 
 extension iPhoneMainViewController: UIScrollViewDelegate {
 
@@ -46,6 +46,7 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         embedLibraryTabPage()
         embedShowPlaceholder()
         embedMusicPage()
+        setupAppSearchResults()
         // Header sits above the pager; Music drawer / bubble re-assert after.
         raiseHomeOverlayChrome()
         applyHomePagerTopAttachment()
@@ -107,9 +108,57 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         isAnimatingHomePager = false
         let width = homePagerScrollView.bounds.width
         homePagerScrollView.setContentOffset(
-            CGPoint(x: CGFloat(homeTab.rawValue) * width, y: 0), animated: false
+            CGPoint(x: restingPagerOffsetX(pageWidth: width), y: 0), animated: false
         )
-        homeTabDidSettle()
+        pagerDidSettle()
+    }
+
+    /// Where the pager rests: on the search page, or on `homeTab`'s.
+    func restingPagerOffsetX(pageWidth: CGFloat) -> CGFloat {
+        isSearchPageInFront
+            ? 0 : HomeTabPaging.offset(of: homeTab, pageWidth: pageWidth)
+    }
+
+    private func pagerDidSettle() {
+        if isSearchPageInFront {
+            searchPageDidSettle()
+        } else {
+            homeTabDidSettle()
+        }
+    }
+
+    /// Goes to the search page: a slide from Home, its neighbour, and a fade
+    /// from anywhere else. `homeTab` is left alone, so Cancel can return to it.
+    func showSearchPage(animated: Bool) {
+        guard isHomeTabPaging else { return }
+        isSearchPageInFront = true
+        let pager = homePagerScrollView
+        let moves = animated && view.window != nil && pager.bounds.width > 0
+        if moves, homeTab == .home, !UIAccessibility.isReduceMotionEnabled {
+            isAnimatingHomePager = true
+            pager.setContentOffset(.zero, animated: true)
+            return
+        }
+        isAnimatingHomePager = false
+        if moves {
+            UIView.transition(
+                with: pager,
+                duration: 0.2,
+                options: [.transitionCrossDissolve, .allowUserInteraction],
+                animations: { pager.setContentOffset(.zero, animated: false) }
+            )
+        } else {
+            pager.setContentOffset(.zero, animated: false)
+        }
+        headerBar.setPagerPosition(HomeTabPaging.searchPosition)
+        refreshHomePagerScrollEnabled()
+    }
+
+    /// The pager has come to rest on the search page: its field opens.
+    func searchPageDidSettle() {
+        headerBar.setPagerPosition(HomeTabPaging.searchPosition)
+        refreshHomePagerScrollEnabled()
+        openSearchFieldIfNeeded()
     }
 
     /// Locks paging while arranging media; snaps back to Library when paged.
@@ -190,6 +239,7 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
                 // Arriving from the drawer layout (iPad window made narrow, a big
                 // phone turned upright): start on the grid's own page.
                 homeTab = gridTab
+                isSearchPageInFront = false
                 headerBar.tabStrip.setSelected(homeTab, animated: false)
                 headerBar.setTabPage(homeTab)
             }
@@ -224,7 +274,7 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         }
         let width = homePagerScrollView.bounds.width
         guard width > 0 else { return }
-        let expected = CGFloat(homeTab.rawValue) * width
+        let expected = restingPagerOffsetX(pageWidth: width)
         if abs(homePagerScrollView.contentOffset.x - expected) > 0.5 {
             homePagerScrollView.contentOffset = CGPoint(x: expected, y: 0)
         }
@@ -248,8 +298,10 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         guard byFinger || isAnimatingHomePager else { return }
         let width = scrollView.bounds.width
         guard width > 0 else { return }
-        let position = scrollView.contentOffset.x / width
-        headerBar.tabStrip.setPosition(position)
+        let position = HomeTabPaging.position(
+            forOffset: scrollView.contentOffset.x, pageWidth: width
+        )
+        headerBar.setPagerPosition(position)
         // Only a finger changes the grid between Home and Show on the way. A tab's
         // slide put the grid where it is going before it started.
         guard byFinger else { return }
@@ -263,6 +315,10 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         guard scrollView === homePagerScrollView else { return }
         // A finger takes over from a tab's slide.
         isAnimatingHomePager = false
+        // Swiping away from search: the keyboard gets out of the way first.
+        if isSearchPageInFront {
+            headerBar.dismissSearchKeyboard()
+        }
     }
 
     func scrollViewDidEndDragging(
@@ -293,7 +349,7 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         // else (the search field taking focus) left the tabs on one page and the
         // screen on another.
         syncHomePagerOffsetIfNeeded()
-        homeTabDidSettle()
+        pagerDidSettle()
     }
 
     // MARK: - Private
@@ -308,7 +364,8 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
             allowPaging = false
         } else if traitCollection.verticalSizeClass == .compact,
                   libraryViewController.isShowMode,
-                  homeTab == .show {
+                  homeTab == .show,
+                  !isSearchPageInFront {
             // Preview|grid already owns the horizontal axis in phone landscape.
             // The tabs still work, and the other pages still swipe.
             allowPaging = false
@@ -345,7 +402,12 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         guard isHomeTabPaging, changed, !isMovingGridForPaging else { return }
         let leftBehind: HomeTab = isShow ? .home : .show
         if homeTab == leftBehind {
-            setHomeTab(gridTab, animated: false)
+            if isSearchPageInFront {
+                // Search stays in front; only the page Cancel returns to changes.
+                homeTab = gridTab
+            } else {
+                setHomeTab(gridTab, animated: false)
+            }
         }
     }
 
@@ -388,13 +450,16 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         audioLibraryNavController?.hidesBarAtRoot = paging
         libraryTabPageWidthConstraint?.constant = pageWidth
         libraryPageLeadingConstraint?.constant =
-            paging ? CGFloat(HomeTab.library.rawValue) * pageWidth : 0
+            paging ? HomeTabPaging.offset(of: .library, pageWidth: pageWidth) : 0
         showPlaceholderWidthConstraint?.constant = pageWidth
         showPlaceholderLeadingConstraint?.constant =
-            paging ? CGFloat(HomeTab.show.rawValue) * pageWidth : 0
+            paging ? HomeTabPaging.offset(of: .show, pageWidth: pageWidth) : 0
+        // Search is the first page, ahead of Home; only the pager has it.
+        searchPageWidthConstraint?.constant = pageWidth
+        appSearchResultsView.isHidden = !paging
         // Split (unused today) keeps Music beside the grid.
         musicPageLeadingConstraint?.constant =
-            paging ? CGFloat(HomeTab.music.rawValue) * pageWidth : pageWidth
+            paging ? HomeTabPaging.offset(of: .music, pageWidth: pageWidth) : pageWidth
         placeGridInItsSlot()
     }
 
@@ -402,7 +467,7 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         let width = libraryPageWidthConstraint?.constant ?? 0
         let paging = isHomeTabPaging
         gridPageLeadingConstraint?.constant =
-            paging ? CGFloat(gridTab.rawValue) * width : 0
+            paging ? HomeTabPaging.offset(of: gridTab, pageWidth: width) : 0
         showPlaceholderView.isHidden = !paging || libraryViewController.isShowMode
         if !showPlaceholderView.isHidden {
             showPlaceholderView.configure(
@@ -649,9 +714,11 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
     }
 
     /// Goes to `tab`. Neighbours slide; a jump across pages fades instead, so the
-    /// pages in between never flash by.
+    /// pages in between never flash by. From the search page only Home slides.
     func setHomeTab(_ tab: HomeTab, animated: Bool) {
         guard isHomeTabPaging else { return }
+        let fromSearch = isSearchPageInFront
+        isSearchPageInFront = false
         if tab == .music {
             libraryViewController.dismissMusicSwipeHint()
         }
@@ -664,7 +731,8 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
                 moveGrid(into: tab)
             }
             pager.setContentOffset(
-                CGPoint(x: CGFloat(tab.rawValue) * width, y: 0), animated: false
+                CGPoint(x: HomeTabPaging.offset(of: tab, pageWidth: width), y: 0),
+                animated: false
             )
         }
         guard width > 0 else {
@@ -673,8 +741,9 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
             return
         }
         let moves = animated && view.window != nil
-        if moves, HomeTabPaging.slides(from: from, to: tab),
-           !UIAccessibility.isReduceMotionEnabled {
+        let slides = fromSearch
+            ? tab == .home : HomeTabPaging.slides(from: from, to: tab)
+        if moves, slides, !UIAccessibility.isReduceMotionEnabled {
             // The grid's other slot is two pages away, so it can move across now and
             // slide in as the real thing.
             if tab == .home || tab == .show {
@@ -682,7 +751,8 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
             }
             isAnimatingHomePager = true
             pager.setContentOffset(
-                CGPoint(x: CGFloat(tab.rawValue) * width, y: 0), animated: true
+                CGPoint(x: HomeTabPaging.offset(of: tab, pageWidth: width), y: 0),
+                animated: true
             )
             headerBar.setTabPage(tab)
             return
@@ -706,9 +776,18 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         guard isHomeTabPaging else { return }
         let width = homePagerScrollView.bounds.width
         guard width > 0 else { return }
-        homeTab = HomeTabPaging.nearestTab(
-            toPosition: homePagerScrollView.contentOffset.x / width
+        let position = HomeTabPaging.position(
+            forOffset: homePagerScrollView.contentOffset.x, pageWidth: width
         )
+        // A swipe right from Home lands on search and opens its field; a swipe
+        // back lands on Home, which closes it (`homeTabDidSettle`).
+        if HomeTabPaging.isSearchPage(atPosition: position) {
+            isSearchPageInFront = true
+            searchPageDidSettle()
+            return
+        }
+        isSearchPageInFront = false
+        homeTab = HomeTabPaging.nearestTab(toPosition: position)
         if homeTab == .home || homeTab == .show {
             moveGrid(into: homeTab)
         }
@@ -723,7 +802,9 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         headerBar.tabStrip.setSelected(homeTab, animated: animated)
         headerBar.setTabPage(homeTab)
         refreshHomePagerScrollEnabled()
-        if let searchingTab, searchingTab != homeTab {
+        // A search belongs to the search page, or to the one page a tapped result
+        // is filtering; resting anywhere else closes it.
+        if headerBar.isSearching || searchingTab != nil, searchingTab != homeTab {
             endPageSearch()
         }
     }
@@ -750,6 +831,7 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         )
         headerHeightConstraint?.constant = height
         libraryPageTopConstraint?.constant = height
+        searchPageTopConstraint?.constant = height
         showPlaceholderTopConstraint?.constant = height
         musicPageTopConstraint?.constant = tabs ? height : 0
         if traitCollection.horizontalSizeClass == .regular {

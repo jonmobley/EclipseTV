@@ -33,6 +33,8 @@ final class AppSearchResultsView: UIView, UITableViewDataSource, UITableViewDele
         tableView.dataSource = self
         tableView.delegate = self
         tableView.keyboardDismissMode = .onDrag
+        // The page sits under the Music player's card; the last rows scroll clear.
+        tableView.contentInset.bottom = 96
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: Self.cellId)
         addSubview(tableView)
 
@@ -60,6 +62,14 @@ final class AppSearchResultsView: UIView, UITableViewDataSource, UITableViewDele
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Nothing typed yet: says what search looks through.
+    func showPrompt() {
+        groups = []
+        emptyLabel.text = "Search your Shows, Library and Music"
+        emptyLabel.isHidden = false
+        tableView.reloadData()
     }
 
     /// Shows the results for `query`.

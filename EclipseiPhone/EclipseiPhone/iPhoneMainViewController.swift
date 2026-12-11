@@ -68,8 +68,13 @@ class iPhoneMainViewController: UIViewController {
     /// Page the header's search is filtering after a result was tapped; `nil`
     /// while the whole-app results list shows (or no search is open).
     var searchingTab: HomeTab?
-    /// Whole-app search results, under the header while the search field is up.
+    /// Whole-app search results: the search page, one swipe left of Home.
     let appSearchResultsView = AppSearchResultsView()
+    /// True while the pager rests on (or is heading for) the search page.
+    /// `homeTab` keeps the page search was opened from, which Cancel returns to.
+    var isSearchPageInFront = false
+    var searchPageWidthConstraint: NSLayoutConstraint?
+    var searchPageTopConstraint: NSLayoutConstraint?
     /// Show that was open when the grid last changed (a search belongs to it).
     var searchedShowId: UUID?
     /// The Show the Show tab returns to after a visit to Home.

@@ -128,14 +128,14 @@ extension iPhoneMainViewController: UIGestureRecognizerDelegate {
     }
 
     private func activateMusicPagerConstraints(musicView: UIView) {
-        // Music is the last page: three page widths in when the pager has all four
-        // (`applyTabPageGeometry` keeps the offsets), and below the header there.
+        // Music is the last page when the pager has them all (`applyTabPageGeometry`
+        // keeps the offsets), and below the header there.
         let content = homePagerScrollView.contentLayoutGuide
         let pageWidth = libraryPageWidthConstraint?.constant ?? 0
         let leading = musicPageLeadingConstraint
             ?? musicView.leadingAnchor.constraint(equalTo: content.leadingAnchor)
         leading.constant = isHomeTabPaging
-            ? CGFloat(HomeTab.music.rawValue) * pageWidth : pageWidth
+            ? HomeTabPaging.offset(of: .music, pageWidth: pageWidth) : pageWidth
         musicPageLeadingConstraint = leading
         let top = musicPageTopConstraint
             ?? musicView.topAnchor.constraint(equalTo: content.topAnchor)

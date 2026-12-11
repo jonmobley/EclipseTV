@@ -417,3 +417,10 @@
   wiring `iPhoneMainViewController+AppSearch`). Tapping a Show opens it; anything else goes to its page with the typed text
   applied as that page's own filter (`searchingTab`), and typing again returns to the whole-app list. Known limits: only the
   open Show's cards are searched (other Shows by name only), and the Library page's type filter still applies.
+- Search is a pager page of its own, one swipe left of Home (owner's call 2026-12-11: swipe from Home to search and back,
+  like the other tabs). `HomeTab` is unchanged (no tab for it): positions still count from Home = 0, search is -1, and every
+  pager offset goes through `HomeTabPaging.offset(of:pageWidth:)` / `position(forOffset:pageWidth:)`, never `rawValue * width`.
+  `isSearchPageInFront` says the pager rests there while `homeTab` keeps the page search was opened from (Cancel returns to
+  it; a swipe back lands on Home and closes the search in `homeTabDidSettle`). `AppSearchResultsView` is that page, inside
+  the pager, not an overlay. The icon is drawn in the tabs' own type (`HomeTabStripView.tabFont`), grey like an unselected
+  tab, with its glass on the 16 pt page margin; the tab line slides under it (`searchSlotFrame`).

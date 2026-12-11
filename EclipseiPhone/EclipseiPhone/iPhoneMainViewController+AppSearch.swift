@@ -4,11 +4,14 @@
 //
 //  Copyright © 2026 Moxie LLC. All rights reserved.
 //
-//  Description: The header's search, from any page, looks through the whole app
-//               (Shows, the open Show's cards, Library, Music) and lists what it
-//               finds. Tapping a Show opens it; tapping anything else goes to its
-//               page with the search applied there, so the match is on screen.
-//               Typing again brings the whole-app list back. See `AppSearch`.
+//  Description: Search is a page of its own, one swipe left of Home; the icon
+//               beside the tabs goes there from any page. It looks through the
+//               whole app (Shows, the open Show's cards, Library, Music) and lists
+//               what it finds. Tapping a Show opens it; tapping anything else goes
+//               to its page with the search applied there, so the match is on
+//               screen. Typing again returns to the search page and its list.
+//               Cancel goes back to the page search was opened from; a swipe
+//               back lands on Home. See `AppSearch`.
 //  Thread Safety: Main thread only - UIKit.
 //
 
@@ -16,28 +19,47 @@ import UIKit
 
 extension iPhoneMainViewController {
 
-    /// Places the (hidden) results list under the header, down to the screen's
-    /// bottom edge so it covers the Music button; its rows stop at the keyboard.
+    /// Puts the results list in the pager as its first page, ahead of Home, so
+    /// it swipes like the others. It starts below the header (as Library does)
+    /// and runs to the bottom edge; its rows stop at the keyboard.
     func setupAppSearchResults() {
         let results = appSearchResultsView
         results.translatesAutoresizingMaskIntoConstraints = false
-        results.isHidden = true
+        results.isHidden = !isHomeTabPaging
+        results.showPrompt()
         results.onSelect = { [weak self] result in
             self?.selectAppSearchResult(result)
         }
-        view.addSubview(results)
+        homePagerScrollView.addSubview(results)
+        let content = homePagerScrollView.contentLayoutGuide
+        let width = results.widthAnchor.constraint(
+            equalToConstant: libraryPageWidthConstraint?.constant ?? 320
+        )
+        let top = results.topAnchor.constraint(
+            equalTo: content.topAnchor,
+            constant: libraryPageTopConstraint?.constant ?? 0
+        )
+        searchPageWidthConstraint = width
+        searchPageTopConstraint = top
         NSLayoutConstraint.activate([
-            results.topAnchor.constraint(equalTo: headerBar.bottomAnchor),
-            results.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            results.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            results.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            results.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            width, top,
+            results.bottomAnchor.constraint(equalTo: content.bottomAnchor),
         ])
     }
 
-    /// Opens the header's search field, whichever page is in front.
+    /// The search icon was tapped: goes to the search page and opens its field,
+    /// whichever page is in front.
     func beginPageSearch() {
         guard isHomeTabPaging, !headerBar.isSearching else { return }
         finishHomePagerSlide()
+        showSearchPage(animated: true)
+        openSearchFieldIfNeeded()
+    }
+
+    /// Opens the header's search field (the search page has come to the front).
+    func openSearchFieldIfNeeded() {
+        guard isHomeTabPaging, !headerBar.isSearching else { return }
         searchingTab = nil
         // The field takes the tab row's place, so the header keeps its height.
         headerBar.beginSearch(placeholder: "Search Eclipse")
@@ -50,6 +72,11 @@ extension iPhoneMainViewController {
             searchingTab = nil
             clearPageSearchFilters()
         }
+        // Typed on a page a result was filtering: the list is on the search page.
+        if !isSearchPageInFront {
+            finishHomePagerSlide()
+            showSearchPage(animated: true)
+        }
         refreshAppSearchResults()
     }
 
@@ -57,12 +84,22 @@ extension iPhoneMainViewController {
     ///
     /// Also runs when the page changes or the Show does: a filter left on a page
     /// nobody is looking at would hide cards with nothing on screen to say why.
-    func endPageSearch(animated: Bool = true) {
-        guard searchingTab != nil || headerBar.isSearching else { return }
+    ///
+    /// - Parameter returnsToPage: From the search page, go back to the page search
+    ///   was opened from. Pass `false` when the caller is about to go elsewhere.
+    func endPageSearch(animated: Bool = true, returnsToPage: Bool = true) {
+        guard searchingTab != nil || headerBar.isSearching || isSearchPageInFront
+        else { return }
         searchingTab = nil
-        appSearchResultsView.isHidden = true
         clearPageSearchFilters()
         headerBar.endSearch()
+        appSearchResultsView.showPrompt()
+        guard isSearchPageInFront else { return }
+        if !isHomeTabPaging {
+            isSearchPageInFront = false
+        } else if returnsToPage {
+            setHomeTab(homeTab, animated: animated)
+        }
     }
 
     // MARK: - Private
@@ -73,30 +110,23 @@ extension iPhoneMainViewController {
         audioLibraryViewController.searchQuery = ""
     }
 
-    /// Lists what matches the typed text; nothing typed shows the page as it is.
+    /// Lists what matches the typed text; nothing typed says what search covers.
     private func refreshAppSearchResults() {
         let query = headerBar.searchText
         let hasQuery = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         guard headerBar.isSearching, searchingTab == nil, hasQuery else {
-            appSearchResultsView.isHidden = true
+            appSearchResultsView.showPrompt()
             return
         }
         let catalog = appSearchCatalog()
         appSearchResultsView.thisShowName = catalog.thisShowName
         appSearchResultsView.show(AppSearch.results(for: query, in: catalog.catalog), query: query)
-        if appSearchResultsView.isHidden {
-            appSearchResultsView.isHidden = false
-            // Above the Music player and camera button too: the list starts under
-            // the header, so nothing of the header is covered, and every row stays
-            // tappable once the keyboard is down.
-            view.bringSubviewToFront(appSearchResultsView)
-        }
     }
 
     private func selectAppSearchResult(_ result: AppSearchResult) {
         switch result.target {
         case .show(let id):
-            endPageSearch()
+            endPageSearch(returnsToPage: false)
             libraryViewController.openLocalAlbum(id: id)
             setHomeTab(.show, animated: true)
         case .page(let tab):
@@ -116,7 +146,6 @@ extension iPhoneMainViewController {
             case .music: audioLibraryViewController.searchQuery = query
             case .home: break
             }
-            appSearchResultsView.isHidden = true
             headerBar.dismissSearchKeyboard()
             setHomeTab(tab, animated: true)
         }
