@@ -41,7 +41,7 @@ struct HomeTabPagingTests {
     /// sits one page further along the pager than its tab number.
     @Test func searchPageSitsOneSwipeLeftOfHome() {
         #expect(HomeTabPaging.offset(of: .home, pageWidth: 390) == 390)
-        #expect(HomeTabPaging.offset(of: .music, pageWidth: 390) == 4 * 390)
+        #expect(HomeTabPaging.offset(of: .music, pageWidth: 390) == 1560)
         #expect(HomeTabPaging.position(forOffset: 0, pageWidth: 390) == -1)
         #expect(HomeTabPaging.position(forOffset: 390, pageWidth: 390) == 0)
         #expect(HomeTabPaging.position(forOffset: 100, pageWidth: 0) == 0)
