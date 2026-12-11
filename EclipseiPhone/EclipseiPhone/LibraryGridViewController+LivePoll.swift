@@ -26,7 +26,7 @@ extension LibraryGridViewController {
         return LivePollStore.shared.poll(id: membershipId)?.showId == showId
     }
 
-    /// Updates this Show's poll cards from polls.eclipseapp.com (names and lengths
+    /// Updates this Show's poll cards from queso.live (names and lengths
     /// edited there). At most once a minute; silent when offline or signed out.
     func refreshLivePollCardsFromWeb(showId: UUID) {
         let polls = LivePollStore.shared
@@ -102,7 +102,7 @@ extension LibraryGridViewController {
             promptLivePollSignIn { [weak self] in self?.practiceLivePoll(item) }
             return
         }
-        // The preview page can't sign in to polls.eclipseapp.com, so the app fetches
+        // The preview page can't sign in to queso.live, so the app fetches
         // the deck and hands it to the page.
         let busy = presentQuestPollBusy(message: "Loading poll…")
         Task { @MainActor [weak self] in

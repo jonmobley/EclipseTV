@@ -89,7 +89,7 @@ final class LivePollStore {
         scheduleSaveIfNeeded(id: id)
     }
 
-    /// Updates a card's cached title / length from polls.eclipseapp.com (the deck
+    /// Updates a card's cached title / length from queso.live (the deck
     /// may have been edited there). No-op when nothing changed.
     func refresh(id: UUID, title: String, questionCount: Int) {
         guard let index = polls.firstIndex(where: { $0.id == id }) else { return }
@@ -107,13 +107,13 @@ final class LivePollStore {
 
     private var lastWebRefreshAt: Date?
 
-    /// Whether a polls.eclipseapp.com refresh is due (once a minute).
+    /// Whether a queso.live refresh is due (once a minute).
     func shouldRefreshFromWeb(now: Date = Date()) -> Bool {
         guard let lastWebRefreshAt else { return true }
         return now.timeIntervalSince(lastWebRefreshAt) >= 60
     }
 
-    /// Marks a polls.eclipseapp.com refresh as started.
+    /// Marks a queso.live refresh as started.
     func didStartWebRefresh(now: Date = Date()) {
         lastWebRefreshAt = now
     }
