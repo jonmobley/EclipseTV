@@ -65,7 +65,7 @@
   One-time migration: the Landscape Show opened most recently keeps the size that was selected; other Shows start standard.
   New Show is a sheet (`NewShowViewController`): name + Display (Standard 16:9 default, Vertical, saved sizes, Custom Size…).
   A size typed there is held on the sheet until Create, so the open Show's output never moves while the sheet is up.
-  Written without Xcode (cloud session): compiled and tested by CI only, not yet tried on a phone.
+  Tried in the simulator 2026-12-11 (new Show with 2048×768, a Standard Show beside it, reopening each): works. Not yet tried on a real phone or with iCloud; the Mac side is still on eclipsepro branch claude/happy-ptolemy-uyeocn, not its main.
 - Odd-shaped external screens (2026-11-22, `ExternalScreenSignal`, `ExternalDisplayManager+ScreenSignal`): for an LED wall
   behind an EDID box that reports its own size (e.g. 2048×768). On attach the manager reads the screen's signal into
   `ExternalOutputSettings.connectedScreenSignal`. When that size is not 16:9 (1% tolerance) and no custom size is chosen,
@@ -305,7 +305,7 @@
   (`PlaybackControlsView(style: .bar)`, 52pt) docked between the hero and the ribbon, so nothing covers the picture and
   the fade rules above no longer apply. They still apply when the hero is under 300pt wide (Vertical on a phone), which
   keeps the on-picture panel. A TV-driven hero keeps the on-picture panel too (owner's call). The hero reports the need
-  from `applyCollapseChrome`; the grid re-lays-out a main-queue turn later. Not yet run on a device or simulator.
+  from `applyCollapseChrome`; the grid re-lays-out a main-queue turn later. Tried in the simulator 2026-12-11 (phone-played video in a wide Show: bar shows, plays, scrubs, leaves when another card goes live); not yet on a real phone, in Vertical or with a TV connected.
 - Live overlays move on the hero (2026-11-26, `LiveHeaderView+OverlayAdjust`, `OverlayAdjustSession`): one-finger drag
   moves a live template card or photo/video overlay, pinch resizes it (cards 0.25–3×, media 10–100% width, the Mac's
   ranges), snapping to the centerlines with a tick. The TV follows through `LiveOverlayController.setAdjusting` (no
