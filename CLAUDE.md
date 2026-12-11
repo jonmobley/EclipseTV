@@ -169,8 +169,9 @@
   itself, in the same embed shell the AirPlay screen loads; a direct `.mp4` / `.m3u8` link plays in the hero's `AVPlayer`
   (`showLibraryVideoPreview(offersFullscreen: false)`). The embed takes no touches; the hero transport drives it and fades
   like any phone-played video. `clearLibraryVideoPreview` also removes the embed, so every "hero moves on from video" path
-  covers both. With AirPlay / Eclipse TV / a remote operator the hero stays poster + remote. Written without a Mac: not yet
-  built or run.
+  covers both. With AirPlay / Eclipse TV / a remote operator the hero stays poster + remote. Builds and passes CI, but
+  never run on a phone or simulator yet. Tests must not start a real embed: loading the YouTube player and switching on
+  audio in the test host stalled the parallel CI test process for minutes and failed timing tests in other suites.
 - Note cards: tap expands or collapses, and the pencil edits (2026-10-31).
 - Note editor on iPhone is a full-height sheet only: a medium detent gets pushed to large by the keyboard, which looks like a stall halfway up (2026-11-01). The text stops at `keyboardLayoutGuide`, and Hide Keyboard shows while editing because Done closes the editor.
 - Screensaver fallback tile (2026-11-26): with nothing picked, the TV / Practice shows the Screensaver and the hero
