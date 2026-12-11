@@ -13,6 +13,9 @@ extension LibraryGridViewController {
 
     /// Runs the live video's "When Video Ends" choice once it has played out.
     func handleLiveVideoEnded() {
+        // A video link has no end action; `currentId` may still name the library
+        // video that was live before it.
+        guard !ExternalDisplayManager.shared.isWebVideoLive else { return }
         guard let id = store.currentId,
               let item = store.items.first(where: { $0.id == id }), item.isVideo
         else { return }

@@ -32,6 +32,9 @@ extension LiveHeaderView {
     /// Plays a library video in the hero when there is no external display.
     ///
     /// Keeps the same player across `refreshLiveHeader` when `itemId` matches.
+    ///
+    /// - Parameter offersFullscreen: False for a direct video link, which has no
+    ///   library file for fullscreen Preview to open.
     func showLibraryVideoPreview(
         url: URL,
         itemId: String,
@@ -39,7 +42,8 @@ extension LiveHeaderView {
         isLooping: Bool,
         crossfadesLoop: Bool = false,
         startAt: TimeInterval = 0,
-        autoplay: Bool = true
+        autoplay: Bool = true,
+        offersFullscreen: Bool = true
     ) {
         // Only counts once the blend exists, so an unbuilt one doesn't restart the video.
         let blends = isLooping && crossfadesLoop && CrossfadeLoopComposer.hasBlend(for: url)
@@ -53,7 +57,7 @@ extension LiveHeaderView {
             applyLibraryVideoGravity(forId: itemId)
             PresentationAudioSession.activateIfNeeded(muted: isMuted)
             setStaticPreviewHidden(true)
-            setLibraryVideoFullscreenAvailable(true)
+            setLibraryVideoFullscreenAvailable(offersFullscreen)
             bringLibraryVideoChromeToFront()
             return
         }
@@ -107,7 +111,7 @@ extension LiveHeaderView {
         installLibraryVideoTimeObserver(for: player)
 
         setStaticPreviewHidden(true)
-        setLibraryVideoFullscreenAvailable(true)
+        setLibraryVideoFullscreenAvailable(offersFullscreen)
         bringLibraryVideoChromeToFront()
         VideoFocusCoordinator.shared.register(self)
         if autoplay {
@@ -123,8 +127,10 @@ extension LiveHeaderView {
             : .resizeAspect
     }
 
-    /// Stops and removes the in-hero library video player.
+    /// Stops and removes the in-hero library video player, and a YouTube / Vimeo
+    /// embed playing in its place: every caller is the hero moving on from video.
     func clearLibraryVideoPreview() {
+        clearWebVideoPreview()
         VideoFocusCoordinator.shared.unregister(self)
         if let observer = libraryVideoEndObserver {
             NotificationCenter.default.removeObserver(observer)

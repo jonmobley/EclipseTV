@@ -17,6 +17,7 @@ extension LibraryGridViewController {
         if heroPhonePreview != nil { _ = liveHeader.toggleLibraryVideoPlayback(); return }
         if sendShowLiveCommandIfOperator(.videoToggle) { return }
         if liveHeader.toggleLibraryVideoPlayback() { return }
+        if liveHeader.toggleWebVideoPlayback() { return }
         let airPlay = ExternalDisplayManager.shared.toggleLibraryVideoPlayback()
         if store.isOnline {
             connectionManager.sendPlaybackCommand(action: .toggle, position: nil)
@@ -30,6 +31,7 @@ extension LibraryGridViewController {
         if heroPhonePreview != nil { _ = liveHeader.skipLibraryVideo(by: delta); return }
         if sendShowLiveCommandIfOperator(.videoSkip, value: delta) { return }
         if liveHeader.skipLibraryVideo(by: delta) { return }
+        if liveHeader.skipWebVideo(by: delta) { return }
         let airPlay = ExternalDisplayManager.shared.skipLibraryVideo(by: delta)
         if store.isOnline {
             connectionManager.sendPlaybackCommand(action: .skip, position: delta)
@@ -43,6 +45,7 @@ extension LibraryGridViewController {
         if heroPhonePreview != nil { _ = liveHeader.seekLibraryVideo(to: position); return }
         if sendShowLiveCommandIfOperator(.videoSeek, value: position) { return }
         if liveHeader.seekLibraryVideo(to: position) { return }
+        if liveHeader.seekWebVideo(to: position) { return }
         let airPlay = ExternalDisplayManager.shared.seekLibraryVideo(to: position)
         if store.isOnline {
             connectionManager.sendPlaybackCommand(action: .seek, position: position)
@@ -96,6 +99,50 @@ extension LibraryGridViewController {
             liveHeader.updatePlayback(mgr.libraryVideoPlaybackState)
         } else {
             liveHeader.updatePlayback(store.playback)
+        }
+    }
+
+    /// A live video link: with nothing connected the hero plays it (YouTube / Vimeo
+    /// in the embed player, a direct file in the hero's own player); otherwise the
+    /// hero is the poster plus a remote for the AirPlay screen.
+    func applyWebVideoLiveHeader() {
+        let mgr = ExternalDisplayManager.shared
+        let pageId = mgr.liveWebVideoPageId
+        let page = pageId.flatMap { WebPageStore.shared.page(id: $0) }
+        let link = page?.videoLink
+        let title = page?.title ?? link?.providerName ?? "Video"
+        let thumb = pageId.flatMap { WebThumbnailStore.shared.image(for: $0) }
+        let phonePlays = link != nil && LiveOutputRouting.phoneHeroPlaysLibraryVideo(
+            airPlayConnected: LiveOutputRouting.projectorAvailable,
+            eclipseTVOnline: store.isOnline,
+            practiceMode: prefersDisconnectedLivePreview,
+            isRemoteOperator: ShowLiveSession.shared.isRemoteOperator
+        )
+        liveHeader.configureOverlay(
+            title: title,
+            systemImage: "play.rectangle.fill",
+            fillColor: phonePlays ? .black : .mediaPlaceholder,
+            thumbnail: thumb,
+            keepHeroVideo: phonePlays,
+            showsTransport: true
+        )
+        guard phonePlays, let link else {
+            liveHeader.updatePlayback(mgr.libraryVideoPlaybackState)
+            return
+        }
+        switch link {
+        case .directFile(let url):
+            liveHeader.showLibraryVideoPreview(
+                url: url,
+                itemId: "webvideo:\(url.absoluteString)",
+                isMuted: false,
+                isLooping: false,
+                offersFullscreen: false
+            )
+            liveHeader.updatePlayback(liveHeader.libraryVideoPlaybackState)
+        case .youTube, .vimeo:
+            liveHeader.showWebVideoPreview(link)
+            liveHeader.updatePlayback(liveHeader.webVideoPreviewState)
         }
     }
 
