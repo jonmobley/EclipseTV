@@ -153,8 +153,22 @@ final class LiveHeaderView: UIView {
     /// the video itself it takes over from `controls`, so nothing covers the
     /// picture. See `LiveHeaderView+DetachedTransport`.
     weak var detachedTransport: PlaybackControlsView? {
-        didSet { wireDetachedTransport() }
+        didSet {
+            wireDetachedTransport()
+            detachedTransport?.scrubPreviewURL = scrubPreviewURL
+        }
     }
+    /// File of the library video the hero is showing, so the scrubber can show a
+    /// preview picture while it is dragged. Nil for everything else.
+    var scrubPreviewURL: URL? {
+        didSet {
+            controls.scrubPreviewURL = scrubPreviewURL
+            detachedTransport?.scrubPreviewURL = scrubPreviewURL
+        }
+    }
+    /// Set by `configure(with:)` just before `applyContent`, which takes it; any
+    /// other content leaves it nil and so switches the preview off.
+    var pendingScrubPreviewURL: URL?
     /// Host's verdict on whether the docked row fits under the hero. When it
     /// does not (a narrow Vertical hero), `controls` stay on the picture.
     var detachedTransportHasRoom = true {
@@ -513,6 +527,8 @@ final class LiveHeaderView: UIView {
         let key = "media:\(item.id):\(thumbToken):\(isOnline)"
             + ":local\(showsLocalTransport):fs\(allowsStillFullscreenTap):\(fitToken)"
             + ":monitor\(usesRemoteVideoMonitor):badge\(showLiveBadge)"
+        pendingScrubPreviewURL = item.isVideo
+            ? LocalMediaStore.shared.localURL(forId: item.id) : nil
         applyContent(key: key) {
             // After the snapshot. Tearing a live preview down first made the
             // dissolve start from the poster or an empty hero.
@@ -978,6 +994,8 @@ final class LiveHeaderView: UIView {
             && collapseProgress <= 0.01
 
         presentedContentKey = key
+        scrubPreviewURL = pendingScrubPreviewURL
+        pendingScrubPreviewURL = nil
         guard shouldCrossfade else {
             update()
             // A repeat pass for the same content skips a new dissolve. Countdown

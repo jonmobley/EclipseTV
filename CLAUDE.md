@@ -451,3 +451,8 @@
   and YouTube can turn them on by itself, so the page unloads the player's captions module on ready, on `onApiChange`
   and when playback starts. The player has `controls: 0`, so there is no CC button; a captions switch would have to be
   Eclipse's own. Checked in the simulator by forcing captions on (`cc_load_policy: 1`): shown without the unload, gone with it.
+- Scrub preview (2026-12-11, `ScrubPreview.swift`, `PlaybackControlsView.scrubPreviewURL`): dragging the transport's knob
+  shows a small frame + time above it for library videos (a file on the phone), on the docked bar and the on-picture
+  transport, also when the TV / AirPlay plays the video. The bubble lives in the window because the bar and hero clip.
+  `LiveHeaderView.configure(with:)` hands the file over through `pendingScrubPreviewURL`; any other content clears it.
+  No preview for YouTube / Vimeo (their players give apps no frames) or direct-file video links (not wired).
