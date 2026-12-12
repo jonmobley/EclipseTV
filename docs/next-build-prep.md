@@ -1,16 +1,14 @@
 # Ready for the next TestFlight build (branch claude/next-build-prep)
 
-Build 2026121101 plus two branches that had never been run. Checked 2026-12-11: builds with Xcode 27.2,
-1760 iPhone unit tests pass, both tried by hand in the iPhone 17 simulator.
+Build 2026121102 (see docs/testflight-2026121102.md) plus the two branches below. Checked 2026-12-12: builds with
+Xcode 27.2, 1768 iPhone unit tests pass on this exact set. The owner asked for both in the next build (2026-12-12).
+Nothing here has been uploaded.
 
-- claude/keen-pascal-cv276b: hero video controls under the picture. Works in the simulator.
-- claude/happy-ptolemy-uyeocn: Screen Size per Show, New Show sheet with a Display choice. Works in the simulator.
-  Its Show record fields `screenWidth` and `screenHeight` (Int64) were deployed to Production in the CloudKit
-  Console on 2026-12-11 (checked there), so nothing blocks a TestFlight build. The Mac's matching change is on eclipsepro branch
-  claude/happy-ptolemy-uyeocn, not yet on its main; a Mac without it ignores the size.
+- claude/youtube-captions-off (3438085): YouTube videos start with captions off. Tried in the iPhone 17 Pro simulator
+  on its own branch: with captions forced on they show without the fix and are gone with it.
+- claude/scrub-preview (5699e50): dragging the video scrubber shows a small picture and the time above the knob, for
+  library videos (a file on the phone). Tried in the simulator on its own branch with the phone playing the video.
+  No preview for YouTube / Vimeo or direct-file video links.
 
-Left out: claude/busy-bardeen-swamrn (video links play in the hero). Build 2026121101 already does this through
-claude/web-video-preview-fit (which also has Fit / Fill and error messages); the two change the same three files
-in different ways. Take anything still wanted from it by hand, do not merge it.
-
-Not checked: a real phone, Vertical, a TV or AirPlay screen connected, iCloud sync of the size.
+Not checked: a real phone; the two together by hand (tests only); the scrub preview with a TV or AirPlay screen
+playing the video, in Vertical, or with a long, heavy video.
