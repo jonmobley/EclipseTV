@@ -43,6 +43,18 @@ final class PlaybackControlsView: UIView {
     /// True while a finger is on the scrubber.
     var isUserInteracting: Bool { isScrubbing }
 
+    /// The video file on this phone that the transport is driving, if there is
+    /// one. While set, dragging the scrubber shows a preview picture above the
+    /// knob. Nil for anything the phone has no file for (YouTube / Vimeo links).
+    var scrubPreviewURL: URL? {
+        didSet {
+            guard scrubPreviewURL != oldValue else { return }
+            scrubFrames?.cancel()
+            scrubFrames = nil
+            hideScrubPreview()
+        }
+    }
+
     // MARK: - Subviews
 
     private let skipBackButton = UIButton(type: .system)
@@ -57,6 +69,8 @@ final class PlaybackControlsView: UIView {
     /// True while the user is dragging the scrubber, so incoming status updates don't
     /// fight the thumb position.
     private var isScrubbing = false
+    private var scrubFrames: ScrubPreviewFrameSource?
+    private(set) var scrubBubble: ScrubPreviewBubble?
     private var duration: Double = 0
     private var isPlaying = false
 
@@ -246,20 +260,76 @@ final class PlaybackControlsView: UIView {
     @objc private func sliderTouchDown() {
         isScrubbing = true
         stopDisplayLink()
+        showScrubPreview()
     }
 
     @objc private func sliderValueChanged() {
         currentTimeLabel.text = Self.formatTime(Double(slider.value))
+        updateScrubPreview()
     }
 
     @objc private func sliderTouchUp() {
         isScrubbing = false
+        hideScrubPreview()
         let target = Double(slider.value)
         anchorPosition = target
         anchorTimestamp = CACurrentMediaTime()
         onSeek?(target)
         updateInterpolation()
         onUserActivity?()
+    }
+
+    // MARK: - Scrub Preview
+
+    /// Puts the preview bubble in the window, above everything: the docked bar
+    /// clips to its own 52pt row, and the hero above it clips too.
+    private func showScrubPreview() {
+        guard let url = scrubPreviewURL, duration > 0, let window else { return }
+        if scrubFrames?.url != url {
+            scrubFrames = ScrubPreviewFrameSource(url: url)
+        }
+        scrubBubble?.removeFromSuperview()
+        let bubble = ScrubPreviewBubble()
+        bubble.alpha = 0
+        window.addSubview(bubble)
+        scrubBubble = bubble
+        updateScrubPreview()
+        UIView.animate(withDuration: 0.12) { bubble.alpha = 1 }
+    }
+
+    private func updateScrubPreview() {
+        guard let bubble = scrubBubble, let window else { return }
+        let seconds = Double(slider.value)
+        bubble.timeText = Self.formatTime(seconds)
+        placeScrubBubble(bubble, in: window)
+        scrubFrames?.requestFrame(at: seconds) { [weak self, weak bubble] image in
+            guard let self, let bubble, bubble === self.scrubBubble,
+                  let window = self.window else { return }
+            bubble.show(image)
+            self.placeScrubBubble(bubble, in: window)
+        }
+    }
+
+    private func placeScrubBubble(_ bubble: ScrubPreviewBubble, in window: UIWindow) {
+        let knob = slider.thumbRect(
+            forBounds: slider.bounds,
+            trackRect: slider.trackRect(forBounds: slider.bounds),
+            value: slider.value
+        )
+        bubble.frame = ScrubPreviewLayout.frame(
+            size: ScrubPreviewLayout.pictureSize(aspect: bubble.aspect),
+            knob: slider.convert(knob, to: window),
+            container: window.bounds.inset(by: window.safeAreaInsets)
+        )
+    }
+
+    private func hideScrubPreview() {
+        scrubFrames?.cancel()
+        guard let bubble = scrubBubble else { return }
+        scrubBubble = nil
+        UIView.animate(withDuration: 0.12, animations: { bubble.alpha = 0 }, completion: { _ in
+            bubble.removeFromSuperview()
+        })
     }
 
     // MARK: - State Updates
@@ -285,6 +355,7 @@ final class PlaybackControlsView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        if window == nil { hideScrubPreview() }
         updateInterpolation()
     }
 

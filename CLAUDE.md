@@ -447,3 +447,8 @@
   it; a swipe back lands on Home and closes the search in `homeTabDidSettle`). `AppSearchResultsView` is that page, inside
   the pager, not an overlay. The icon is drawn in the tabs' own type (`HomeTabStripView.tabFont`), grey like an unselected
   tab, with its glass on the 16 pt page margin; the tab line slides under it (`searchSlotFrame`).
+- Scrub preview (2026-12-11, `ScrubPreview.swift`, `PlaybackControlsView.scrubPreviewURL`): dragging the transport's knob
+  shows a small frame + time above it for library videos (a file on the phone), on the docked bar and the on-picture
+  transport, also when the TV / AirPlay plays the video. The bubble lives in the window because the bar and hero clip.
+  `LiveHeaderView.configure(with:)` hands the file over through `pendingScrubPreviewURL`; any other content clears it.
+  No preview for YouTube / Vimeo (their players give apps no frames) or direct-file video links (not wired).
