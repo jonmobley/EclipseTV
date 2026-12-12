@@ -96,6 +96,16 @@ enum WebVideoShellHTML {
           } catch (e) {}
         }
 
+        // Captions start off. YouTube turns them on by itself for some videos
+        // (the uploader's default, a remembered choice, the device's caption
+        // setting) and the embed has no parameter that says "off", so the
+        // captions module is unloaded each time the player loads it.
+        function captionsOff() {
+          if (!player) { return; }
+          try { player.unloadModule('captions'); } catch (e) {}
+          try { player.unloadModule('cc'); } catch (e) {}
+        }
+
         function onYouTubeIframeAPIReady() {
           player = new YT.Player('player', {
             width: '100%',
@@ -115,6 +125,7 @@ enum WebVideoShellHTML {
             events: {
               onError: function(e) { post('error', e.data); },
               onReady: function() {
+                captionsOff();
                 post('ready');
                 setInterval(function() {
                   if (!player) { return; }
@@ -123,7 +134,9 @@ enum WebVideoShellHTML {
                   } catch (err) {}
                 }, 500);
               },
+              onApiChange: function() { captionsOff(); },
               onStateChange: function(e) {
+                if (e.data === 1) { captionsOff(); }
                 var map = { '-1': 'unstarted', 0: 'ended', 1: 'play',
                   2: 'pause', 3: 'buffering', 5: 'cued' };
                 post(map[String(e.data)] || 'state');
