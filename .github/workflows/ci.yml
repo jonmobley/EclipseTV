@@ -50,6 +50,9 @@ jobs:
     name: ${{ matrix.name }}
     needs: repo-checks
     runs-on: macos-26
+    # A passing run takes about 30 minutes. Without this a hung test holds the runner
+    # for GitHub's default six hours.
+    timeout-minutes: 75
     strategy:
       # One platform breaking shouldn't hide the other's result.
       fail-fast: false

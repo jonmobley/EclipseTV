@@ -89,8 +89,14 @@ struct WebViewportMirrorTests {
 /// job hung for six hours (2026-11-27). So every way a load can end counts (finish,
 /// failure, web process crash), a load that says nothing gives up after a while and is
 /// tried again, and the suite has a time limit.
+///
+/// The limit is a backstop against a real hang, not a speed check. CI starts every
+/// suite at once and the main thread backs up, so a test that does nothing can report
+/// eight or nine minutes; a 10-minute limit here failed main on 2026-12-13 with the
+/// page work never having had its turn. A whole passing run takes about 20 minutes,
+/// so 30 leaves room, and the CI job has its own limit (`timeout-minutes`).
 @MainActor
-@Suite(.timeLimit(.minutes(10)))
+@Suite(.timeLimit(.minutes(30)))
 struct WebViewportMirrorWebKitTests {
 
     /// Resumes once, with true only when the page finished loading.
