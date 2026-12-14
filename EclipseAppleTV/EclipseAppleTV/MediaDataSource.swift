@@ -54,8 +54,13 @@ class MediaDataSource: ObservableObject {
         ledgers[activeLibraryMode]!
     }
 
-    init(defaults: UserDefaults = .standard) {
+    /// Finds a file the app ships with, by name. Injected so tests need no app bundle.
+    private let bundledPath: (String) -> String?
+
+    init(defaults: UserDefaults = .standard,
+         bundledPath: @escaping (String) -> String? = ShippedVideo.bundledPath(forFileName:)) {
         self.defaults = defaults
+        self.bundledPath = bundledPath
         for mode in LibraryMode.allCases {
             ledgers[mode] = UnavailableLedger(
                 defaults: defaults,
@@ -63,6 +68,7 @@ class MediaDataSource: ObservableObject {
             )
         }
         migrateLegacyKeysIfNeeded()
+        forgetShippedFilesListedAsMissing()
         if let raw = defaults.string(forKey: activeModeKey),
            let mode = LibraryMode(rawValue: raw) {
             activeLibraryMode = mode
@@ -403,6 +409,18 @@ class MediaDataSource: ObservableObject {
         }
     }
 
+    /// Older builds listed the app's own sample video as "missing" after every app
+    /// update (its saved path pointed into the previous install). Those entries can
+    /// never be re-sent by a phone, so remove them.
+    private func forgetShippedFilesListedAsMissing() {
+        for mode in LibraryMode.allCases {
+            guard let ledger = ledgers[mode] else { continue }
+            for entry in ledger.items where bundledPath(entry.id) != nil {
+                ledger.remove(id: entry.id)
+            }
+        }
+    }
+
     private func loadAllBuckets() {
         for mode in LibraryMode.allCases {
             let paths = resolvePaths(
@@ -443,6 +461,15 @@ class MediaDataSource: ObservableObject {
         for (index, path) in saved.enumerated() {
             if FileManager.default.fileExists(atPath: path) {
                 resolved.append(path)
+            } else if ShippedVideo.isShipped(path: path) {
+                // The app's own folder moves on every update, so a saved path to a
+                // file that ships inside the app goes stale. Find it again by name;
+                // if this version no longer ships it, drop it quietly (a phone can
+                // never re-send it, so it must not be listed as missing).
+                let name = (path as NSString).lastPathComponent
+                if let current = bundledPath(name), !resolved.contains(current) {
+                    resolved.append(current)
+                }
             } else {
                 let candidate = mediaDirectory
                     .appendingPathComponent((path as NSString).lastPathComponent).path

@@ -27,6 +27,15 @@ enum ShippedVideo {
     }
 
     /// Every video file bundled with the app.
+    /// Where a file with this name sits inside the running app, or nil if the app
+    /// does not ship it. Saved library paths use this after an update moves the app.
+    static func bundledPath(forFileName name: String) -> String? {
+        let ext = (name as NSString).pathExtension
+        let stem = (name as NSString).deletingPathExtension
+        guard !stem.isEmpty, !ext.isEmpty else { return nil }
+        return Bundle.main.url(forResource: stem, withExtension: ext)?.path
+    }
+
     static var bundledURLs: [URL] {
         MediaItem.videoExtensions.sorted().flatMap {
             Bundle.main.urls(forResourcesWithExtension: $0, subdirectory: nil) ?? []

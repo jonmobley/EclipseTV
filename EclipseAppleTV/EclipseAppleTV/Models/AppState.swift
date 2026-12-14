@@ -26,15 +26,24 @@ class AppState: ObservableObject {
     }
     
     private let videoSettingsKey = "EclipseTV.VideoSettings"
-    
+    private let defaults: UserDefaults
+
     // MARK: - Initialization
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         loadVideoSettings()
+    }
+
+    /// Settings are stored under the file's name, not its full path: the app's
+    /// folders move when the app is updated, and a full path saved before the
+    /// update would no longer match (Loop / Mute choices were lost).
+    private static func storageKey(forPath path: String) -> String {
+        (path as NSString).lastPathComponent
     }
     
     // MARK: - Video Settings Management
     func getVideoSettings(for path: String) -> VideoSettings {
-        if let stored = videoSettings[path] {
+        if let stored = videoSettings[Self.storageKey(forPath: path)] {
             return stored
         }
         // Default: videos shipped with the app (the Eclipse loop) loop until the user overrides it.
@@ -46,7 +55,7 @@ class AppState: ObservableObject {
     }
     
     func setVideoSettings(_ settings: VideoSettings, for path: String) {
-        videoSettings[path] = settings
+        videoSettings[Self.storageKey(forPath: path)] = settings
         saveVideoSettings()
     }
     
@@ -59,15 +68,24 @@ class AppState: ObservableObject {
     // MARK: - Persistence
     private func saveVideoSettings() {
         if let data = try? JSONEncoder().encode(videoSettings) {
-            UserDefaults.standard.set(data, forKey: videoSettingsKey)
+            defaults.set(data, forKey: videoSettingsKey)
         }
     }
     
     private func loadVideoSettings() {
-        guard let data = UserDefaults.standard.data(forKey: videoSettingsKey),
+        guard let data = defaults.data(forKey: videoSettingsKey),
               let settings = try? JSONDecoder().decode([String: VideoSettings].self, from: data) else {
             return
         }
-        videoSettings = settings
+        // Builds before 2026-12-14 saved full paths; re-key those by file name.
+        var byName: [String: VideoSettings] = [:]
+        for (key, value) in settings.sorted(by: { $0.key < $1.key }) {
+            let name = Self.storageKey(forPath: key)
+            // A key that already is a file name wins over an old full-path one.
+            if byName[name] == nil || key == name {
+                byName[name] = value
+            }
+        }
+        videoSettings = byName
     }
 }
