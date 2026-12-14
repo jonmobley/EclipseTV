@@ -28,15 +28,7 @@ extension LiveHeaderView {
 
     /// Only the hero's own player hides its transport.
     var transportAutoHides: Bool {
-        (isLibraryVideoPreviewActive || isWebVideoPreviewActive)
-            && !UIAccessibility.isVoiceOverRunning
-    }
-
-    /// Whether the hero's own player (library video or a video-link embed) is playing.
-    var isHeroPlayerPlaying: Bool {
-        isWebVideoPreviewActive
-            ? webVideoPreviewState.isPlaying
-            : libraryVideoPlaybackState.isPlaying
+        isLibraryVideoPreviewActive && !UIAccessibility.isVoiceOverRunning
     }
 
     /// Tap on the playing picture: show the transport, or tuck it if it shows.
@@ -57,14 +49,14 @@ extension LiveHeaderView {
     /// Restarts the countdown; while paused there is nothing to count down.
     func scheduleTransportAutoHide() {
         cancelTransportAutoHide()
-        guard transportAutoHides, isHeroPlayerPlaying else { return }
+        guard transportAutoHides, libraryVideoPlaybackState.isPlaying else { return }
         let timer = Timer(timeInterval: Self.transportAutoHideDelay, repeats: false) {
             [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.transportAutoHideTimer = nil
                 guard self.transportAutoHides,
-                      self.isHeroPlayerPlaying,
+                      self.libraryVideoPlaybackState.isPlaying,
                       !self.controls.isUserInteracting else { return }
                 self.setTransportChromeTucked(true, animated: true)
             }

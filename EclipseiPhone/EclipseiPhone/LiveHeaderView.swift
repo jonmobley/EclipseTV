@@ -8,7 +8,6 @@
 // LiveHeaderView.swift
 import AVFoundation
 import UIKit
-import WebKit
 
 /// Large hero banner pinned to the top of the Library screen showing whatever is
 /// currently live on the Apple TV / AirPlay. Practice Mode and a phone-hosted
@@ -74,12 +73,6 @@ final class LiveHeaderView: UIView {
     var libraryVideoBlendsLoop = false
     var libraryVideoEndObserver: NSObjectProtocol?
     var libraryVideoTimeObserver: Any?
-    /// In-hero YouTube / Vimeo embed (phone-only live; `LiveHeaderView+WebVideoPreview`).
-    var webVideoHost: UIView?
-    var webVideoView: WKWebView?
-    var webVideoPreviewLink: WebVideoLink?
-    /// Last state the embed reported, for the transport.
-    var webVideoPreviewState = PlaybackState()
     /// Top-trailing control that opens the hero's fullscreen surface.
     /// Installed by `syncExpandControl()`; see `LiveHeaderView+Expand`.
     var heroExpandButton: UIButton?
@@ -587,8 +580,6 @@ final class LiveHeaderView: UIView {
     /// - Parameter showsLiveBadge: When true (HDMI / AirPlay / EclipseTV), show
     ///   the LIVE overlay. Practice Mode keeps the preview without the badge.
     ///   `nil` uses the current HDMI / AirPlay / EclipseTV connection.
-    /// - Parameter keepHeroVideo: The hero itself plays this overlay's video (a
-    ///   video link with nothing connected), so its player survives the pass.
     /// - Parameter stableContentKey: When set, ticks (countdown remaining) do not
     ///   retrigger a hero crossfade.
     func configureOverlay(
@@ -600,7 +591,6 @@ final class LiveHeaderView: UIView {
         keepScreensaverPreview: Bool = false,
         keepCameraPreview: Bool = false,
         keepPDFPreview: Bool = false,
-        keepHeroVideo: Bool = false,
         showsLiveBadge: Bool? = nil,
         showsTransport: Bool = false,
         stableContentKey: String? = nil
@@ -610,7 +600,7 @@ final class LiveHeaderView: UIView {
         let key = stableContentKey ?? (
             "overlay:\(title):\(systemImage ?? ""):\(thumbToken)"
             + ":web\(keepWebPreview):ss\(keepScreensaverPreview):cam\(keepCameraPreview)"
-            + ":pdf\(keepPDFPreview):video\(keepHeroVideo)"
+            + ":pdf\(keepPDFPreview)"
             + ":badge\(showLiveBadge):transport\(showsTransport)"
         )
         applyContent(key: key) {
@@ -627,9 +617,7 @@ final class LiveHeaderView: UIView {
             if !keepPDFPreview {
                 self.clearPDFPreview()
             }
-            if !keepHeroVideo {
-                self.clearLibraryVideoPreview()
-            }
+            self.clearLibraryVideoPreview()
             self.hideCountdownClock()
             self.hidePrompterLines()
             self.backgroundColor = fillColor
@@ -647,14 +635,13 @@ final class LiveHeaderView: UIView {
 
             self.wantsPlaybackControls = showsTransport
             self.resetTapAffordances()
-            // The transport sits on the playing picture, so it needs the shade.
-            self.gradientLayer.isHidden = !(keepHeroVideo && showsTransport)
+            self.gradientLayer.isHidden = true
             self.liveBadge.isHidden = !showLiveBadge
             self.subtitleLabel.isHidden = true
             self.controls.isHidden = !showsTransport
 
             let hidingStatic = keepWebPreview || keepScreensaverPreview
-                || keepCameraPreview || keepHeroVideo
+                || keepCameraPreview
             self.titleLabel.isHidden = thumbnail != nil || hidingStatic || showsTransport
             self.titleLabel.textColor = Self.overlayInk(on: fillColor).withAlphaComponent(0.85)
             self.titleLabel.font = .systemFont(ofSize: 16, weight: .semibold)

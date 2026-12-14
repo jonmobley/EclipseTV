@@ -147,7 +147,18 @@ extension LibraryGridViewController {
             return
         }
         if mgr.isWebVideoLive {
-            applyWebVideoLiveHeader()
+            let pageId = mgr.liveWebVideoPageId
+            let page = pageId.flatMap { WebPageStore.shared.page(id: $0) }
+            let title = page?.title ?? page?.videoLink?.providerName ?? "Video"
+            let thumb = pageId.flatMap { WebThumbnailStore.shared.image(for: $0) }
+            liveHeader.configureOverlay(
+                title: title,
+                systemImage: "play.rectangle.fill",
+                fillColor: .mediaPlaceholder,
+                thumbnail: thumb,
+                showsTransport: true
+            )
+            liveHeader.updatePlayback(mgr.libraryVideoPlaybackState)
             return
         }
         if mgr.isPDFLive {
