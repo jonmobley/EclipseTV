@@ -92,15 +92,7 @@ class ConnectionManager: NSObject {
         logger.debug("System info: \(UIDevice.current.systemName, privacy: .public) \(UIDevice.current.systemVersion, privacy: .public)")
         self.peerID = MCPeerID(displayName: deviceName)
         super.init()
-        checkNetworkPermissions()
         setupMultipeerConnectivity()
-    }
-    
-    private func checkNetworkPermissions() {
-        logger.debug("Checking network permissions...")
-        // Note: There's no direct API to check local network permission
-        // but we can check for general network availability
-        logger.debug("Network permission check complete")
     }
     
     // MARK: - Multipeer Connectivity
@@ -511,11 +503,10 @@ class ConnectionManager: NSObject {
     func cleanup() {
         logger.info("Cleaning up ConnectionManager resources")
         
-        // Stop advertising
+        // Stop advertising and drop the session. Not `disconnect()`: that starts
+        // advertising again, which is wrong while tearing down.
         stopAdvertising()
-        
-        // Disconnect session
-        disconnect()
+        session?.disconnect()
         
         // Reset state
         isAdvertising = false
