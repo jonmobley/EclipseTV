@@ -13,11 +13,7 @@ import os.log
 
 extension ImageViewController: HelpViewDelegate {
     func didTapCloseButton() {
-        UIView.animate(withDuration: 0.3, animations: {
-            self.helpView.alpha = 0
-        }) { _ in
-            self.helpView.isHidden = true
-        }
+        hideHelp()
     }
 }
 

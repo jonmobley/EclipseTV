@@ -27,6 +27,9 @@ extension ImageViewController {
     }
 
     override var preferredFocusEnvironments: [UIFocusEnvironment] {
+        if isHelpShowing {
+            return [helpView]
+        }
         if isIdleScreenShowing {
             return [idleScreenView]
         }

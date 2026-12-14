@@ -12,16 +12,6 @@ import ObjectiveC  // For associated objects
 // Use explicit extension declaration
 extension ImageViewController {
 
-    /// Shows the help view with a fade-in animation
-    internal func showHelpView() {
-        helpView.isHidden = false
-        helpView.alpha = 0
-        
-        UIView.animate(withDuration: 0.3) {
-            self.helpView.alpha = 1
-        }
-    }
-    
     /// Shows the instruction label with a fade-in animation
     internal func showInstructions() {
         instructionLabel.isHidden = false
@@ -138,12 +128,44 @@ extension ImageViewController {
         }
     }
 
+    /// Whether the Help page is up (it covers the whole screen).
+    var isHelpShowing: Bool { !helpView.isHidden }
+
     internal func showHelp() {
+        // Returning from full screen re-raises the grid, which used to leave Help
+        // underneath the tiles. Raise Help every time it opens.
+        view.bringSubviewToFront(helpView)
+        view.bringSubviewToFront(toastView)
         helpView.isHidden = false
         helpView.alpha = 0
+        setScreenBehindHelpFocusable(false)
         UIView.animate(withDuration: 0.3) { [self] in
             self.helpView.alpha = 1
         }
+        setNeedsFocusUpdate()
+        updateFocusIfNeeded()
+    }
+
+    /// Closes Help and gives focus back to the screen behind it.
+    internal func hideHelp() {
+        guard isHelpShowing else { return }
+        setScreenBehindHelpFocusable(true)
+        UIView.animate(withDuration: 0.3, animations: {
+            self.helpView.alpha = 0
+        }) { _ in
+            self.helpView.isHidden = true
+            self.setNeedsFocusUpdate()
+            self.updateFocusIfNeeded()
+        }
+    }
+
+    /// While Help is up the remote must not wander onto tiles hidden behind it.
+    /// The idle screen manages the same switches, so leave them alone under it.
+    private func setScreenBehindHelpFocusable(_ focusable: Bool) {
+        guard !isIdleScreenShowing else { return }
+        gridView.isUserInteractionEnabled = focusable
+        optionsButton.isUserInteractionEnabled = focusable
+        emptyStateView.isUserInteractionEnabled = focusable
     }
     
     internal func showOptionsMenu() {

@@ -58,6 +58,8 @@ class HelpView: UIView {
         let button = UIButton(type: .system)
         button.setTitle("Close", for: .normal)
         button.setTitleColor(.white, for: .normal)
+        // Focused, tvOS turns the button white: white words on it were unreadable.
+        button.setTitleColor(.black, for: .focused)
         button.titleLabel?.font = UIFont.preferredFont(forTextStyle: .headline)
         return button
     }()
@@ -84,7 +86,8 @@ class HelpView: UIView {
     }
     
     private func setupView() {
-        backgroundColor = UIColor.black.withAlphaComponent(0.8)
+        // Nearly solid: at 80% the bright tiles behind showed through the text.
+        backgroundColor = UIColor.black.withAlphaComponent(0.94)
         isHidden = true
         
         addSubview(titleLabel)
@@ -122,6 +125,10 @@ class HelpView: UIView {
         helpTextLabel.accessibilityLabel = helpTextLabel.text
     }
     
+    override var preferredFocusEnvironments: [UIFocusEnvironment] {
+        [closeButton]
+    }
+
     @objc private func closeButtonTapped() {
         delegate?.didTapCloseButton()
     }
