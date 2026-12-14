@@ -312,6 +312,14 @@ extension iPhoneMainViewController {
                 self?.promptAddWebsite()
             }
         }
+        // Same words as the Mac's Add list. A web video is a website card whose
+        // link plays as video, so this is the Website sheet in its video mode.
+        let webVideo = UIAction(
+            title: "Web Video",
+            image: UIImage(systemName: ThumbnailTypeIcon.webVideo.systemName)
+        ) { [weak self] _ in
+            self?.promptAddWebVideo(toAlbumId: albumId)
+        }
         let slideshow = UIAction(
             title: "Slideshow",
             image: UIImage(systemName: ThumbnailTypeIcon.slideshow.systemName)
@@ -384,7 +392,7 @@ extension iPhoneMainViewController {
             title: "",
             options: .displayInline,
             children: [
-                image, video, website, slideshow, countdown, template, prompter,
+                image, video, website, webVideo, slideshow, countdown, template, prompter,
                 livePoll, questionAndAnswer, pdf
             ]
         )
@@ -536,12 +544,22 @@ extension iPhoneMainViewController {
         presentAddWebsite(targetShowId: albumId)
     }
 
+    /// The Website sheet in its video mode: takes a YouTube / Vimeo / video file link.
+    /// With no Show open the link is saved to History, like a website.
+    func promptAddWebVideo(toAlbumId albumId: UUID?) {
+        presentAddWebsite(targetShowId: albumId, kind: .webVideo)
+    }
+
     /// Presents or reuses the Website compose sheet (one at a time).
-    private func presentAddWebsite(targetShowId: UUID?) {
+    private func presentAddWebsite(
+        targetShowId: UUID?,
+        kind: AddWebsiteViewController.Kind = .website
+    ) {
         let reveal: (UUID) -> Void = { [weak self] pageId in
             self?.libraryViewController.revealAddedShowMember(id: pageId.uuidString)
         }
-        if let open = openController(ofType: AddWebsiteViewController.self) {
+        if let open = openController(ofType: AddWebsiteViewController.self),
+           open.kind == kind {
             open.onAdded = reveal
             open.navigationController?.popToViewController(open, animated: true)
             return
@@ -549,12 +567,12 @@ extension iPhoneMainViewController {
         if let history = openController(ofType: WebPagesViewController.self),
            let nav = history.navigationController {
             history.onAdded = reveal
-            let compose = AddWebsiteViewController(targetShowId: targetShowId)
+            let compose = AddWebsiteViewController(targetShowId: targetShowId, kind: kind)
             compose.onAdded = reveal
             nav.pushViewController(compose, animated: true)
             return
         }
-        let compose = AddWebsiteViewController(targetShowId: targetShowId)
+        let compose = AddWebsiteViewController(targetShowId: targetShowId, kind: kind)
         compose.onAdded = reveal
         let nav = UINavigationController(rootViewController: compose)
         nav.modalPresentationStyle = .formSheet
