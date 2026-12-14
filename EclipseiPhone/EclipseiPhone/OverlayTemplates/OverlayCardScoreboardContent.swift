@@ -4,7 +4,8 @@
 //  keep the Codable shapes identical to EclipsePro)
 //
 //  Description: Visual layouts for sports scoreboard card templates — Team vs
-//               Team, Match Board, Score + Clock, and Multiple Players — on
+//               Team, Match Board, Score + Clock, and Multiple Players (Race
+//               and Team Tiles live in their own files) — on
 //               the shared card plate with scores at display size.
 //  Thread Safety: Main thread only - SwiftUI view component.
 //
@@ -64,6 +65,10 @@ struct OverlayCardScoreboardContent: View {
                 versusBoard(showsPeriod: true, showsClock: false)
             case .scoreboardClock:
                 versusBoard(showsPeriod: true, showsClock: true)
+            case .scoreboardRace:
+                raceBoard
+            case .scoreboardTiles:
+                tilesBoard
             case .scoreboardSeries:
                 seriesBoard
             case .scoreboardPlayers:

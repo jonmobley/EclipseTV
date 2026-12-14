@@ -50,8 +50,20 @@ extension LibraryGridViewController {
             constant: liveChromeBottomPadding
         )
         heroBackdropBottomConstraint = backdropBottom
+        // The video transport row sits between the preview and the ribbon.
+        // Parked at zero height, so the ribbon still hangs off the preview.
+        let transportHeight = heroTransportBar.heightAnchor.constraint(
+            equalToConstant: 0
+        )
+        heroTransportBarHeightConstraint = transportHeight
+        NSLayoutConstraint.activate([
+            heroTransportBar.topAnchor.constraint(equalTo: liveHeader.bottomAnchor),
+            heroTransportBar.leadingAnchor.constraint(equalTo: liveHeader.leadingAnchor),
+            heroTransportBar.trailingAnchor.constraint(equalTo: liveHeader.trailingAnchor),
+            transportHeight
+        ])
         let ribbonTop = slideshowRibbonView.topAnchor.constraint(
-            equalTo: liveHeader.bottomAnchor
+            equalTo: heroTransportBar.bottomAnchor
         )
         let ribbonHeight = slideshowRibbonView.heightAnchor.constraint(
             equalToConstant: 0

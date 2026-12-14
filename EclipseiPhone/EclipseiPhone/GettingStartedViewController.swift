@@ -63,14 +63,14 @@ final class GettingStartedViewController: UITableViewController {
             title: "Polls",
             body: """
             Add Poll from + inside a Show and pick one of your polls, or tap + \
-            there to write a new one (sign in with your polls.eclipseapp.com email once). \
+            there to write a new one (sign in with your queso.live email once). \
             ⋯ Edit Poll changes its questions. Tapping the card puts it \
             on AirPlay or HDMI (or the preview on this iPhone when nothing is connected); EclipseTV alone can't show it. The \
             ribbon under the live preview cues Join, each question, and its results, \
             and tapping the preview opens Controls. ⋯ Practice rehearses on this \
             iPhone without opening a room. Add Q&A from + for audience questions: \
             tap the live preview to see them and put one on screen. Your plan, \
-            sign-out, and account are in Settings → QuestPoll.
+            sign-out, and account are in Settings → Eclipse Polls.
             """,
             systemImage: "chart.bar.fill",
             tint: .systemOrange
@@ -114,7 +114,7 @@ final class GettingStartedViewController: UITableViewController {
             body: """
             Landscape (16:9) is the default; Vertical is in Settings → Display Mode. \
             Inside a Show: header Blackout blanks the display, Background sets a \
-            resting image, Screensaver loops a video, + adds media, and QuestPoll \
+            resting image, Screensaver loops a video, + adds media, and a Poll \
             or Countdown run on AirPlay or HDMI.
             """,
             systemImage: "moon.fill",

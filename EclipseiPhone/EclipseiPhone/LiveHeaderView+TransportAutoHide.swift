@@ -26,9 +26,11 @@ extension LiveHeaderView {
     /// Alpha the transport and expand control get on top of the collapse fade.
     var transportChromeVisibility: CGFloat { isTransportChromeTucked ? 0 : 1 }
 
-    /// Only the hero's own player hides its transport.
+    /// Only the hero's own player hides its transport, and only while that
+    /// transport sits on the picture. Docked under it, there is nothing to hide.
     var transportAutoHides: Bool {
-        isLibraryVideoPreviewActive && !UIAccessibility.isVoiceOverRunning
+        isLibraryVideoPreviewActive && !usesDetachedTransport
+            && !UIAccessibility.isVoiceOverRunning
     }
 
     /// Tap on the playing picture: show the transport, or tuck it if it shows.

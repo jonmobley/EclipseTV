@@ -95,11 +95,14 @@ struct LiveOverlayStack: Equatable {
     ///   (nil when it can no longer be resolved; those are skipped).
     /// - Returns: Live overlays sorted bottom first; ties break on `sortKey`.
     func drawOrder(stackOrder: (LiveOverlayID) -> Int?) -> [LiveOverlayID] {
-        liveIds
-            .compactMap { id in stackOrder(id).map { (id, $0) } }
-            .sorted { lhs, rhs in
-                lhs.1 != rhs.1 ? lhs.1 < rhs.1 : lhs.0.sortKey < rhs.0.sortKey
-            }
-            .map(\.0)
+        let ordered: [(id: LiveOverlayID, order: Int)] = liveIds.compactMap { id in
+            guard let order = stackOrder(id) else { return nil }
+            return (id: id, order: order)
+        }
+        let sorted = ordered.sorted { lhs, rhs in
+            if lhs.order != rhs.order { return lhs.order < rhs.order }
+            return lhs.id.sortKey < rhs.id.sortKey
+        }
+        return sorted.map(\.id)
     }
 }

@@ -89,7 +89,7 @@ final class LivePollStore {
         scheduleSaveIfNeeded(id: id)
     }
 
-    /// Updates a card's cached title / length from polls.eclipseapp.com (the deck
+    /// Updates a card's cached title / length from queso.live (the deck
     /// may have been edited there). No-op when nothing changed.
     func refresh(id: UUID, title: String, questionCount: Int) {
         guard let index = polls.firstIndex(where: { $0.id == id }) else { return }
@@ -107,13 +107,13 @@ final class LivePollStore {
 
     private var lastWebRefreshAt: Date?
 
-    /// Whether a polls.eclipseapp.com refresh is due (once a minute).
+    /// Whether a queso.live refresh is due (once a minute).
     func shouldRefreshFromWeb(now: Date = Date()) -> Bool {
         guard let lastWebRefreshAt else { return true }
         return now.timeIntervalSince(lastWebRefreshAt) >= 60
     }
 
-    /// Marks a polls.eclipseapp.com refresh as started.
+    /// Marks a queso.live refresh as started.
     func didStartWebRefresh(now: Date = Date()) {
         lastWebRefreshAt = now
     }
@@ -178,11 +178,23 @@ final class LivePollStore {
     }
 
     /// Deletes every card belonging to `showId`.
+    ///
+    /// The cards are removed from iCloud too, so a deleted Show leaves no
+    /// poll cards behind for other devices to keep downloading. A Show that
+    /// was deleted on another device arrives with its own removals.
     func deleteAll(forShowId showId: UUID) {
-        let before = polls.count
+        let removed = polls.filter { $0.showId == showId }
+        guard !removed.isEmpty else { return }
         polls.removeAll { $0.showId == showId }
-        guard polls.count != before else { return }
+        for item in removed {
+            MediaNoteStore.clear(forId: item.id.uuidString)
+            syncedIds.remove(item.id.uuidString)
+        }
         persist()
+        guard !EclipseSyncController.shared.isApplyingRemote else { return }
+        for item in removed {
+            EclipseSyncController.shared.backend.scheduleLivePollDelete(id: item.id)
+        }
     }
 
     /// Drops retired singleton `__eclipse.tool.livePoll` tokens (no pollId).

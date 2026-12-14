@@ -53,6 +53,13 @@ enum CloudKitRecordMapper {
             forKey: CloudKitSchema.ShowKey.deletedSurfaceIds,
             on: record
         )
+        if let size = album.screenSize {
+            record[CloudKitSchema.ShowKey.screenWidth] = size.width as CKRecordValue
+            record[CloudKitSchema.ShowKey.screenHeight] = size.height as CKRecordValue
+        } else {
+            record[CloudKitSchema.ShowKey.screenWidth] = nil
+            record[CloudKitSchema.ShowKey.screenHeight] = nil
+        }
         return record
     }
 
@@ -96,12 +103,18 @@ enum CloudKitRecordMapper {
             (record[CloudKitSchema.ShowKey.deletedItemIds] as? [String]) ?? []
         let deletedSurfaceIds =
             (record[CloudKitSchema.ShowKey.deletedSurfaceIds] as? [String]) ?? []
+        var screenSize: ShowScreenSize?
+        if let width = record[CloudKitSchema.ShowKey.screenWidth] as? Int,
+           let height = record[CloudKitSchema.ShowKey.screenHeight] as? Int {
+            screenSize = ShowScreenSize(width: width, height: height)
+        }
         return LocalAlbum(
             id: uuid,
             name: UserDisplayName.clamp(name),
             itemIds: itemIds,
             coverId: coverId,
             orientation: orientation,
+            screenSize: screenSize,
             createdAt: createdAt,
             surfaceIds: surfaceIds,
             cardTitlesShown: cardTitlesShown,

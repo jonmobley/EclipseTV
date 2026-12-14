@@ -39,12 +39,14 @@ extension LiveHeaderView {
     func applyCollapseChrome() {
         let progress = collapseProgress
         let inverse = 1 / collapseScale
+        syncDetachedTransport()
+        let detached = usesDetachedTransport
 
         // Transport is unusable long before the hero is fully tucked.
         let controlsFade = max(0, 1 - progress * 2.5)
         controls.alpha = controlsFade * transportChromeVisibility
         // Assign `isHidden` only on change — this runs inside layout passes.
-        let hideControls = !wantsPlaybackControls || controlsFade <= 0.01
+        let hideControls = !wantsPlaybackControls || detached || controlsFade <= 0.01
         if controls.isHidden != hideControls {
             controls.isHidden = hideControls
         }
@@ -92,7 +94,9 @@ extension LiveHeaderView {
                 capture.isHidden = hideCapture
             }
         }
-        gradientLayer.opacity = Float(controlsFade * transportChromeVisibility)
+        // The bottom shade is there for the transport; with the row docked
+        // under the picture it would only darken the video.
+        gradientLayer.opacity = detached ? 0 : Float(controlsFade * transportChromeVisibility)
         titleLabel.alpha = max(0, 1 - progress * 2)
         countdownClockLabel.alpha = max(0, 1 - progress * 2)
         prompterLinesView.alpha = max(0, 1 - progress * 2)

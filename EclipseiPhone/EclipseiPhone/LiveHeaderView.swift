@@ -68,6 +68,8 @@ final class LiveHeaderView: UIView {
     var libraryVideoPlayer: AVPlayer?
     var libraryVideoLayer: AVPlayerLayer?
     var libraryVideoItemId: String?
+    /// YouTube / Vimeo embed in the library video's slot (`LiveHeaderView+WebVideo`).
+    var webVideoPlayer: WebVideoHeroPlayer?
     var libraryVideoIsLooping = false
     /// The hero's library video plays its cross-faded loop.
     var libraryVideoBlendsLoop = false
@@ -147,6 +149,38 @@ final class LiveHeaderView: UIView {
     /// Phone-played video only: transport and expand control are tucked away, like
     /// a video player's chrome. Owned by `LiveHeaderView+TransportAutoHide`.
     var isTransportChromeTucked = false
+    /// One-row transport the host docks under the picture. While the hero plays
+    /// the video itself it takes over from `controls`, so nothing covers the
+    /// picture. See `LiveHeaderView+DetachedTransport`.
+    weak var detachedTransport: PlaybackControlsView? {
+        didSet {
+            wireDetachedTransport()
+            detachedTransport?.scrubPreviewURL = scrubPreviewURL
+        }
+    }
+    /// File of the library video the hero is showing, so the scrubber can show a
+    /// preview picture while it is dragged. Nil for everything else.
+    var scrubPreviewURL: URL? {
+        didSet {
+            controls.scrubPreviewURL = scrubPreviewURL
+            detachedTransport?.scrubPreviewURL = scrubPreviewURL
+        }
+    }
+    /// Set by `configure(with:)` just before `applyContent`, which takes it; any
+    /// other content leaves it nil and so switches the preview off.
+    var pendingScrubPreviewURL: URL?
+    /// Host's verdict on whether the docked row fits under the hero. When it
+    /// does not (a narrow Vertical hero), `controls` stay on the picture.
+    var detachedTransportHasRoom = true {
+        didSet {
+            guard detachedTransportHasRoom != oldValue else { return }
+            applyCollapseChrome()
+        }
+    }
+    /// The hero started or stopped wanting the docked row; the host re-lays-out.
+    var onDetachedTransportNeedChange: (() -> Void)?
+    /// Last need reported through `onDetachedTransportNeedChange`.
+    var reportedDetachedTransportNeed = false
     /// Tucks the transport a few seconds into playback. See `+TransportAutoHide`.
     var transportAutoHideTimer: Timer?
     /// Compact presentation progress (0 = full hero, 1 = tucked mini preview).
@@ -493,6 +527,8 @@ final class LiveHeaderView: UIView {
         let key = "media:\(item.id):\(thumbToken):\(isOnline)"
             + ":local\(showsLocalTransport):fs\(allowsStillFullscreenTap):\(fitToken)"
             + ":monitor\(usesRemoteVideoMonitor):badge\(showLiveBadge)"
+        pendingScrubPreviewURL = item.isVideo
+            ? LocalMediaStore.shared.localURL(forId: item.id) : nil
         applyContent(key: key) {
             // After the snapshot. Tearing a live preview down first made the
             // dissolve start from the poster or an empty hero.
@@ -587,6 +623,8 @@ final class LiveHeaderView: UIView {
         systemImage: String?,
         fillColor: UIColor,
         thumbnail: UIImage? = nil,
+        thumbnailContentMode: UIView.ContentMode = .scaleAspectFill,
+        keepVideoPreview: Bool = false,
         keepWebPreview: Bool = false,
         keepScreensaverPreview: Bool = false,
         keepCameraPreview: Bool = false,
@@ -602,6 +640,7 @@ final class LiveHeaderView: UIView {
             + ":web\(keepWebPreview):ss\(keepScreensaverPreview):cam\(keepCameraPreview)"
             + ":pdf\(keepPDFPreview)"
             + ":badge\(showLiveBadge):transport\(showsTransport)"
+            + ":fit\(thumbnailContentMode.rawValue):video\(keepVideoPreview)"
         )
         applyContent(key: key) {
             // After the snapshot, and only for previews this overlay is not keeping.
@@ -617,12 +656,15 @@ final class LiveHeaderView: UIView {
             if !keepPDFPreview {
                 self.clearPDFPreview()
             }
-            self.clearLibraryVideoPreview()
+            if !keepVideoPreview {
+                self.clearLibraryVideoPreview()
+            }
             self.hideCountdownClock()
             self.hidePrompterLines()
             self.backgroundColor = fillColor
-            // Background / website / camera art always fills the hero.
-            self.imageView.contentMode = .scaleAspectFill
+            // Background / website / camera art fills the hero; a video link's
+            // poster follows its Fit / Fill.
+            self.imageView.contentMode = thumbnailContentMode
             self.imageView.image = thumbnail
             self.imageView.isHidden = thumbnail == nil
             if let systemImage {
@@ -774,6 +816,9 @@ final class LiveHeaderView: UIView {
     /// Applies the latest playback state to the transport controls.
     func updatePlayback(_ state: PlaybackState) {
         controls.update(isPlaying: state.isPlaying, currentTime: state.currentTime, duration: state.duration)
+        detachedTransport?.update(
+            isPlaying: state.isPlaying, currentTime: state.currentTime, duration: state.duration
+        )
     }
 
     /// FREEZE FRAME badge while Freeze holds the audience screen still.
@@ -949,6 +994,8 @@ final class LiveHeaderView: UIView {
             && collapseProgress <= 0.01
 
         presentedContentKey = key
+        scrubPreviewURL = pendingScrubPreviewURL
+        pendingScrubPreviewURL = nil
         guard shouldCrossfade else {
             update()
             // A repeat pass for the same content skips a new dissolve. Countdown

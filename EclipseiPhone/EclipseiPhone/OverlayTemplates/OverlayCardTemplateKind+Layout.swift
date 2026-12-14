@@ -18,7 +18,7 @@ extension OverlayCardTemplateKind {
     var usesScoreboardLayout: Bool {
         switch self {
         case .scoreboardVersus, .scoreboardMatch, .scoreboardPlayers,
-             .scoreboardClock, .scoreboardSeries:
+             .scoreboardClock, .scoreboardSeries, .scoreboardRace, .scoreboardTiles:
             return true
         default:
             return false

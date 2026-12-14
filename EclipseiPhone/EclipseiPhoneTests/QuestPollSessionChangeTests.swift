@@ -166,6 +166,45 @@ struct QuestPollSessionChangeTests {
 
     // MARK: - Fixtures
 
+    // MARK: - Controls sheet
+
+    private func snap(_ session: LivePollSession) -> QuestPollSessionSnapshot {
+        QuestPollSessionSnapshot(
+            session: session, membershipId: nil, questionCount: 3, practiceMembershipId: nil
+        )
+    }
+
+    @Test func joinQRTapRefreshesControlsOnly() {
+        let base = makeSession(phase: .questionOpen, questionIndex: 0, answeredCount: 2)
+        var shown = base
+        shown.joinQrVisible = true
+        #expect(QuestPollSessionChange.classify(from: snap(base), to: snap(shown)) == .none)
+        #expect(QuestPollSessionChange.controlsChanged(from: snap(base), to: snap(shown)))
+    }
+
+    @Test func screenSettingRefreshesControls() {
+        let base = makeSession(phase: .questionOpen, questionIndex: 0, answeredCount: 2)
+        var changed = base
+        changed.display = LivePollDisplay(showTimer: false, keepJoinQR: false, voteSeconds: nil)
+        #expect(QuestPollSessionChange.controlsChanged(from: snap(base), to: snap(changed)))
+    }
+
+    @Test func timeLeftRefreshesControlsOncePerSecond() {
+        var early = makeSession(phase: .questionOpen, questionIndex: 0, answeredCount: 2)
+        early.remainingMs = 12_400
+        var sameSecond = early
+        sameSecond.remainingMs = 12_100
+        var later = early
+        later.remainingMs = 10_400
+        #expect(!QuestPollSessionChange.controlsChanged(from: snap(early), to: snap(sameSecond)))
+        #expect(QuestPollSessionChange.controlsChanged(from: snap(early), to: snap(later)))
+    }
+
+    @Test func unchangedRoomLeavesControlsAlone() {
+        let base = makeSession(phase: .questionOpen, questionIndex: 0, answeredCount: 2)
+        #expect(!QuestPollSessionChange.controlsChanged(from: snap(base), to: snap(base)))
+    }
+
     private func makeSession(
         phase: LivePollPhase,
         questionIndex: Int,

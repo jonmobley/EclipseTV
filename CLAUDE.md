@@ -54,6 +54,17 @@
   use `orientation` and know nothing about custom sizes.
   Z-order on the TV picture goes through `stageView.bringSubviewToFront` (transition overlay, audio badge);
   `view.bringSubviewToFront` on a stage subview is a no-op.
+- Screen Size is per Show (iPhone, 2026-12-11, `ShowScreenSize`, `LibraryGridViewController+ShowScreenSize`): a Show carries its
+  own custom width×height (`LocalAlbum.screenSize`, nil = standard; Landscape only), like it carries its orientation.
+  `ExternalOutputSettings.selectedCustomSizeID` still shapes the output, so readers of `outputAspectRatio` are unchanged; the grid
+  keeps it in step with the open Show: opening a Show sets it from the Show (`applyOpenShowScreenSize`, which adds the shape to this
+  phone's saved sizes if missing), and any Screen Size change in Settings while a Show is open is saved to that Show
+  (`saveScreenSizeToOpenShow`, from the settings notice). Syncs as Show record fields `screenWidth` / `screenHeight`, written only
+  when a Show has a size. Both fields are deployed to Production (CloudKit Console, checked 2026-12-11). The Mac reads and writes them as its Show format (eclipsepro `SyncShow.screenSize`, custom format ↔ size; a Mac build without that ignores them).
+  One-time migration: the Landscape Show opened most recently keeps the size that was selected; other Shows start standard.
+  New Show is a sheet (`NewShowViewController`): name + Display (Standard 16:9 default, Vertical, saved sizes, Custom Size…).
+  A size typed there is held on the sheet until Create, so the open Show's output never moves while the sheet is up.
+  Tried in the simulator 2026-12-11 (new Show with 2048×768, a Standard Show beside it, reopening each): works. Not yet tried on a real phone or with iCloud; the Mac side is still on eclipsepro branch claude/happy-ptolemy-uyeocn, not its main.
 - Odd-shaped external screens (2026-11-22, `ExternalScreenSignal`, `ExternalDisplayManager+ScreenSignal`): for an LED wall
   behind an EDID box that reports its own size (e.g. 2048×768). On attach the manager reads the screen's signal into
   `ExternalOutputSettings.connectedScreenSignal`. When that size is not 16:9 (1% tolerance) and no custom size is chosen,
@@ -288,6 +299,12 @@
   the video itself (nothing connected / Practice Mode, or a phone Preview). They fade 3s into playback; a tap on the
   picture shows them, a tap while they show hides them (it no longer toggles play/pause; the button does). They stay up
   while paused, while scrubbing and with VoiceOver on. A TV-driven hero (AirPlay / Eclipse TV) is a remote and never hides.
+- Hero video controls under the picture (2026-12-11, `LibraryGridViewController+HeroTransportBar`,
+  `LiveHeaderView+DetachedTransport`): when the hero plays the video itself, the transport is a one-row bar
+  (`PlaybackControlsView(style: .bar)`, 52pt) docked between the hero and the ribbon, so nothing covers the picture and
+  the fade rules above no longer apply. They still apply when the hero is under 300pt wide (Vertical on a phone), which
+  keeps the on-picture panel. A TV-driven hero keeps the on-picture panel too (owner's call). The hero reports the need
+  from `applyCollapseChrome`; the grid re-lays-out a main-queue turn later. Tried in the simulator 2026-12-11 (phone-played video in a wide Show: bar shows, plays, scrubs, leaves when another card goes live); not yet on a real phone, in Vertical or with a TV connected.
 - Live overlays move on the hero (2026-11-26, `LiveHeaderView+OverlayAdjust`, `OverlayAdjustSession`): one-finger drag
   moves a live template card or photo/video overlay, pinch resizes it (cards 0.25–3×, media 10–100% width, the Mac's
   ranges), snapping to the centerlines with a tick. The TV follows through `LiveOverlayController.setAdjusting` (no
@@ -417,3 +434,25 @@
   wiring `iPhoneMainViewController+AppSearch`). Tapping a Show opens it; anything else goes to its page with the typed text
   applied as that page's own filter (`searchingTab`), and typing again returns to the whole-app list. Known limits: only the
   open Show's cards are searched (other Shows by name only), and the Library page's type filter still applies.
+- Web videos (2026-12-08, `WebVideoHeroPlayer`, `LiveHeaderView+WebVideo`): with nothing connected, a live YouTube / Vimeo /
+  direct-file link plays in the hero, in the library video's slot, so transport, Freeze and teardown are shared
+  (`libraryVideoPlaybackState` etc. answer for both). Fit (default) / Fill is ⋯ › Screen Fit on the card, stored in
+  `MediaFitSettings` under the page id, this phone only; the hero poster follows it. The YouTube shell loads as
+  `https://<bundle id>` (`WebVideoLink.appIdentityURL`), YouTube's rule for apps, never as youtube.com. Player errors
+  show as a toast (`WebVideoFailure`). Fill assumes YouTube videos are 16:9.
+- Search is a pager page of its own, one swipe left of Home (owner's call 2026-12-11: swipe from Home to search and back,
+  like the other tabs). `HomeTab` is unchanged (no tab for it): positions still count from Home = 0, search is -1, and every
+  pager offset goes through `HomeTabPaging.offset(of:pageWidth:)` / `position(forOffset:pageWidth:)`, never `rawValue * width`.
+  `isSearchPageInFront` says the pager rests there while `homeTab` keeps the page search was opened from (Cancel returns to
+  it; a swipe back lands on Home and closes the search in `homeTabDidSettle`). `AppSearchResultsView` is that page, inside
+  the pager, not an overlay. The icon is drawn in the tabs' own type (`HomeTabStripView.tabFont`), grey like an unselected
+  tab, with its glass on the 16 pt page margin; the tab line slides under it (`searchSlotFrame`).
+- YouTube captions start off (2026-12-11, `WebVideoShellHTML.captionsOff`): the embed has no "captions off" parameter
+  and YouTube can turn them on by itself, so the page unloads the player's captions module on ready, on `onApiChange`
+  and when playback starts. The player has `controls: 0`, so there is no CC button; a captions switch would have to be
+  Eclipse's own. Checked in the simulator by forcing captions on (`cc_load_policy: 1`): shown without the unload, gone with it.
+- Scrub preview (2026-12-11, `ScrubPreview.swift`, `PlaybackControlsView.scrubPreviewURL`): dragging the transport's knob
+  shows a small frame + time above it for library videos (a file on the phone), on the docked bar and the on-picture
+  transport, also when the TV / AirPlay plays the video. The bubble lives in the window because the bar and hero clip.
+  `LiveHeaderView.configure(with:)` hands the file over through `pendingScrubPreviewURL`; any other content clears it.
+  No preview for YouTube / Vimeo (their players give apps no frames) or direct-file video links (not wired).

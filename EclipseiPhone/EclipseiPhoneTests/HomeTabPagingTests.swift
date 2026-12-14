@@ -37,6 +37,23 @@ struct HomeTabPagingTests {
         #expect(HomeTabPaging.nearestTab(toPosition: 9) == .music)
     }
 
+    /// Search is a page of its own, one swipe left of Home, so every other page
+    /// sits one page further along the pager than its tab number.
+    @Test func searchPageSitsOneSwipeLeftOfHome() {
+        #expect(HomeTabPaging.offset(of: .home, pageWidth: 390) == 390)
+        #expect(HomeTabPaging.offset(of: .music, pageWidth: 390) == 1560)
+        #expect(HomeTabPaging.position(forOffset: 0, pageWidth: 390) == -1)
+        #expect(HomeTabPaging.position(forOffset: 390, pageWidth: 390) == 0)
+        #expect(HomeTabPaging.position(forOffset: 100, pageWidth: 0) == 0)
+        #expect(HomeTabPaging.isSearchPage(atPosition: -1))
+        #expect(HomeTabPaging.isSearchPage(atPosition: -0.6))
+        #expect(!HomeTabPaging.isSearchPage(atPosition: -0.4))
+        #expect(!HomeTabPaging.isSearchPage(atPosition: 0))
+        // Home is still the nearest tab, and still the grid's slot, on the way.
+        #expect(HomeTabPaging.nearestTab(toPosition: -1) == .home)
+        #expect(HomeTabPaging.visibleGridSlot(atPosition: -0.5) == .home)
+    }
+
     @Test func onlyNeighboursSlide() {
         #expect(HomeTabPaging.slides(from: .library, to: .show))
         #expect(HomeTabPaging.slides(from: .music, to: .show))
@@ -100,6 +117,32 @@ struct HomeTabStripViewTests {
         #expect(strip.selected == .home)
     }
 
+    @Test func lineSlidesUnderTheSearchIconLeftOfHome() {
+        let strip = makeStrip()
+        // No icon to go to: the line stops at Home.
+        strip.setPosition(-1)
+        #expect(!strip.isSearchSlotCurrent)
+        #expect(strip.selected == .home)
+
+        let icon = CGRect(x: -40, y: 10, width: 18, height: 18)
+        strip.searchSlotFrame = icon
+        let home = strip.indicatorFrame(forPosition: 0)
+        let search = strip.indicatorFrame(forPosition: -1)
+        #expect(search.minX == icon.minX)
+        #expect(search.width == icon.width)
+        let between = strip.indicatorFrame(forPosition: -0.5)
+        #expect(between.minX > search.minX)
+        #expect(between.minX < home.minX)
+
+        strip.setPosition(-0.8)
+        #expect(strip.isSearchSlotCurrent)
+        strip.setPosition(-0.2)
+        #expect(!strip.isSearchSlotCurrent)
+        strip.setPosition(-1)
+        strip.setSelected(.home, animated: false)
+        #expect(!strip.isSearchSlotCurrent)
+    }
+
     @Test func tappingATabReportsIt() {
         let strip = makeStrip()
         var tapped: HomeTab?
@@ -134,6 +177,13 @@ struct HomeHeaderBarTabStripTests {
         let homeFrame = home.map { bar.convert($0.bounds, from: $0) } ?? .null
         #expect(searchFrame.maxX <= homeFrame.minX)
         #expect(abs(searchFrame.midY - homeFrame.midY) < 2)
+        // The swipe line can reach the icon, and the icon lights up when it does.
+        #expect(bar.tabStrip.searchSlotFrame != nil)
+        bar.setPagerPosition(-1)
+        #expect(bar.tabStrip.isSearchSlotCurrent)
+        bar.setPagerPosition(1)
+        #expect(!bar.tabStrip.isSearchSlotCurrent)
+        #expect(bar.tabStrip.selected == .library)
 
         bar.beginSearch(placeholder: "Search Library")
         bar.layoutIfNeeded()

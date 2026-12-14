@@ -19,6 +19,9 @@ struct LocalAlbum: Codable, Equatable, Identifiable, Hashable {
     var coverId: String?
     /// Display Mode this album belongs to (home grid + media bucket).
     var orientation: ExternalOutputOrientation
+    /// This Show's own custom screen shape (Landscape only); nil = standard full
+    /// screen. Applied to the output when the Show opens.
+    var screenSize: ShowScreenSize?
     let createdAt: Date
     /// Last time the user opened this Show; drives Home “Last opened …” copy.
     var lastOpenedAt: Date?
@@ -40,6 +43,7 @@ struct LocalAlbum: Codable, Equatable, Identifiable, Hashable {
         itemIds: [String] = [],
         coverId: String? = nil,
         orientation: ExternalOutputOrientation = .landscape,
+        screenSize: ShowScreenSize? = nil,
         createdAt: Date = Date(),
         lastOpenedAt: Date? = nil,
         surfaceIds: [String]? = nil,
@@ -52,6 +56,7 @@ struct LocalAlbum: Codable, Equatable, Identifiable, Hashable {
         self.itemIds = itemIds
         self.coverId = coverId
         self.orientation = orientation
+        self.screenSize = screenSize
         self.createdAt = createdAt
         self.lastOpenedAt = lastOpenedAt
         self.surfaceIds = surfaceIds
@@ -187,6 +192,7 @@ struct LocalAlbum: Codable, Equatable, Identifiable, Hashable {
     private enum CodingKeys: String, CodingKey {
         case id, name, itemIds, coverId, orientation, createdAt, lastOpenedAt, surfaceIds
         case previewsWhenDisconnected, cardTitlesShown, deletedItemIds, deletedSurfaceIds
+        case screenSize
     }
 
     init(from decoder: Decoder) throws {
@@ -206,6 +212,9 @@ struct LocalAlbum: Codable, Equatable, Identifiable, Hashable {
         // Pre-mode albums land in Landscape (app default).
         let raw = try c.decodeIfPresent(String.self, forKey: .orientation)
         orientation = ExternalOutputOrientation.resolved(fromStored: raw)
+        // A size that fails to decode (edges too small) reads as standard.
+        let size = try? c.decodeIfPresent(ShowScreenSize.self, forKey: .screenSize)
+        screenSize = size.flatMap { ShowScreenSize(width: $0.width, height: $0.height) }
     }
 
     func encode(to encoder: Encoder) throws {
@@ -224,6 +233,7 @@ struct LocalAlbum: Codable, Equatable, Identifiable, Hashable {
         try c.encode(cardTitlesShown, forKey: .cardTitlesShown)
         try c.encode(deletedItemIds, forKey: .deletedItemIds)
         try c.encode(deletedSurfaceIds, forKey: .deletedSurfaceIds)
+        try c.encodeIfPresent(screenSize, forKey: .screenSize)
     }
 
     /// Recency caption for Home tiles and Show lists, naming the event it measures:

@@ -84,6 +84,16 @@ final class HomeHeaderBar: UIView {
 
     /// Height of the row of controls, without the text tabs.
     static let rowHeight: CGFloat = 52
+    /// Search button's left edge. Its 36-point tap area is wider than the glass
+    /// drawn in it; this sets the glass just inside the 16-point page margin,
+    /// where its round shape reads as level with the cards' edge.
+    static let searchButtonLeading: CGFloat = 9
+    /// Tap area to the tabs. Shrinks as `searchButtonLeading` grows, so the
+    /// tabs stay where they are.
+    static let searchToTabsGap: CGFloat = 11
+    /// How far below the row's centre the glass sits: centred on the tab
+    /// words' lowercase letters, not on their full line height.
+    static let searchButtonDrop: CGFloat = 1.5
 
     /// Bar height: the row alone, or the row plus the text tabs under it. In phone
     /// landscape the tabs sit inside the row, where height is short and width is not.
@@ -268,9 +278,14 @@ final class HomeHeaderBar: UIView {
         addButton.accessibilityLabel = "Add"
         addButton.showsMenuAsPrimaryAction = true
 
+        // Sized and weighted like the tab words it sits beside, and as quiet as
+        // a tab that is not current, so it reads as part of the row.
         searchButton.configuration = Self.barIconConfig(
             systemName: "magnifyingglass",
-            symbolConfig: symbolConfig
+            symbolConfig: UIImage.SymbolConfiguration(
+                font: HomeTabStripView.tabFont, scale: .medium
+            ),
+            foreground: .secondaryLabel
         )
         searchButton.translatesAutoresizingMaskIntoConstraints = false
         searchButton.accessibilityLabel = "Search"
@@ -406,12 +421,18 @@ final class HomeHeaderBar: UIView {
         // Search icon, then the tabs. The search field, while up, covers the same
         // span, so the bar never grows.
         let searchToTabs = tabStrip.leadingAnchor.constraint(
-            equalTo: searchButton.trailingAnchor, constant: 8
+            equalTo: searchButton.trailingAnchor, constant: Self.searchToTabsGap
         )
         tabStripBelowConstraints = [
             tabStrip.topAnchor.constraint(equalTo: rowGuide.bottomAnchor),
-            searchButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            searchButton.centerYAnchor.constraint(equalTo: tabStrip.centerYAnchor),
+            // The glass itself (not its tap area) starts on the page margin,
+            // above the left edge of the cards.
+            searchButton.leadingAnchor.constraint(
+                equalTo: leadingAnchor, constant: Self.searchButtonLeading
+            ),
+            searchButton.centerYAnchor.constraint(
+                equalTo: tabStrip.centerYAnchor, constant: Self.searchButtonDrop
+            ),
             searchToTabs,
             tabStrip.trailingAnchor.constraint(
                 lessThanOrEqualTo: trailingAnchor, constant: -12
@@ -425,9 +446,11 @@ final class HomeHeaderBar: UIView {
             searchButton.leadingAnchor.constraint(
                 equalTo: leadingNavStack.trailingAnchor, constant: 8
             ),
-            searchButton.centerYAnchor.constraint(equalTo: rowGuide.centerYAnchor),
+            searchButton.centerYAnchor.constraint(
+                equalTo: rowGuide.centerYAnchor, constant: Self.searchButtonDrop
+            ),
             tabStrip.leadingAnchor.constraint(
-                equalTo: searchButton.trailingAnchor, constant: 8
+                equalTo: searchButton.trailingAnchor, constant: Self.searchToTabsGap
             ),
             tabStrip.trailingAnchor.constraint(
                 lessThanOrEqualTo: trailingStack.leadingAnchor, constant: -8
@@ -576,6 +599,31 @@ final class HomeHeaderBar: UIView {
         didSet {
             guard showsTabStrip != oldValue else { return }
             applySizeClassChrome()
+        }
+    }
+
+    /// Follows a swipe: the line under the tabs moves with the pager, and the
+    /// search icon lights up as its page (one left of Home) comes in.
+    func setPagerPosition(_ position: CGFloat) {
+        tabStrip.setPosition(position)
+        applySearchButtonTint()
+    }
+
+    private func applySearchButtonTint() {
+        let color: UIColor = tabStrip.isSearchSlotCurrent ? .label : .secondaryLabel
+        guard searchButton.configuration?.baseForegroundColor != color else { return }
+        searchButton.configuration?.baseForegroundColor = color
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // Where the line goes when the search page is in front: under the glass.
+        if let glass = searchButton.imageView, glass.bounds.width > 0 {
+            tabStrip.searchSlotFrame = glass.convert(glass.bounds, to: tabStrip)
+        } else {
+            tabStrip.searchSlotFrame = searchButton.convert(
+                searchButton.bounds.insetBy(dx: 9, dy: 0), to: tabStrip
+            )
         }
     }
 
@@ -880,6 +928,7 @@ final class HomeHeaderBar: UIView {
         let available = isSearchAvailable
         searchButton.isEnabled = available
         searchButton.alpha = isSearching ? 0 : (available ? 1 : 0.3)
+        applySearchButtonTint()
         searchButton.accessibilityElementsHidden = isSearching
     }
 

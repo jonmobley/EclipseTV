@@ -155,6 +155,9 @@ extension LibraryGridViewController {
         LocalAlbumStore.shared.touchRecentlyOpened(id: album.id)
         let wasShowMode = isShowMode
         openShowId = album.id
+        // The output takes this Show's own screen size (after `openShowId`, so the
+        // settings notice it posts already sees this Show as the open one).
+        applyOpenShowScreenSize()
         markShowSurfaceRevealed()
         updateVisibleLibraryPage()
         applyShowPageLayout()
@@ -771,7 +774,11 @@ extension LibraryGridViewController {
         }
         let rest = memberContextMenu(itemId: page.id.uuidString, in: album)
         let note = cardNoteAction(forId: page.id.uuidString)
-        return UIMenu(children: [preview, note] + rest.children)
+        var children: [UIMenuElement] = [preview, note]
+        if page.videoLink != nil {
+            children.append(webVideoFitMenu(for: page))
+        }
+        return UIMenu(children: children + rest.children)
     }
 
     /// Cover / Arrange / Remove for a Show member (media, website, or PDF id).

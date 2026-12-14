@@ -445,24 +445,31 @@ extension iPhoneMainViewController {
         present(sheet, animated: true)
     }
 
-    /// Creates a Show in the active Display Mode (Landscape by default) and opens it.
+    /// Asks for the new Show's name and display (Standard 16:9 unless changed),
+    /// then creates and opens it.
     func promptNewAlbum() {
-        presentShowNamePrompt(
-            title: "New Show",
-            confirmTitle: "Create"
-        ) { [weak self] name in
+        guard !isAlreadyOpen(NewShowViewController.self) else { return }
+        let sheet = NewShowViewController.makeSheet { [weak self] name, display in
             self?.createLocalAlbum(
                 name: name,
-                orientation: ExternalOutputSettings.orientation
+                orientation: display.orientation,
+                screenSize: display.screenSize
             )
         }
+        presentationAnchor.present(sheet, animated: true)
     }
 
-    /// Creates the Show in `orientation` and opens it (switches Display Mode if needed).
-    func createLocalAlbum(name: String, orientation: ExternalOutputOrientation) {
+    /// Creates the Show in `orientation` with its own `screenSize` (nil = standard)
+    /// and opens it, which switches Display Mode and Screen Size to the Show's.
+    func createLocalAlbum(
+        name: String,
+        orientation: ExternalOutputOrientation,
+        screenSize: ShowScreenSize? = nil
+    ) {
         do {
-            let show = try LocalAlbumStore.shared.create(name: name, orientation: orientation)
-            // `openLocalAlbum` switches Display Mode when the Show's layout differs.
+            let show = try LocalAlbumStore.shared.create(
+                name: name, orientation: orientation, screenSize: screenSize
+            )
             libraryViewController.openLocalAlbum(id: show.id)
         } catch {
             showAlert(title: "Couldn't Create Show", message: error.localizedDescription)

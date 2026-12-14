@@ -113,11 +113,18 @@ enum WebVideoLink: Equatable, Hashable {
         }
     }
 
-    /// Origin used as `loadHTMLString` baseURL so the IFrame API accepts postMessage.
+    /// Who the app says it is to YouTube, which refuses embeds that don't say (error
+    /// 153) or that claim to be youtube.com. Its rule for apps is `https://<bundle id>`.
+    static let appIdentityURL = URL(
+        string: "https://" + (Bundle.main.bundleIdentifier
+            ?? "com.mobleypro.eclipse.EclipseiPhone").lowercased()
+    )
+
+    /// Page origin for the shell (`loadHTMLString` baseURL).
     var shellBaseURL: URL? {
         switch self {
         case .youTube:
-            return URL(string: "https://www.youtube.com")
+            return Self.appIdentityURL
         case .vimeo:
             return URL(string: "https://player.vimeo.com")
         case .directFile:

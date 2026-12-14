@@ -10,7 +10,8 @@ import UIKit
 /// The four pages of the compact home screen, left to right.
 ///
 /// Swiping moves one page at a time in this order, and the text tabs under the
-/// header name them. Regular-width iPad keeps `HomeHeaderNavTabs` instead.
+/// header name them. Search is a fifth page left of Home, reached by the icon
+/// beside the tabs or a swipe from Home; it has no tab (`HomeTabPaging`). Regular-width iPad keeps `HomeHeaderNavTabs` instead.
 enum HomeTab: Int, CaseIterable {
     case home
     case library
@@ -55,6 +56,27 @@ enum HomeTabPaging {
         return nil
     }
 
+    /// Search is a page of its own, one swipe left of Home. Positions count from
+    /// Home (0), so the search page is at -1 and the pager's offset runs one page
+    /// ahead of the position.
+    static let searchPosition: CGFloat = -1
+
+    /// Pager offset of `tab`'s page for pages `pageWidth` wide.
+    static func offset(of tab: HomeTab, pageWidth: CGFloat) -> CGFloat {
+        (CGFloat(tab.rawValue) - searchPosition) * pageWidth
+    }
+
+    /// Position (Home = 0, Search = -1) for a pager offset.
+    static func position(forOffset offset: CGFloat, pageWidth: CGFloat) -> CGFloat {
+        guard pageWidth > 0 else { return 0 }
+        return offset / pageWidth + searchPosition
+    }
+
+    /// True when `position` is nearer the search page than Home.
+    static func isSearchPage(atPosition position: CGFloat) -> Bool {
+        position < searchPosition / 2
+    }
+
     /// The page nearest `position`.
     static func nearestTab(toPosition position: CGFloat) -> HomeTab {
         let last = HomeTab.allCases.count - 1
@@ -95,8 +117,27 @@ final class HomeTabStripView: UIView {
     private let indicator = UIView()
     private var buttons: [HomeTab: UIButton] = [:]
     private(set) var selected: HomeTab = .home
-    /// Pager position the line follows (0…3); whole numbers sit under a tab.
+    /// True while the pager is nearer the search page than Home: no tab is lit.
+    private(set) var isSearchSlotCurrent = false
+    /// The search icon left of Home, in this view's coordinates. With it set the
+    /// line can leave Home and slide under the icon (position -1).
+    var searchSlotFrame: CGRect? {
+        didSet {
+            guard searchSlotFrame != oldValue else { return }
+            layoutIndicator()
+        }
+    }
+    /// Pager position the line follows (-1…3); whole numbers sit under a tab,
+    /// -1 under the search icon.
     private var position: CGFloat = 0
+
+    /// Type the tabs are set in; the search icon beside them matches it.
+    static var tabFont: UIFont {
+        UIFontMetrics(forTextStyle: .subheadline).scaledFont(
+            for: .systemFont(ofSize: 16, weight: .semibold),
+            maximumPointSize: 20
+        )
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -117,6 +158,7 @@ final class HomeTabStripView: UIView {
     /// Marks `tab` current and parks the line under it.
     func setSelected(_ tab: HomeTab, animated: Bool) {
         selected = tab
+        isSearchSlotCurrent = false
         applyButtonStyles()
         let move = {
             self.position = CGFloat(tab.rawValue)
@@ -137,10 +179,13 @@ final class HomeTabStripView: UIView {
     /// Moves the line with a swipe; `position` is the pager offset in pages.
     func setPosition(_ position: CGFloat) {
         let last = CGFloat(HomeTab.allCases.count - 1)
-        self.position = max(0, min(last, position))
+        let first = searchSlotFrame == nil ? 0 : HomeTabPaging.searchPosition
+        self.position = max(first, min(last, position))
         let nearest = HomeTabPaging.nearestTab(toPosition: self.position)
-        if nearest != selected {
+        let onSearch = HomeTabPaging.isSearchPage(atPosition: self.position)
+        if nearest != selected || onSearch != isSearchSlotCurrent {
             selected = nearest
+            isSearchSlotCurrent = onSearch
             applyButtonStyles()
         }
         layoutIndicator()
@@ -154,6 +199,14 @@ final class HomeTabStripView: UIView {
 
     /// Frame of the line for `position`, in this view's coordinates.
     func indicatorFrame(forPosition position: CGFloat) -> CGRect {
+        if position < 0, let slot = searchSlotFrame {
+            // Between the search icon and Home.
+            let fraction = max(0, position - HomeTabPaging.searchPosition)
+            let to = titleFrame(for: .home)
+            let x = slot.minX + (to.minX - slot.minX) * fraction
+            let width = slot.width + (to.width - slot.width) * fraction
+            return CGRect(x: x, y: bounds.height - 5, width: width, height: 2)
+        }
         let lower = HomeTab(rawValue: Int(position.rounded(.down))) ?? .home
         let upper = HomeTab(rawValue: lower.rawValue + 1) ?? lower
         let fraction = position - CGFloat(lower.rawValue)
@@ -210,21 +263,17 @@ final class HomeTabStripView: UIView {
     private func applyButtonStyles() {
         for tab in HomeTab.allCases {
             guard let button = buttons[tab] else { continue }
-            let isSelected = tab == selected
+            let isSelected = tab == selected && !isSearchSlotCurrent
             var config = UIButton.Configuration.plain()
             config.title = tab.title
             config.baseForegroundColor = isSelected ? .label : .secondaryLabel
             config.contentInsets = .zero
             // One weight for every tab: a heavier current tab is wider, and the row
             // would shuffle sideways as a swipe passes the halfway point.
-            let weight = UIFont.Weight.semibold
             config.titleTextAttributesTransformer =
                 UIConfigurationTextAttributesTransformer { incoming in
                     var outgoing = incoming
-                    outgoing.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(
-                        for: .systemFont(ofSize: 16, weight: weight),
-                        maximumPointSize: 20
-                    )
+                    outgoing.font = Self.tabFont
                     return outgoing
                 }
             button.configuration = config

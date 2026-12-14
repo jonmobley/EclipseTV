@@ -314,8 +314,15 @@ extension LibraryGridViewController {
                     }
                 }
             } catch {
+                // The service's own words for a deleted poll mean nothing to
+                // a presenter; say what happened and offer another poll.
+                let deleted = await LibraryGridViewController.isQuestPollDeleted(item)
                 busy.dismiss(animated: true) {
-                    self?.presentQuestPollError(error)
+                    if deleted {
+                        self?.presentQuestPollDeleted(item)
+                    } else {
+                        self?.presentQuestPollError(error)
+                    }
                 }
             }
         }

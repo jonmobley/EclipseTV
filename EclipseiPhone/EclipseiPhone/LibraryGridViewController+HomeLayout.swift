@@ -56,6 +56,9 @@ extension LibraryGridViewController {
         var showsSlideshowRibbon: Bool
         /// iPhone landscape: no marketing carousel on Home.
         var hidesHero: Bool = false
+        /// Display Mode whose tile shape the live ribbon uses
+        /// (see `ribbonThumbOrientation`).
+        var ribbonOrientation: ExternalOutputOrientation = ExternalOutputSettings.orientation
 
         /// Home with nothing playing — the state to assume once the controller is gone.
         static let home = HomeLayoutState(
@@ -108,7 +111,8 @@ extension LibraryGridViewController {
                 return Self.slideshowRibbonSection(
                     containerWidth: width,
                     sectionInset: sectionInset,
-                    spacing: spacing
+                    spacing: spacing,
+                    orientation: live.ribbonOrientation
                 )
             case .shows:
                 if live.isShowMode {
@@ -265,23 +269,38 @@ extension LibraryGridViewController {
     /// Columns for every tile band in the home collection view, from the Display
     /// Mode: 2-up for 16:9 Landscape, 3-up for 9:16 Vertical (4-up when the phone
     /// is turned), gaining columns on iPad up to four, then growing the tile.
+    ///
+    /// Pass `cardAspect` for a Show's own cards: they take the output's shape
+    /// (see `ShowCardShape`), and very wide shapes use fewer columns.
     static func homeGridColumnCount(
         containerWidth: CGFloat,
         sectionInset: CGFloat,
         spacing: CGFloat,
-        orientation: ExternalOutputOrientation = ExternalOutputSettings.orientation
+        orientation: ExternalOutputOrientation = ExternalOutputSettings.orientation,
+        cardAspect: CGFloat? = nil
     ) -> Int {
-        max(orientation.gridColumnCount(
-            forWidth: containerWidth, sectionInset: sectionInset, spacing: spacing
-        ), 1)
+        guard let cardAspect else {
+            return max(orientation.gridColumnCount(
+                forWidth: containerWidth, sectionInset: sectionInset, spacing: spacing
+            ), 1)
+        }
+        let base = ShowCardShape.columnOrientation(forCardAspect: cardAspect)
+            .gridColumnCount(
+                forWidth: containerWidth, sectionInset: sectionInset, spacing: spacing
+            )
+        return ShowCardShape.columns(
+            base, cardAspect: cardAspect, containerWidth: containerWidth
+        )
     }
 
-    /// Tile size for an open Show's grid: 16:9 in Landscape, 9:16 in Vertical.
+    /// Tile size for an open Show's grid: 16:9 in Landscape, 9:16 in Vertical,
+    /// or `cardAspect` (width ÷ height) when given.
     static func homeTileSize(
         containerWidth: CGFloat,
         sectionInset: CGFloat,
         spacing: CGFloat,
-        orientation: ExternalOutputOrientation = ExternalOutputSettings.orientation
+        orientation: ExternalOutputOrientation = ExternalOutputSettings.orientation,
+        cardAspect: CGFloat? = nil
     ) -> CGSize {
         let width = columnWidth(
             containerWidth: containerWidth,
@@ -291,11 +310,14 @@ extension LibraryGridViewController {
                 containerWidth: containerWidth,
                 sectionInset: sectionInset,
                 spacing: spacing,
-                orientation: orientation
+                orientation: orientation,
+                cardAspect: cardAspect
             ))
         )
+        let heightOverWidth = cardAspect.map { 1 / $0 }
+            ?? orientation.gridCellHeightOverWidth
         let height = max(
-            (width * orientation.gridCellHeightOverWidth).rounded(.down), minimumTileSide
+            (width * heightOverWidth).rounded(.down), minimumTileSide
         )
         return CGSize(width: width, height: height)
     }
@@ -462,12 +484,14 @@ extension LibraryGridViewController {
     private static func slideshowRibbonSection(
         containerWidth: CGFloat,
         sectionInset: CGFloat,
-        spacing: CGFloat
+        spacing: CGFloat,
+        orientation: ExternalOutputOrientation
     ) -> NSCollectionLayoutSection {
         let thumb = slideshowRibbonThumbSize(
             containerWidth: containerWidth,
             sectionInset: sectionInset,
-            spacing: spacing
+            spacing: spacing,
+            orientation: orientation
         )
 
         let itemSize = NSCollectionLayoutSize(
@@ -517,21 +541,25 @@ extension LibraryGridViewController {
         )
     }
 
-    /// Vertical grid of Show media (same column/aspect math as tools).
+    /// Vertical grid of Show media: cards take the output picture's shape
+    /// (a custom screen size included), with fewer columns when very wide.
     private static func showMediaSection(
         containerWidth: CGFloat,
         sectionInset: CGFloat,
         spacing: CGFloat
     ) -> NSCollectionLayoutSection {
+        let cardAspect = ShowCardShape.current
         let columns = homeGridColumnCount(
             containerWidth: containerWidth,
             sectionInset: sectionInset,
-            spacing: spacing
+            spacing: spacing,
+            cardAspect: cardAspect
         )
         let tile = homeTileSize(
             containerWidth: containerWidth,
             sectionInset: sectionInset,
-            spacing: spacing
+            spacing: spacing,
+            cardAspect: cardAspect
         )
         // Each card's name sits on a line under its picture.
         let cellHeight = tile.height + LibraryThumbnailCell.nameLineHeight

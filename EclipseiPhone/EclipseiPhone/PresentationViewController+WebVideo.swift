@@ -35,12 +35,22 @@ extension PresentationViewController: WKScriptMessageHandler {
         let view = ensureWebVideoView()
         applyWebLayout()
 
-        guard let html = WebVideoShellHTML.document(for: link),
+        guard let html = WebVideoShellHTML.document(
+                  for: link, fill: ExternalDisplayManager.shared.isLiveWebVideoFill
+              ),
               let base = link.shellBaseURL else { return }
         webRequestedURL = link.embedURL ?? base
         webVideoPlaybackState = PlaybackState()
         view.loadHTMLString(html, baseURL: base)
         configureAudioSession(muted: false)
+    }
+
+    /// Switches the live embed between Fit and Fill in place.
+    func setWebVideoFill(_ fill: Bool) {
+        guard webVideoLink != nil else { return }
+        webView?.evaluateJavaScript(
+            WebVideoPlayerBridge.fillJavaScript(fill), completionHandler: nil
+        )
     }
 
     /// Tears down web-video state (also invoked from `teardownWeb`).
@@ -100,6 +110,7 @@ extension PresentationViewController: WKScriptMessageHandler {
         else { return }
 
         webVideoPlaybackState = event.playbackState
+        event.reportFailureIfNeeded()
         if event.action == "play"
             || (event.action == "timeupdate" && !event.paused) {
             configureAudioSession(muted: event.muted)

@@ -68,7 +68,8 @@ final class LocalAlbumStore {
     @discardableResult
     func create(
         name: String,
-        orientation: ExternalOutputOrientation = .landscape
+        orientation: ExternalOutputOrientation = .landscape,
+        screenSize: ShowScreenSize? = nil
     ) throws -> LocalAlbum {
         guard let trimmed = UserDisplayName.normalized(name) else {
             throw StoreError.emptyName
@@ -77,6 +78,7 @@ final class LocalAlbumStore {
         let album = LocalAlbum(
             name: trimmed,
             orientation: orientation,
+            screenSize: orientation == .landscape ? screenSize : nil,
             lastOpenedAt: Date()
         )
         albums.insert(album, at: 0)
@@ -502,6 +504,15 @@ final class LocalAlbumStore {
         albums[index].surfaceIds =
             ShowToolToken.all + albums[index].itemIds
             + slideshows + countdowns + livePolls + templates
+    }
+
+    /// Sets the Show's own screen size (nil = standard full screen).
+    func setScreenSize(_ size: ShowScreenSize?, albumId: UUID) {
+        guard let index = albums.firstIndex(where: { $0.id == albumId }) else { return }
+        guard albums[index].screenSize != size else { return }
+        albums[index].screenSize = size
+        persist(changedAlbumId: albumId)
+        scheduleShowSaveIfNeeded(albumId)
     }
 
     /// Turns card titles on or off for every card in `albumId` (Settings).

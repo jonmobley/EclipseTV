@@ -17,7 +17,7 @@ enum QuestPollConfig {
     /// Unified Live Poll relay origin.
     static var origin: URL { LivePollConfig.origin }
 
-    /// The website's host page (Settings → Open polls.eclipseapp.com).
+    /// The website's host page (Settings → Open queso.live).
     static var hostURL: URL { LivePollConfig.hostURL }
 
     /// Bare `/present` path. Query items (code, pollId, aspect) are added per URL.
@@ -109,7 +109,7 @@ enum QuestPollConfig {
 
     /// Practice page for a deck without creating a room.
     ///
-    /// The app's web view has no polls.eclipseapp.com sign-in, so the deck itself
+    /// The app's web view has no queso.live sign-in, so the deck itself
     /// rides in the URL fragment with the ribbon cue (`#deck=…&cue=N`). A
     /// fragment-only change moves the page without reloading it.
     /// - Parameters:

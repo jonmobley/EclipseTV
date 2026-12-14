@@ -32,6 +32,7 @@ final class QuestPollHostViewController: UIViewController {
     private let joinQRButton = UIButton(type: .system)
     private let moreButton = UIButton(type: .system)
     private var storeObserver: NSObjectProtocol?
+    private var controlsObserver: NSObjectProtocol?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -52,11 +53,21 @@ final class QuestPollHostViewController: UIViewController {
         ) { [weak self] _ in
             self?.refresh()
         }
+        controlsObserver = NotificationCenter.default.addObserver(
+            forName: QuestPollSessionStore.controlsDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.refresh()
+        }
     }
 
     deinit {
         if let storeObserver {
             NotificationCenter.default.removeObserver(storeObserver)
+        }
+        if let controlsObserver {
+            NotificationCenter.default.removeObserver(controlsObserver)
         }
     }
 

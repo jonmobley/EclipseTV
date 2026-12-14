@@ -13,10 +13,13 @@ import UIKit
 extension LiveHeaderView {
 
     /// True while the phone hero owns local library-video playback.
-    var isLibraryVideoPreviewActive: Bool { libraryVideoPlayer != nil }
+    var isLibraryVideoPreviewActive: Bool {
+        libraryVideoPlayer != nil || webVideoPlayer != nil
+    }
 
     /// Snapshot for transport chrome while the phone player is driving.
     var libraryVideoPlaybackState: PlaybackState {
+        if let webVideoPlayer { return webVideoPlayer.playbackState }
         guard let player = libraryVideoPlayer,
               let item = player.currentItem else { return PlaybackState() }
         let duration = item.duration.seconds.isFinite ? item.duration.seconds : 0
@@ -114,6 +117,7 @@ extension LiveHeaderView {
             player.play()
         }
         pushLibraryVideoPlaybackToControls()
+        applyCollapseChrome()
     }
 
     /// Frames the hero player to match the item's Fit / Fill choice.
@@ -136,6 +140,8 @@ extension LiveHeaderView {
         }
         libraryVideoPlayer?.pause()
         libraryVideoPlayer = nil
+        webVideoPlayer?.tearDown()
+        webVideoPlayer = nil
         libraryVideoBlendsLoop = false
         libraryVideoLayer?.removeFromSuperlayer()
         libraryVideoLayer = nil
@@ -145,6 +151,7 @@ extension LiveHeaderView {
         resetTransportChrome()
         setLibraryVideoFullscreenAvailable(false)
         setStaticPreviewHidden(false)
+        applyCollapseChrome()
     }
 
     /// Toggles play/pause on the in-hero library video player.
@@ -152,6 +159,16 @@ extension LiveHeaderView {
     /// Play after the video finished restarts it from the top.
     @discardableResult
     func toggleLibraryVideoPlayback() -> Bool {
+        if let webVideoPlayer {
+            if webVideoPlayer.playbackState.isPlaying {
+                webVideoPlayer.pause()
+            } else {
+                PresentationAudioSession.activateIfNeeded(muted: false)
+                webVideoPlayer.play()
+            }
+            pushLibraryVideoPlaybackToControls()
+            return true
+        }
         guard let player = libraryVideoPlayer else { return false }
         if player.timeControlStatus == .playing {
             player.pause()
@@ -179,6 +196,9 @@ extension LiveHeaderView {
     /// Relative skip on the in-hero library video player.
     @discardableResult
     func skipLibraryVideo(by delta: TimeInterval) -> Bool {
+        if let webVideoPlayer {
+            return seekLibraryVideo(to: webVideoPlayer.playbackState.currentTime + delta)
+        }
         guard let player = libraryVideoPlayer else { return false }
         let current = player.currentTime().seconds
         guard current.isFinite else { return false }
@@ -202,6 +222,11 @@ extension LiveHeaderView {
     /// Absolute seek on the in-hero library video player.
     @discardableResult
     func seekLibraryVideo(to position: TimeInterval) -> Bool {
+        if let webVideoPlayer {
+            webVideoPlayer.seek(to: position)
+            pushLibraryVideoPlaybackToControls()
+            return true
+        }
         guard let player = libraryVideoPlayer else { return false }
         let duration = player.currentItem?.duration.seconds ?? .nan
         var target = max(0, position)
@@ -218,6 +243,7 @@ extension LiveHeaderView {
 
     /// Pauses the in-hero player (e.g. before opening fullscreen Preview).
     func pauseLibraryVideoPreview() {
+        webVideoPlayer?.pause()
         libraryVideoPlayer?.pause()
         pushLibraryVideoPlaybackToControls()
     }
@@ -236,6 +262,10 @@ extension LiveHeaderView {
             PresentationAudioSession.activateIfNeeded(muted: player.isMuted)
         }
         libraryVideoPlayer?.play()
+        if let webVideoPlayer {
+            PresentationAudioSession.activateIfNeeded(muted: false)
+            webVideoPlayer.play()
+        }
         pushLibraryVideoPlaybackToControls()
     }
 
@@ -311,6 +341,7 @@ extension LiveHeaderView {
 extension LiveHeaderView: FocusSuspendableVideo {
 
     var isPlayingForFocus: Bool {
+        if let webVideoPlayer { return webVideoPlayer.playbackState.isPlaying }
         guard let player = libraryVideoPlayer else { return false }
         return player.timeControlStatus != .paused
     }

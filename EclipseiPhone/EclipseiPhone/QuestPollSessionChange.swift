@@ -56,7 +56,30 @@ extension QuestPollSessionChange {
         return .none
     }
 
+    /// Whether the Controls sheet would show something different, for an
+    /// update `classify` calls `.none`: the Show page has nothing to redraw,
+    /// but Controls shows the QR button's label, the Screen menu's ticks,
+    /// the time left and the results.
+    static func controlsChanged(
+        from old: QuestPollSessionSnapshot,
+        to new: QuestPollSessionSnapshot
+    ) -> Bool {
+        old.session?.phase != new.session?.phase
+            || old.session?.joinQrVisible != new.session?.joinQrVisible
+            || old.session?.display != new.session?.display
+            || old.session?.results != new.session?.results
+            || secondsLeft(of: old) != secondsLeft(of: new)
+    }
+
     // MARK: - Private
+
+    /// Whole seconds left on the question, as Controls prints them.
+    private static func secondsLeft(of snap: QuestPollSessionSnapshot) -> Int? {
+        guard let remaining = snap.session?.remainingMs, remaining > 0 else { return nil }
+        return Int((remaining / millisecondsPerSecond).rounded(.up))
+    }
+
+    private static let millisecondsPerSecond = 1000.0
 
     private static func isSessionChromeChange(
         from old: QuestPollSessionSnapshot,

@@ -60,6 +60,10 @@ enum CloudKitSchema {
         static let deletedItemIds = "deletedItemIds"
         /// Surface ids removed on a device (tools / slideshow tokens).
         static let deletedSurfaceIds = "deletedSurfaceIds"
+        /// The Show's own custom screen size. Both written only when the Show has
+        /// one, so Shows without one save even before the fields are deployed.
+        static let screenWidth = "screenWidth"
+        static let screenHeight = "screenHeight"
     }
 
     enum MediaKey {

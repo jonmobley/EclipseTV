@@ -229,8 +229,8 @@ final class QuestPollPickerViewController: UITableViewController {
     }
 
     static func footerText(mode: Mode, hasPolls: Bool) -> String {
-        let saved = "Polls are saved to your Eclipse Polls account, so they are on your "
-            + "other devices and polls.eclipseapp.com too."
+        let saved = "Polls are saved to your Queso account, so they are on your "
+            + "other devices and queso.live too."
         guard hasPolls else { return saved }
         switch mode {
         case .choose: return "Tap a poll to use it. Tap the pencil to change it. " + saved
@@ -288,7 +288,7 @@ enum QuestPollPlanText {
 
     /// "Free plan · up to 50 people" / "Eclipse plan · up to 300 people".
     static func title(_ plan: LivePollPlan?) -> String {
-        guard let plan else { return "Eclipse Polls" }
+        guard let plan else { return "Queso" }
         let name = plan.eclipse ? "Eclipse plan" : "Free plan"
         return "\(name) · up to \(plan.playerLimit) people"
     }
@@ -297,8 +297,8 @@ enum QuestPollPlanText {
     static func detail(_ plan: LivePollPlan?) -> String? {
         guard let plan, !plan.eclipse else { return nil }
         if plan.linkExpired == true {
-            return "Your Eclipse license needs re-checking. Add it again at polls.eclipseapp.com."
+            return "Your Eclipse license needs re-checking. Add it again at queso.live."
         }
-        return "Add your Eclipse license key at polls.eclipseapp.com to allow 300."
+        return "Add your Eclipse license key at queso.live to allow 300."
     }
 }
