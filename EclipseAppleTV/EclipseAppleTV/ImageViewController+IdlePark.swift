@@ -38,6 +38,14 @@ extension ImageViewController {
     /// Shows a solid cover and stops any playing video under it.
     /// - Parameter isWhite: White cover instead of black. An already parked
     ///   stage just changes colour.
+    /// A phone's Blackout (black or white cover) stays up when that phone goes away,
+    /// so a Wi-Fi blip mid-show never flashes content. But only a phone can lift it,
+    /// so with no phone connected the remote's Menu button lifts it instead of
+    /// leaving the TV stuck on a blank screen.
+    var liftsOrphanedBlackoutOnMenu: Bool {
+        isIdleParked && (connectionManager?.connectedPeerCount ?? 0) == 0
+    }
+
     func applyIdleParkBlack(isWhite: Bool = false) {
         let fill: UIColor = isWhite ? .white : .black
         if let cover = view.viewWithTag(Self.parkCoverTag) {
