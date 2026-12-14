@@ -23,6 +23,19 @@ extension ImageViewController {
             optionsButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -20)
         ])
 
+        // The button sits in the top right corner, so pressing Up only reached it from
+        // the right-hand column. This strip across the rest of the top edge hands Up
+        // from any column over to the button.
+        let reachGuide = UIFocusGuide()
+        view.addLayoutGuide(reachGuide)
+        reachGuide.preferredFocusEnvironments = [optionsButton]
+        NSLayoutConstraint.activate([
+            reachGuide.topAnchor.constraint(equalTo: view.topAnchor),
+            reachGuide.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            reachGuide.trailingAnchor.constraint(equalTo: optionsButton.leadingAnchor),
+            reachGuide.bottomAnchor.constraint(equalTo: optionsButton.bottomAnchor)
+        ])
+
         optionsButton.menu = UIMenu(children: [
             UIDeferredMenuElement.uncached { [weak self] completion in
                 completion(self?.optionsMenuElements() ?? [])

@@ -26,7 +26,11 @@ extension ImageViewController {
             self?.emptyStateView.setPairingCode(newPIN)
             self?.presentPairingCode()
         })
-        alert.addAction(UIAlertAction(title: "Done", style: .cancel))
+        let done = UIAlertAction(title: "Done", style: .cancel)
+        alert.addAction(done)
+        // Without this the remote starts on New Code, so pressing Select to close
+        // the dialog changed the code someone was in the middle of typing.
+        alert.preferredAction = done
         present(alert, animated: true)
     }
 
