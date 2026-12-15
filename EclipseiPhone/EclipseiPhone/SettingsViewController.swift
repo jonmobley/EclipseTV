@@ -306,7 +306,7 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
                 + "AirPlay still works without an Apple TV link."
             guard offersScreens else { return appleTV }
             return appleTV + " Under TVs, see your Eclipse TV boxes, use the remote, and send a "
-                + "notification. In testing: TVs is not in the App Store version yet."
+                + "notification. In testing: the TVs page is not in the App Store version yet."
         case .showSharing:
             let joinLine = showSharingRows.contains(.enterShareCode)
                 ? " Enter a code here to join someone else's Show." : ""

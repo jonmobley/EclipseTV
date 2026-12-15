@@ -74,7 +74,7 @@ See [EclipseSync-VERIFICATION.md](EclipseSync-VERIFICATION.md).
 - iOS 18.2+
 - Xcode 16.2+ (development)
 - Local Network + Photos (+ Camera / Microphone as needed)
-- Optional: Eclipse Apple TV on the same Wi‑Fi; iCloud for Eclipse Sync
+- Optional: Eclipse for Apple TV on the same Wi‑Fi; iCloud for Eclipse Sync
 
 ## Architecture (high level)
 
@@ -85,7 +85,7 @@ Shows (LocalAlbumStore) ──► LibraryGridViewController
         ▼                         ▼
 LocalMediaStore ──► ExternalDisplayManager → PresentationViewController (AirPlay)
         │
-        └──► iPhoneConnectionManager (Multipeer) → Eclipse Apple TV library
+        └──► iPhoneConnectionManager (Multipeer) → Eclipse for Apple TV library
 
 EclipseSyncController (CloudKit) ──► Shows / captures across iPhones (TV out)
 AlbumBrowserStore (HTTPS) ──► read-only hosted albums

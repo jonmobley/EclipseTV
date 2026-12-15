@@ -1,4 +1,4 @@
-# Eclipse Apple TV
+# Eclipse for Apple TV
 
 A sophisticated Apple TV application for displaying and managing fullscreen media with wireless connectivity to iOS devices. Built with UIKit around a `MediaDataSource` single-source-of-truth, with Combine used for lightweight reactive updates.
 
@@ -123,7 +123,7 @@ add image sets to `Assets.xcassets`:
 4. **Enjoy** fullscreen media viewing with gesture controls
 
 ### 📱 **iPhone Integration**
-- Download and install the Eclipse iPhone companion app
+- Download and install Eclipse for iPhone and iPad
 - Ensure both devices are on the same Wi-Fi network
 - The Apple TV app will auto-discover nearby iPhone devices
 - Select media on iPhone and transfer to Apple TV instantly
