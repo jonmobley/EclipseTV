@@ -39,6 +39,9 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
     /// Invoked after the user confirms Delete Show. Host deletes and dismisses.
     var onDeleteShow: (() -> Void)?
 
+    /// Whether the Eclipse Screens row is shown (debug and TestFlight builds). Tests set it.
+    var offersScreens = ScreensConfig.isOffered
+
     private let showNameField = UITextField()
     private let deleteShowButton = UIButton(type: .system)
 
@@ -53,6 +56,7 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         case showSharing
         case eclipseTV
         case eclipseMac
+        case screens
         case questPoll
         case recommendations
         case help
@@ -96,7 +100,11 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         if !showSharingRows.isEmpty {
             result.append(.showSharing)
         }
-        result.append(contentsOf: [.eclipseTV, .eclipseMac, .questPoll, .recommendations, .help])
+        result.append(contentsOf: [.eclipseTV, .eclipseMac])
+        if offersScreens {
+            result.append(.screens)
+        }
+        result.append(contentsOf: [.questPoll, .recommendations, .help])
         return result
     }
 
@@ -252,6 +260,7 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         case .showSharing: return showSharingRows.count
         case .eclipseTV: return 1
         case .eclipseMac: return MacRow.allCases.count
+        case .screens: return 1
         case .questPoll: return 1
         case .recommendations: return 1
         case .help: return HelpRow.allCases.count
@@ -271,6 +280,7 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         case .showSharing: return "Show Sharing"
         case .eclipseTV: return "EclipseTV"
         case .eclipseMac: return "Eclipse for Mac"
+        case .screens: return "Eclipse Screens"
         case .questPoll: return "Queso"
         case .recommendations: return GuidedAccessRecommendation.settingsHeader
         case .help: return "Help"
@@ -300,6 +310,9 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         case .eclipseMac:
             return "Control Eclipse on a Mac, or send this iPhone’s camera as a "
                 + "live source (any Apple ID, same Wi‑Fi)."
+        case .screens:
+            return "See your Eclipse Box screens, use the remote, and send a notification. "
+                + "In testing: this is not in the App Store version yet."
         case .questPoll:
             return "Live polls and Q&A. Sign in, see your plan, or manage your account."
         case .recommendations:
@@ -375,6 +388,10 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
             case .none:
                 break
             }
+        case .screens:
+            config.text = "Screens"
+            config.secondaryText = "Remote and notifications"
+            config.image = UIImage(systemName: "tv")
         case .questPoll:
             config.text = "Queso Account"
             config.secondaryText = LivePollAccountStore.isSignedIn ? "Signed in" : "Not signed in"
@@ -446,6 +463,8 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
             case .none:
                 break
             }
+        case .screens:
+            navigationController?.pushViewController(ScreensViewController(), animated: true)
         case .questPoll:
             navigationController?.pushViewController(
                 SettingsQuestPollViewController(), animated: true
