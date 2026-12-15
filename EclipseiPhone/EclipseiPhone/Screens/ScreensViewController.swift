@@ -104,7 +104,10 @@ final class ScreensViewController: UITableViewController, UITextFieldDelegate {
             // A saved passcode that stopped working is forgotten, so the page asks again.
             let hadPasscode = client.passcode?.isEmpty == false
             if hadPasscode { savePasscode(nil) }
-            if case .locked = state, !hadPasscode { return }
+            if case .locked = state, !hadPasscode {
+                refreshControl?.endRefreshing()
+                return
+            }
             apply(.locked(message: hadPasscode ? "The passcode has changed. Type the new one." : nil))
         } catch let error as ScreensError {
             // A list already on screen stays while a refresh fails; it says so when next it loads.
@@ -141,7 +144,16 @@ final class ScreensViewController: UITableViewController, UITextFieldDelegate {
         return []
     }
 
+    /// What the bar buttons depend on. They are rebuilt only when this changes,
+    /// so the 5-second refresh does not close an open menu.
+    private var barButtonsShown: [Bool]?
+
     private func updateBarButtons() {
+        var isListed = false
+        if case .loaded = state { isListed = true }
+        let wanted = [!screens.isEmpty, isListed && hasPasscode()]
+        guard wanted != barButtonsShown else { return }
+        barButtonsShown = wanted
         var items: [UIBarButtonItem] = []
         if !screens.isEmpty {
             let bell = UIBarButtonItem(
@@ -200,7 +212,10 @@ final class ScreensViewController: UITableViewController, UITextFieldDelegate {
                 self.passcodeField.resignFirstResponder()
                 self.apply(.loaded(screens))
             } catch let error as ScreensError {
+                // Start over with an empty box and the keyboard still up.
+                self.passcodeField.text = nil
                 self.apply(.locked(message: error.message))
+                self.passcodeField.becomeFirstResponder()
             } catch {}
         }
     }

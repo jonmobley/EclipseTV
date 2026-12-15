@@ -456,3 +456,15 @@
   transport, also when the TV / AirPlay plays the video. The bubble lives in the window because the bar and hero clip.
   `LiveHeaderView.configure(with:)` hands the file over through `pendingScrubPreviewURL`; any other content clears it.
   No preview for YouTube / Vimeo (their players give apps no frames) or direct-file video links (not wired).
+- Eclipse Screens page (2026-12-15, `EclipseiPhone/Screens/`): Settings → Eclipse Screens lists the Eclipse Box screens
+  (`ScreensViewController`), a screen opens its remote (`ScreenRemoteViewController`: arrows, OK, Back, Blackout, the
+  published Menu as Play Now rows), the bell is Notify for one screen or all (`ScreenNotifyViewController`). It uses the
+  website's own server calls (repo `~/apps/eclipse-screens`, shapes in its `src/shared/api.ts`; keep `ScreensModels` in
+  step, new fields optional). **Debug and TestFlight builds only** (`ScreensConfig.isOffered`): Screens has no accounts
+  and no live copy, only the test copy at screens.eclipseapp.com behind one shared passcode, typed once and kept in the
+  Keychain (`screens.passcode`, sent as a bearer token). Do not offer it in App Store builds until accounts exist (owner's
+  call). To try it against a server on this Mac: launch with `-EclipseScreens.serverURL http://localhost:<port>` (a
+  local copy has no passcode unless `.dev.vars` sets SITE_PASSCODE, read at `vite build`). The remote says "still open"
+  every 2 s, so the box asks for presses often; bar buttons are rebuilt only when their inputs change, because the list
+  refreshes every 5 s and a rebuild closes an open menu. Not built yet: add a screen (the box's connect screen already
+  says "Open Eclipse on your Mac, iPhone or iPad… Add Screen"), upload from the phone, Publish, playlists, schedule.
