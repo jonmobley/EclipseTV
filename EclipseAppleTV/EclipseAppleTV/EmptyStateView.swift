@@ -58,7 +58,7 @@ class EmptyStateView: UIView {
     
     private let bodyLabel: UILabel = {
         let label = UILabel()
-        label.text = "Open the Eclipse iPhone app, enter the pairing code below, and send media. Shows from your phone appear here as albums."
+        label.text = "In Eclipse on your iPhone, open Settings → Apple TV and enter the pairing code below. Shows from your phone appear here as albums."
         label.font = UIFont.systemFont(ofSize: 42, weight: .regular)
         label.textColor = .lightGray
         label.textAlignment = .center
@@ -117,7 +117,7 @@ class EmptyStateView: UIView {
         button.layer.shadowRadius = 0
         button.layer.shadowOpacity = 0
         button.accessibilityLabel = "How to Connect"
-        button.accessibilityHint = "Shows how to connect the Eclipse iPhone app"
+        button.accessibilityHint = "Shows how to connect Eclipse on your iPhone"
         
         return button
     }()
