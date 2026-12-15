@@ -672,7 +672,7 @@ extension LibraryGridViewController {
         if canPresentQuestPollOverlay { return true }
         let message: String
         if TVLibraryStore.shared.isOnline {
-            message = "Polls need AirPlay or HDMI. EclipseTV stays on the library."
+            message = "Polls need AirPlay or HDMI. Apple TV stays on the library."
         } else {
             // Practice Mode is always on inside a Show, so only Home lands here.
             message = "Open a Show to use a Poll."

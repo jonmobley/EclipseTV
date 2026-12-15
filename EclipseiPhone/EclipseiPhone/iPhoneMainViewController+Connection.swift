@@ -66,7 +66,7 @@ extension iPhoneMainViewController {
         stopSearching()
         headerBar.setConnectionState(.paused)
         if announce {
-            showPresentationToast("Stopped EclipseTV link. AirPlay is unchanged.")
+            showPresentationToast("Stopped Apple TV link. AirPlay is unchanged.")
         }
     }
 
@@ -89,7 +89,7 @@ extension iPhoneMainViewController {
     /// Asks for the 6-digit code shown in the Eclipse app on Apple TV, then invites.
     func presentPairingPINEntry(for peer: MCPeerID? = nil) {
         let alert = UIAlertController(
-            title: "Connect EclipseTV",
+            title: "Connect Apple TV",
             message: "Enter the 6-digit code from the Eclipse app on Apple TV. This is not AirPlay pairing.",
             preferredStyle: .alert
         )

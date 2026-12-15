@@ -61,7 +61,7 @@ final class SettingsWebTextSizeViewController: UITableViewController {
         _ tableView: UITableView,
         titleForFooterInSection section: Int
     ) -> String? {
-        "How big text looks when a website is on the phone, AirPlay or EclipseTV. "
+        "How big text looks when a website is on the phone, AirPlay or Apple TV. "
             + "Large suits a TV across the room; Small fits more of the page."
     }
 

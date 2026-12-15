@@ -244,7 +244,7 @@ final class HomeHeaderBar: UIView {
 
         blackButton.translatesAutoresizingMaskIntoConstraints = false
         blackButton.accessibilityHint =
-            "Toggles a black or white screen on the live output — AirPlay, EclipseTV, "
+            "Toggles a black or white screen on the live output — AirPlay, Apple TV, "
             + "or the preview on this iPhone. Touch and hold to choose Black or White."
         blackButton.addTarget(self, action: #selector(blackTapped), for: .touchUpInside)
         // Long press picks Black or White; a tap still toggles Blackout.

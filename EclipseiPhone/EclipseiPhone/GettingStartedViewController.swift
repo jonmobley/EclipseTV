@@ -22,8 +22,8 @@ final class GettingStartedViewController: UITableViewController {
             title: "Welcome",
             body: """
             Eclipse is your presentation remote: build Shows, present with AirPlay, \
-            optionally use Camera and ambient Music, and link EclipseTV only when you \
-            want media sync with the TV app.
+            optionally use Camera and ambient Music, and link an Apple TV only when you \
+            want media sync with the Apple TV app.
             """,
             systemImage: "sparkles",
             tint: .accent
@@ -43,7 +43,7 @@ final class GettingStartedViewController: UITableViewController {
             body: """
             Start AirPlay from Control Center — that’s enough to present. Tap any tile \
             in a Show to put it on screen; the live preview mirrors the audience. Link \
-            EclipseTV from Settings → EclipseTV when you want the TV app in sync.
+            an Apple TV from Settings → Apple TV when you want the Apple TV app in sync.
             """,
             systemImage: "airplayvideo",
             tint: .systemTeal
@@ -51,10 +51,10 @@ final class GettingStartedViewController: UITableViewController {
         Topic(
             title: "Camera",
             body: """
-            Inside a Show, tap Camera to put a live feed on AirPlay. Use ⋯ Open \
-            Controller for the phone viewfinder without changing what’s on screen. \
+            Inside a Show, tap Camera to put a live feed on AirPlay. Use ⋯ Camera \
+            Controls for the phone viewfinder without changing what’s on screen. \
             Stills and clips you shoot stay on your phones (and can sync with \
-            iCloud), and are never sent to the EclipseTV app library.
+            iCloud), and are never sent to the Apple TV app library.
             """,
             systemImage: "camera.fill",
             tint: .systemGreen
@@ -65,12 +65,12 @@ final class GettingStartedViewController: UITableViewController {
             Add Poll from + inside a Show and pick one of your polls, or tap + \
             there to write a new one (sign in with your queso.live email once). \
             ⋯ Edit Poll changes its questions. Tapping the card puts it \
-            on AirPlay or HDMI (or the preview on this iPhone when nothing is connected); EclipseTV alone can't show it. The \
+            on AirPlay or HDMI (or the preview on this iPhone when nothing is connected); a linked Apple TV alone can't show it. The \
             ribbon under the live preview cues Join, each question, and its results, \
             and tapping the preview opens Controls. ⋯ Practice rehearses on this \
             iPhone without opening a room. Add Q&A from + for audience questions: \
             tap the live preview to see them and put one on screen. Your plan, \
-            sign-out, and account are in Settings → Eclipse Polls.
+            sign-out, and account are in Settings → Queso Account.
             """,
             systemImage: "chart.bar.fill",
             tint: .systemOrange
@@ -79,7 +79,7 @@ final class GettingStartedViewController: UITableViewController {
             title: "Countdown",
             body: """
             Add Countdown from + inside a Show as many times as you like — each \
-            tile is its own timer. Tap one to put it on AirPlay or HDMI — EclipseTV \
+            tile is its own timer. Tap one to put it on AirPlay or HDMI — a linked Apple TV \
             alone cannot show the clock. The ribbon under the live preview picks \
             0:30, 1:00, 2:00, 5:00, 10:00, or Custom. Tap the tile again to pause or \
             resume; ⋯ Reset restores the full duration.
@@ -100,11 +100,11 @@ final class GettingStartedViewController: UITableViewController {
             tint: .systemPink
         ),
         Topic(
-            title: "EclipseTV Link",
+            title: "Apple TV Link",
             body: """
-            Linking EclipseTV (optional) syncs imported media with the Apple TV app and \
-            enables multi-TV. AirPlay alone is enough for Shows. Use Settings → \
-            EclipseTV to link with a pairing code.
+            Linking an Apple TV (optional) syncs imported media with the Eclipse app on \
+            Apple TV and enables multi-TV. AirPlay alone is enough for Shows. Use \
+            Settings → Apple TV to link with a pairing code.
             """,
             systemImage: "tv",
             tint: .systemCyan
