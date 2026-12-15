@@ -206,7 +206,7 @@ enum ScreensText {
 
     /// The line at the top of the remote.
     static func remoteStatus(_ screen: ScreenSummary, ready: Bool) -> String {
-        if !screen.online { return "This screen is offline." }
+        if !screen.online { return "This TV is offline." }
         if !ready { return "Connecting to the TV…" }
         return showing(screen)
     }

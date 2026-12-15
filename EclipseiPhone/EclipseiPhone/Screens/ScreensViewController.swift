@@ -47,7 +47,7 @@ final class ScreensViewController: UITableViewController, UITextFieldDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Screens"
+        title = "TVs"
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "screen")
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "plain")
         tableView.keyboardDismissMode = .interactive
@@ -241,12 +241,12 @@ final class ScreensViewController: UITableViewController, UITextFieldDelegate {
         case .loading:
             return "Loading…"
         case .locked(let message):
-            let intro = "Eclipse Screens is in private testing. Type the passcode for \(host)."
+            let intro = "Eclipse TV is in private testing. Type the passcode for \(host)."
             return message.map { "\($0)\n\n\(intro)" } ?? intro
         case .loaded(let screens):
             return screens.isEmpty
-                ? "No screens yet. Connect one at \(host)."
-                : "Tap a screen for its remote. Add screens and playlists at \(host)."
+                ? "No TVs yet. Connect one at \(host)."
+                : "Tap a TV for its remote. Add TVs and playlists at \(host)."
         case .failed(let message):
             return message
         }

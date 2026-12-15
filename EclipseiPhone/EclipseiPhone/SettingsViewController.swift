@@ -56,7 +56,6 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         case showSharing
         case eclipseTV
         case eclipseMac
-        case screens
         case questPoll
         case recommendations
         case help
@@ -74,6 +73,17 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         case transition
         case websiteTextSize
         case pauseMusicForVideo
+    }
+
+    /// Rows under the "Eclipse TV" heading: the Apple TV link, then the box TVs
+    /// (only in builds that offer them).
+    private enum EclipseTVRow {
+        case appleTV
+        case boxTVs
+    }
+
+    private var eclipseTVRows: [EclipseTVRow] {
+        offersScreens ? [.appleTV, .boxTVs] : [.appleTV]
     }
 
     private enum MacRow: Int, CaseIterable {
@@ -100,11 +110,7 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         if !showSharingRows.isEmpty {
             result.append(.showSharing)
         }
-        result.append(contentsOf: [.eclipseTV, .eclipseMac])
-        if offersScreens {
-            result.append(.screens)
-        }
-        result.append(contentsOf: [.questPoll, .recommendations, .help])
+        result.append(contentsOf: [.eclipseTV, .eclipseMac, .questPoll, .recommendations, .help])
         return result
     }
 
@@ -258,9 +264,8 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         case .playback: return PlaybackRow.allCases.count
         case .notes: return 1
         case .showSharing: return showSharingRows.count
-        case .eclipseTV: return 1
+        case .eclipseTV: return eclipseTVRows.count
         case .eclipseMac: return MacRow.allCases.count
-        case .screens: return 1
         case .questPoll: return 1
         case .recommendations: return 1
         case .help: return HelpRow.allCases.count
@@ -278,9 +283,8 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         case .playback: return "Playback"
         case .notes: return "Notes"
         case .showSharing: return "Show Sharing"
-        case .eclipseTV: return "EclipseTV"
+        case .eclipseTV: return "Eclipse TV"
         case .eclipseMac: return "Eclipse for Mac"
-        case .screens: return "Eclipse Screens"
         case .questPoll: return "Queso"
         case .recommendations: return GuidedAccessRecommendation.settingsHeader
         case .help: return "Help"
@@ -298,8 +302,11 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
             return "Notes stay attached to each image. Always shows an empty Note "
                 + "card on Preview so you can add notes while browsing."
         case .eclipseTV:
-            return "Link an Apple TV running Eclipse to sync Shows and present over Multipeer. "
-                + "AirPlay still works without a TV link."
+            let appleTV = "Link an Apple TV running Eclipse to sync Shows and present over Multipeer. "
+                + "AirPlay still works without an Apple TV link."
+            guard offersScreens else { return appleTV }
+            return appleTV + " Under TVs, see your Eclipse TV boxes, use the remote, and send a "
+                + "notification. In testing: TVs is not in the App Store version yet."
         case .showSharing:
             let joinLine = showSharingRows.contains(.enterShareCode)
                 ? " Enter a code here to join someone else's Show." : ""
@@ -310,9 +317,6 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         case .eclipseMac:
             return "Control Eclipse on a Mac, or send this iPhone’s camera as a "
                 + "live source (any Apple ID, same Wi‑Fi)."
-        case .screens:
-            return "See your Eclipse Box screens, use the remote, and send a notification. "
-                + "In testing: this is not in the App Store version yet."
         case .questPoll:
             return "Live polls and Q&A. Sign in, see your plan, or manage your account."
         case .recommendations:
@@ -372,9 +376,16 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         case .showSharing:
             configureShowSharingCell(cell, config: &config, row: indexPath.row)
         case .eclipseTV:
-            config.text = "EclipseTV"
-            config.secondaryText = eclipseTVSummary()
-            config.image = UIImage(systemName: "tv")
+            switch eclipseTVRows[indexPath.row] {
+            case .appleTV:
+                config.text = "Apple TV"
+                config.secondaryText = eclipseTVSummary()
+                config.image = UIImage(systemName: "tv")
+            case .boxTVs:
+                config.text = "TVs"
+                config.secondaryText = "Remote and notifications"
+                config.image = UIImage(systemName: "tv")
+            }
         case .eclipseMac:
             switch MacRow(rawValue: indexPath.row) {
             case .remote:
@@ -388,10 +399,6 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
             case .none:
                 break
             }
-        case .screens:
-            config.text = "Screens"
-            config.secondaryText = "Remote and notifications"
-            config.image = UIImage(systemName: "tv")
         case .questPoll:
             config.text = "Queso Account"
             config.secondaryText = LivePollAccountStore.isSignedIn ? "Signed in" : "Not signed in"
@@ -453,7 +460,12 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         case .showSharing:
             handleShowSharingRow(indexPath.row)
         case .eclipseTV:
-            pushEclipseTV()
+            switch eclipseTVRows[indexPath.row] {
+            case .appleTV:
+                pushEclipseTV()
+            case .boxTVs:
+                navigationController?.pushViewController(ScreensViewController(), animated: true)
+            }
         case .eclipseMac:
             switch MacRow(rawValue: indexPath.row) {
             case .remote:
@@ -463,8 +475,6 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
             case .none:
                 break
             }
-        case .screens:
-            navigationController?.pushViewController(ScreensViewController(), animated: true)
         case .questPoll:
             navigationController?.pushViewController(
                 SettingsQuestPollViewController(), animated: true
@@ -563,7 +573,7 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
         let name = openShowName ?? "this Show"
         let alert = UIAlertController(
             title: "Delete Show?",
-            message: "“\(name)” is removed from Home. Its images and videos stay on this iPhone and any linked EclipseTV.",
+            message: "“\(name)” is removed from Home. Its images and videos stay on this iPhone and any linked Apple TV.",
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
