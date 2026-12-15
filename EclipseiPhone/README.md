@@ -1,6 +1,6 @@
-# Eclipse iPhone
+# Eclipse for iPhone and iPad
 
-Operator app for Eclipse: curate **Shows**, present on **AirPlay**, optionally link the **Eclipse Apple TV** app over Multipeer, and sync Shows across iPhones with **CloudKit**.
+Operator app for Eclipse: curate **Shows**, present on **AirPlay**, optionally link **Eclipse for Apple TV** over Multipeer, and sync Shows across iPhones with **CloudKit**.
 
 Built around a Shows-first home (Recent Shows → open Show grid with live hero), not a one-off pick-and-send flow.
 
@@ -12,7 +12,7 @@ Built around a Shows-first home (Recent Shows → open Show grid with live hero)
 | **CloudKit Eclipse Sync** | Multi-iPhone Shows & captures | Same Apple ID / Share Show; **TV does not participate** |
 | **HTTPS remote albums** | Read-only hosted albums | 6-digit account code → `aircamtv.com` (separate from Shows) |
 
-**Rule of thumb:** AirPlay works without EclipseTV linked. Multipeer is for the Eclipse TV *app* library. Captures never upload to Apple TV.
+**Rule of thumb:** AirPlay works without an Apple TV linked. Multipeer is for the Eclipse for Apple TV *app* library. Captures never upload to Apple TV.
 
 ## Core features
 
@@ -26,7 +26,7 @@ Built around a Shows-first home (Recent Shows → open Show grid with live hero)
 - Sources: image, video (loop/mute), screensaver, camera, web, PDF, black
 - Full-res copies live in `LocalMediaStore` for offline AirPlay
 
-### EclipseTV Multipeer link
+### Apple TV Multipeer link
 - Encrypted discovery (`eclipse-share`)
 - Mirror / control the TV library; multi-TV keep-in-sync optional
 - Re-send items purged from tvOS Caches
@@ -62,7 +62,7 @@ Decoded grid thumbs use purgeable `NSCache` + **visible pins** + on-disk JPEG ca
 3. ⋯ → Loop / Mute — checkmarks stick; live AirPlay follows.
 4. ⋯ → Thumbnail — scrubber updates poster; tile refreshes.
 5. ⋯ → Preview — video plays in-app with loop/mute.
-6. With EclipseTV linked: same item goes live on TV; loop/mute/thumbnail reach the TV.
+6. With an Apple TV linked: same item goes live on TV; loop/mute/thumbnail reach the TV.
 7. Tap a **capture** (if any): AirPlay only — never Multipeer upload.
 
 ## CloudKit verification

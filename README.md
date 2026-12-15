@@ -1,6 +1,6 @@
 # Eclipse - Apple TV & iPhone Media System
 
-A dual-platform media system: the iPhone curates **Shows** and drives the big screen (AirPlay and/or the Eclipse Apple TV app). The phone is the operator; the TV is the audience canvas.
+A dual-platform media system: the iPhone curates **Shows** and drives the big screen (AirPlay and/or Eclipse for Apple TV). The phone is the operator; the TV is the audience canvas.
 
 ![Eclipse Logo](EclipseAppleTV/Images/eclipse-qrcode.png)
 
@@ -8,8 +8,8 @@ A dual-platform media system: the iPhone curates **Shows** and drives the big sc
 
 Eclipse is a companion pair:
 
-- **📱 Eclipse iPhone** — Curate Shows, go live on AirPlay, optionally link the Eclipse Apple TV app, ambient music, live camera
-- **🍎 Eclipse Apple TV** — Fullscreen library display + Multipeer receive/control; optional read-only hosted cloud albums
+- **📱 Eclipse for iPhone and iPad** — Curate Shows, go live on AirPlay, optionally link an Apple TV, ambient music, live camera
+- **🍎 Eclipse for Apple TV** — Fullscreen library display + Multipeer receive/control; optional read-only hosted cloud albums
 
 ### Sync planes (one clear story)
 
@@ -19,7 +19,7 @@ Eclipse is a companion pair:
 | **2. CloudKit Eclipse Sync** | Shows, membership, captures across **iPhones** (same Apple ID / Share) | iCloud | Apple TV does **not** participate (Phase 1) |
 | **3. HTTPS remote albums** | Read-only hosted albums via 6-digit code | `aircamtv.com` | Separate from Shows; optional on TV + phone browser |
 
-**Primary user loop:** Open a Show → tap media/tools → present on AirPlay (always) and/or push/control the Eclipse TV library when linked.
+**Primary user loop:** Open a Show → tap media/tools → present on AirPlay (always) and/or push/control the Apple TV library when linked.
 
 ## 🚀 Key Features
 
@@ -35,7 +35,7 @@ Eclipse is a companion pair:
 ### 📱 iPhone App
 - **Shows**: Named presentation collections (media, screensaver/logo/camera tools, websites, PDFs, slideshows)
 - **AirPlay Presentation**: App-owned external canvas while the phone stays interactive
-- **EclipseTV Link**: Encrypted Multipeer send + library mirror/control; multi-TV optional keep-in-sync
+- **Apple TV Link**: Encrypted Multipeer send + library mirror/control; multi-TV optional keep-in-sync
 - **Live Camera**: Phone camera as a live AirPlay source; in-app captures stay on the phone
 - **Ambient Music**: Local playlists that yield (pause) to audible video/web media
 - **Eclipse Sync (CloudKit)**: Multi-iPhone Shows/captures; Share Show (TV out of CloudKit)
