@@ -42,7 +42,7 @@ final class MacRemoteWebViewController: UIViewController {
 
     static let unreachableMessage =
         "Couldn't reach Eclipse on the Mac. Check that this device is on the same "
-        + "Wi‑Fi and that Eclipse Remote is turned on in the Mac's Settings."
+        + "Wi‑Fi and that Eclipse Remote is turned on in the Mac's Settings → Connect."
 
     // MARK: - Initialization
 

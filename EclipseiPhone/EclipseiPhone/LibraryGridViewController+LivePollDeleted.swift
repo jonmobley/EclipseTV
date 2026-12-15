@@ -26,7 +26,7 @@ enum QuestPollDeletedCard {
     static func message(title: String) -> String {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let subject = name.isEmpty ? "This card's poll" : "“\(name)”"
-        return "\(subject) is no longer in your Eclipse Polls account. "
+        return "\(subject) is no longer in your Queso account. "
             + "Choose another poll for this card, or remove the card."
     }
 }
