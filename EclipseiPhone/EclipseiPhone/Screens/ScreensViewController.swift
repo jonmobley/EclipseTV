@@ -157,7 +157,7 @@ final class ScreensViewController: UITableViewController, UITextFieldDelegate {
         var items: [UIBarButtonItem] = []
         if !screens.isEmpty {
             let bell = UIBarButtonItem(
-                image: UIImage(systemName: "bell"), style: .plain,
+                image: UIImage(systemName: "megaphone"), style: .plain,
                 target: self, action: #selector(notifyAllTapped))
             bell.accessibilityLabel = "Notify"
             bell.accessibilityIdentifier = "screens.notifyAll"

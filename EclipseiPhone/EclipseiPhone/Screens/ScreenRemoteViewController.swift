@@ -47,7 +47,7 @@ final class ScreenRemoteViewController: UITableViewController {
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "item")
         tableView.tableHeaderView = makeHeader()
         let bell = UIBarButtonItem(
-            image: UIImage(systemName: "bell"), style: .plain,
+            image: UIImage(systemName: "megaphone"), style: .plain,
             target: self, action: #selector(notifyTapped))
         bell.accessibilityLabel = "Notify"
         bell.accessibilityIdentifier = "screens.notify"
