@@ -26,7 +26,30 @@ enum TVLinkTarget {
 
 extension iPhoneMainViewController {
 
-    /// Connects to the Apple TV whose QR code was scanned: the same as typing its code in
+    /// A link from outside the app (a scanned QR code, or a link on a page or in a message)
+    /// asks first, like the Camera Mode link: it must never switch the phone to another TV
+    /// mid-show by itself. Already on that TV: just say so.
+    func confirmTVLink(_ link: TVConnectLink) {
+        let name = link.tvName ?? "this Apple TV"
+        if isConnected(), let peer = selectedPeer, link.tvName == nil || peer.displayName == link.tvName {
+            showPresentationToast("Connected to \(peer.displayName)")
+            return
+        }
+        let message = isConnected()
+            ? "This phone will leave \(selectedPeer?.displayName ?? "the Apple TV it is on") and connect to \(name)."
+            : "Connect this phone to \(name) with the code from its screen."
+        let alert = UIAlertController(title: "Connect to \(name)?", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Connect", style: .default) { [weak self] _ in
+            self?.connect(using: link)
+        })
+        alert.preferConfirmAction()
+        var top: UIViewController = self
+        while let presented = top.presentedViewController { top = presented }
+        top.present(alert, animated: true)
+    }
+
+    /// Connects to the Apple TV whose QR code was scanned (after `confirmTVLink`): the same as typing its code in
     /// Connect EclipseTV, without the typing. A code the TV no longer shows (it changes after
     /// each new phone) is refused by the TV like a mistyped one.
     func connect(using link: TVConnectLink) {

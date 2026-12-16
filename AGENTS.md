@@ -26,7 +26,7 @@
   `https://moxieapps.io/eclipse/iphone#c=<code>&tv=<TV name>` (`EmptyStateView.connectURL`, redrawn in
   `setPairingCode` whenever the code changes; the code is after the `#`, so the web server never sees it).
   The iPhone app has `applinks:moxieapps.io` and reads it with `TVConnectLink` (also `eclipse://tv?c=…&tv=…`);
-  `connect(using:)` in `iPhoneMainViewController+TVLink.swift` does what typing the code does, and
+  `confirmTVLink` asks "Connect to <TV>?" first (a link from a page or message must never switch TVs mid-show by itself), then `connect(using:)` in `iPhoneMainViewController+TVLink.swift` does what typing the code does, and
   `TVLinkTarget` keeps auto-connect on that one TV until it connects. moxieapps.io serves
   `/.well-known/apple-app-site-association` (moxie-site) for `/eclipse/iphone` links with `#c=…` only, so the
   plain page (older TV builds) still opens in Safari. Both encode the name the same way (all but A–Z a–z 0–9 - . _ ~).

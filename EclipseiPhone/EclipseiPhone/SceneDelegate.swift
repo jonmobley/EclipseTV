@@ -71,7 +71,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // An Apple TV's QR code: connect to that TV with the code it carries.
         if let link = TVConnectLink(url: url) {
             DispatchQueue.main.async {
-                iPhoneMainViewController.current?.connect(using: link)
+                iPhoneMainViewController.current?.confirmTVLink(link)
             }
             return
         }
