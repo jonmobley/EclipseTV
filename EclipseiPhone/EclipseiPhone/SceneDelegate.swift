@@ -40,8 +40,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         ExternalDisplayManager.shared.start()
         ShowLiveSession.shared.prepare()
 
-        // Cold-start from an `eclipse://mac-remote` QR scan.
-        if let url = connectionOptions.urlContexts.first?.url {
+        // Cold-start from an `eclipse://mac-remote` QR scan, or an Apple TV's QR code
+        // (a moxieapps.io link that opens the app).
+        if let url = connectionOptions.urlContexts.first?.url
+            ?? connectionOptions.userActivities.first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb })?.webpageURL {
             handleIncomingURL(url)
         } else {
             // A volunteer who never left Camera Mode lands straight back in it.
@@ -58,8 +60,21 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     // MARK: - Deep Links
 
+    /// An Apple TV's QR code scanned while the app is running (a moxieapps.io link).
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        guard userActivity.activityType == NSUserActivityTypeBrowsingWeb, let url = userActivity.webpageURL else { return }
+        handleIncomingURL(url)
+    }
+
     /// Opens Eclipse for Mac remote or Phone Camera when Camera hands us a QR URL.
     private func handleIncomingURL(_ url: URL) {
+        // An Apple TV's QR code: connect to that TV with the code it carries.
+        if let link = TVConnectLink(url: url) {
+            DispatchQueue.main.async {
+                iPhoneMainViewController.current?.connect(using: link)
+            }
+            return
+        }
         let scheme = url.scheme?.lowercased()
         let host = url.host?.lowercased()
         guard scheme == ConnectURLParser.appScheme || scheme == "eclipse" else {

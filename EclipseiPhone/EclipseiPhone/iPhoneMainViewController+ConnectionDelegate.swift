@@ -22,6 +22,8 @@ extension iPhoneMainViewController: iPhoneConnectionManagerDelegate {
         if selectedPeer == nil {
             guard !isConnectionPaused else { return }
             let hasPIN = manager.pendingPairingPIN != nil
+            // A scanned QR code names one TV: wait for that one.
+            guard TVLinkTarget.allows(peer) else { return }
             guard manager.isPaired(with: peer) || hasPIN else {
                 logger.debug("Discovered unpaired Apple TV; waiting for PIN entry: \(peer.displayName, privacy: .private)")
                 return
@@ -50,6 +52,7 @@ extension iPhoneMainViewController: iPhoneConnectionManagerDelegate {
     func connectionManager(_ manager: iPhoneConnectionManager, didConnectToPeer peer: MCPeerID) {
         // Remember the connected TV as the preferred one and reflect it in the header.
         preferredTVName = peer.displayName
+        TVLinkTarget.name = nil
         updateConnectedState(true, peer: peer)
         refreshLibraryMenu()
         // Align TV library bucket + transition preference, then flush that mode.

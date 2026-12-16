@@ -22,6 +22,14 @@
   Blackout ends Freeze. Show Live carries `isFrozen` / `blankKind` (optional, legacy-safe).
 - UI tests: if the iPhone simulator refuses to launch the test runner ("request was denied
   by service delegate"), run them on another simulator; it's a simulator state problem.
+- **Scan the TV to connect** (2026-12-15): the Apple TV's "Link your iPhone" QR code is
+  `https://moxieapps.io/eclipse/iphone#c=<code>&tv=<TV name>` (`EmptyStateView.connectURL`, redrawn in
+  `setPairingCode` whenever the code changes; the code is after the `#`, so the web server never sees it).
+  The iPhone app has `applinks:moxieapps.io` and reads it with `TVConnectLink` (also `eclipse://tv?c=…&tv=…`);
+  `connect(using:)` in `iPhoneMainViewController+TVLink.swift` does what typing the code does, and
+  `TVLinkTarget` keeps auto-connect on that one TV until it connects. moxieapps.io serves
+  `/.well-known/apple-app-site-association` (moxie-site) for `/eclipse/iphone` links with `#c=…` only, so the
+  plain page (older TV builds) still opens in Safari. Both encode the name the same way (all but A–Z a–z 0–9 - . _ ~).
 - **Pairing protocol is `EclipseShare/v3`** (2026-10-15): each iPhone sends a random device key
   (Keychain `pairing.deviceKey`); the TV remembers phones by its SHA-256, never by device name
   (iOS 16+ names are all "iPhone"). iPhone and Apple TV builds must ship together. Known limit:
