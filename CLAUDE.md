@@ -72,7 +72,7 @@
   One-time migration: the Landscape Show opened most recently keeps the size that was selected; other Shows start standard.
   New Show is a sheet (`NewShowViewController`): name + Display (Standard 16:9 default, Vertical, saved sizes, Custom Size…).
   A size typed there is held on the sheet until Create, so the open Show's output never moves while the sheet is up.
-  Tried in the simulator 2026-12-11 (new Show with 2048×768, a Standard Show beside it, reopening each): works. Not yet tried on a real phone or with iCloud; the Mac side is still on eclipsepro branch claude/happy-ptolemy-uyeocn, not its main.
+  Tried in the simulator 2026-12-11 (new Show with 2048×768, a Standard Show beside it, reopening each): works. Not yet tried on a real phone or with iCloud. The Mac side is on eclipsepro main (merged 2026-12-11, eclipsepro#68).
 - Odd-shaped external screens (2026-11-22, `ExternalScreenSignal`, `ExternalDisplayManager+ScreenSignal`): for an LED wall
   behind an EDID box that reports its own size (e.g. 2048×768). On attach the manager reads the screen's signal into
   `ExternalOutputSettings.connectedScreenSignal`. When that size is not 16:9 (1% tolerance) and no custom size is chosen,
