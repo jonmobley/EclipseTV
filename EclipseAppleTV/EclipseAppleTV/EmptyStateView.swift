@@ -58,7 +58,7 @@ class EmptyStateView: UIView {
     
     private let bodyLabel: UILabel = {
         let label = UILabel()
-        label.text = "Open the Eclipse iPhone app, enter the pairing code below, and send media. Shows from your phone appear here as albums."
+        label.text = PairingCopy.emptyStateBody
         label.font = UIFont.systemFont(ofSize: 42, weight: .regular)
         label.textColor = .lightGray
         label.textAlignment = .center

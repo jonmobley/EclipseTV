@@ -33,8 +33,17 @@ tvOS 27.2 simulator (Xcode 27.2), branch `audit/appletv-2026-12-14`. Pictures: `
    left or middle column did nothing, and Options is the only way to the pairing code and Help. Up now reaches it
    from any column (`after-options-reachable.jpg`).
 5. **Pairing code dialog: Select pressed "New Code"** (Medium). The highlighted button was New Code, so one
-   press changed the code someone was typing into their phone. Done is now the default
-   (`after-pairing-dialog.jpg`).
+   press changed the code someone was typing into their phone. Done is now the default.
+
+Added 2026-12-15 (owner's go-ahead):
+
+6. **Pairing code is now a full screen, readable across a room** (`after-pairing-screen.jpg`): "Link your
+   iPhone", the steps, the code in very large type, Done (highlighted) and New Code. Menu closes it.
+7. **Pairing wording matches the iPhone.** Every place now says "open Eclipse and go to Settings → EclipseTV →
+   Connect" (the iPhone's real path) instead of "choose Connect" (`PairingCopy.swift`, with tests).
+8. **First-launch hint** (`after-first-launch-hint.jpg`): until a phone has paired, the grid shows "Link your
+   iPhone: in Eclipse, open Settings → EclipseTV and enter 323 795" along the bottom. It goes away once a phone
+   pairs and comes back after Forget Paired iPhones.
 
 Also: the TV stopped announcing itself cleanly on shutdown (it used to stop and start again), and one check
 that did nothing was removed.
@@ -47,14 +56,8 @@ Menu lifts the Blackout **only when no phone is connected**. Say so if you would
 
 ### Medium
 
-- **The pairing code is small grey text** inside the dialog (`before-pairing-dialog.jpg`). It is the one thing
-  on that screen someone must read from across a room. Suggest making it large, like the code on the empty
-  screen (`empty-state.jpg`), which looks good.
-- **Pairing wording does not match the iPhone.** The TV says "On your iPhone, choose Connect and enter"; the
-  iPhone's path is Settings → EclipseTV. A new user will look for a Connect button that is not there.
-- **First launch gives no hint how to link a phone.** A new TV opens on sample pictures; pairing is only inside
-  ⋯. An App Reviewer sees a sample gallery with nothing explaining what the app is for. A line such as "Link
-  your iPhone: ⋯ → Show Pairing Code" on the grid would help both.
+- ~~Small pairing code, mismatched wording, no first-launch hint~~: fixed, items 6–8 above
+  (before: `before-pairing-dialog.jpg`).
 - **Help text uses insider words** ("Eclipse parks black while AirPlay owns those overlays", "sync imported
   media"). Worth a plain rewrite.
 - **Messages meant for the operator appear on the audience's screen**, e.g. "Selection updated from
@@ -109,7 +112,10 @@ Menu lifts the Blackout **only when no phone is connected**. Say so if you would
 - **Full-screen video.** In the tvOS 27.2 simulator it shows black (`simulator-video-black.jpg`) while the grid
   preview and idle-screen loop play fine. This looks like a simulator limit in the crossfade-loop path, but it
   should be watched on a real Apple TV before the next submission.
-- **The Blackout escape** (needs a phone to start a Blackout).
+- **The Blackout escape** (needs a phone to start a Blackout). Owner chose to keep it (2026-12-15).
+- **Select on the idle screen.** In the simulator, Select (keyboard Return) did not open the library from the
+  idle screen; Play/Pause did. The code handles Select on release, so this may be how the simulator sends the
+  key. Try it once with a real Siri Remote.
 - **Crash reports in Sentry.** The Sentry connection is not signed in and the command-line key cannot read
   issues, so open crashes for `eclipse-appletv` were not looked at.
 - **App Store screenshots** against today's app (8 are uploaded; not compared).
@@ -120,6 +126,6 @@ Menu lifts the Blackout **only when no phone is connected**. Say so if you would
 1. **Read Apple's rejection** for both apps: App Store Connect → Apps → EclipseTV → App Review (and the same
    for Eclipse | Screen Control). Paste or screenshot the message into a session and the fix can be planned.
    (Claude's Chrome extension was not connected, so it could not be read for you.)
-2. Decide: Blackout escape (keep / remove), bigger pairing code, pairing wording, a first-launch hint, Help
-   rewrite. All are small once decided.
+2. Decided 2026-12-15: keep the Blackout escape; pairing screen, wording and first-launch hint done.
+   Still open, lower priority: Help rewrite and operator messages on the audience screen.
 3. When ready: merge this branch and cut a new Apple TV build together with the next iPhone build.
