@@ -46,17 +46,33 @@ enum CameraCaptureFiling {
         } catch {
             return
         }
-        register(at: temp, isVideo: false, duration: 0, showId: showId, removingSource: true)
+        register(
+            at: temp, isVideo: false, duration: 0, showId: showId, picture: image,
+            removingSource: true
+        )
     }
 
-    static func fileMovie(at previewURL: URL, duration: TimeInterval, showId: UUID?) {
+    /// Files a finished movie. `completion` (tests) gets the record once it has landed.
+    ///
+    /// The card picture is made here, from the clip itself, and handed to the library
+    /// with the new card. Left to the grid's own background loader, a fresh capture
+    /// could show the plain film icon, and the hero had no still to show while the
+    /// player opened the clip.
+    static func fileMovie(
+        at previewURL: URL,
+        duration: TimeInterval,
+        showId: UUID?,
+        completion: ((CaptureRecord?) -> Void)? = nil
+    ) {
         // The review file is the camera UI's, so it outlives this copy.
         Task { @MainActor in
-            let measured = await VideoPosterFrame.durationSeconds(at: previewURL)
-            let resolved = measured > 0.05 ? measured : duration
+            async let measured = VideoPosterFrame.durationSeconds(at: previewURL)
+            async let poster = VideoPosterFrame.poster(at: previewURL)
+            let seconds = await measured
+            let resolved = seconds > 0.05 ? seconds : duration
             register(
                 at: previewURL, isVideo: true, duration: resolved, showId: showId,
-                removingSource: false
+                picture: await poster, removingSource: false, completion: completion
             )
         }
     }
@@ -66,17 +82,23 @@ enum CameraCaptureFiling {
         isVideo: Bool,
         duration: TimeInterval,
         showId: UUID?,
-        removingSource: Bool
+        picture: UIImage?,
+        removingSource: Bool,
+        completion: ((CaptureRecord?) -> Void)? = nil
     ) {
         CaptureStore.shared.addLocalCapture(
             fileURL: url,
             isVideo: isVideo,
             duration: duration,
             showId: showId
-        ) { _ in
+        ) { record in
             if removingSource {
                 try? FileManager.default.removeItem(at: url)
             }
+            if let record, let picture {
+                TVLibraryStore.shared.setThumbnail(picture, forId: record.libraryFileName)
+            }
+            completion?(record)
         }
     }
 }
