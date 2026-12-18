@@ -72,7 +72,11 @@ class iPhoneMainViewController: UIViewController {
     let appSearchResultsView = AppSearchResultsView()
     /// True while the pager rests on (or is heading for) the search page.
     /// `homeTab` keeps the page search was opened from, which Cancel returns to.
-    var isSearchPageInFront = false
+    /// The header follows it, so the search page never shows the "+" (or Lock /
+    /// Freeze / Blackout) of the page search was opened from.
+    var isSearchPageInFront = false {
+        didSet { headerBar.setSearchPageInFront(isSearchPageInFront) }
+    }
     var searchPageWidthConstraint: NSLayoutConstraint?
     var searchPageTopConstraint: NSLayoutConstraint?
     /// Show that was open when the grid last changed (a search belongs to it).

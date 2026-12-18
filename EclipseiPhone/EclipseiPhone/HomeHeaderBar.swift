@@ -124,6 +124,8 @@ final class HomeHeaderBar: UIView {
     private var tabPage: HomeTab = .home
     /// False while Music is inside a playlist, which has its own "+".
     private var musicAddAvailable = true
+    /// The whole-app search page is in front: no trailing controls.
+    private(set) var isOnSearchPage = false
     /// True while the search field is showing.
     private(set) var isSearching = false
     /// The tab row (search icon + text tabs, or the search field in their place)
@@ -634,6 +636,14 @@ final class HomeHeaderBar: UIView {
         applyTrailingChrome()
     }
 
+    /// The whole-app search page is in front (or the pager is heading there).
+    /// It has no "+" of its own, so every page's trailing controls hide.
+    func setSearchPageInFront(_ inFront: Bool) {
+        guard isOnSearchPage != inFront else { return }
+        isOnSearchPage = inFront
+        applyTrailingChrome()
+    }
+
     /// Hides the Music "+" while a playlist (with its own bar) is open.
     func setMusicAddAvailable(_ available: Bool) {
         guard musicAddAvailable != available else { return }
@@ -890,28 +900,38 @@ final class HomeHeaderBar: UIView {
             selectActionsButton.isHidden = true
             selectActionsButton.menu = nil
         }
-        // Library and Music get their own control; Home and Show keep theirs.
-        let onLibrary = showsTabStrip && tabPage == .library
-        let onMusic = showsTabStrip && tabPage == .music
         applySearchButtonAppearance()
-        addMusicButton.isHidden = editing || !onMusic || !musicAddAvailable
-        addLibraryButton.isHidden = editing || !onLibrary
-        if editing || onLibrary || onMusic {
-            lockButton.isHidden = true
-            freezeButton.isHidden = true
-            blackButton.isHidden = true
-            settingsButton.isHidden = true
-            addButton.isHidden = true
-            newShowButton.isHidden = true
-            return
-        }
-        lockButton.isHidden = !showsLiveOutputChrome
-        freezeButton.isHidden = !showsLiveOutputChrome
-        blackButton.isHidden = !showsLiveOutputChrome
-        // With the text tabs, Settings is in the dropdown, not an icon here.
-        settingsButton.isHidden = showsTabStrip || !(showsShowChrome || showsDestinationTabs)
-        addButton.isHidden = !showsShowChrome
-        newShowButton.isHidden = showsShowChrome
+        // Library and Music get their own control; Home and Show keep theirs;
+        // the search page gets none.
+        let visible = HomeHeaderTrailingControls.visible(for: .init(
+            isEditingTiles: editing,
+            showsTabStrip: showsTabStrip,
+            tabPage: tabPage,
+            isOnSearchPage: isOnSearchPage,
+            musicAddAvailable: musicAddAvailable,
+            showsShowChrome: showsLiveOutputChrome,
+            showsDestinationTabs: showsDestinationTabs
+        ))
+        addMusicButton.isHidden = !visible.addMusic
+        addLibraryButton.isHidden = !visible.addLibrary
+        lockButton.isHidden = !visible.liveOutput
+        freezeButton.isHidden = !visible.liveOutput
+        blackButton.isHidden = !visible.liveOutput
+        settingsButton.isHidden = !visible.settings
+        addButton.isHidden = !visible.add
+        newShowButton.isHidden = !visible.newShow
+    }
+
+    /// Testing only: the trailing buttons currently showing.
+    var visibleTrailingControls: HomeHeaderTrailingControls {
+        HomeHeaderTrailingControls(
+            add: !addButton.isHidden,
+            addMusic: !addMusicButton.isHidden,
+            addLibrary: !addLibraryButton.isHidden,
+            newShow: !newShowButton.isHidden,
+            settings: !settingsButton.isHidden,
+            liveOutput: !lockButton.isHidden
+        )
     }
 
     /// Search covers the whole app, so it works from every page (owner's call
