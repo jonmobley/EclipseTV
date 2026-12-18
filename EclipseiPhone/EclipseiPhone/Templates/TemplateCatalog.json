@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "themes": [
+    {
+      "id": "everyday",
+      "name": "Everyday",
+      "cover": "tpl_everyday_cover.jpg",
+      "items": [
+        {
+          "id": "everyday.frame.full-border",
+          "kind": "frame",
+          "name": "Full Border",
+          "landscape": "tpl_everyday_01_full-border_landscape.png",
+          "vertical": "tpl_everyday_01_full-border_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday.frame.corners",
+          "kind": "frame",
+          "name": "Corners",
+          "landscape": "tpl_everyday_02_corners_landscape.png",
+          "vertical": "tpl_everyday_02_corners_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday.frame.top-bottom",
+          "kind": "frame",
+          "name": "Top and Bottom",
+          "landscape": "tpl_everyday_03_top-bottom_landscape.png",
+          "vertical": "tpl_everyday_03_top-bottom_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday.frame.banner-words",
+          "kind": "frame",
+          "name": "Welcome Banner",
+          "landscape": "tpl_everyday_04_banner-words_landscape.png",
+          "vertical": "tpl_everyday_04_banner-words_vertical.png",
+          "hasWords": true
+        },
+        {
+          "id": "everyday.frame.banner-blank",
+          "kind": "frame",
+          "name": "Banner",
+          "landscape": "tpl_everyday_05_banner-blank_landscape.png",
+          "vertical": "tpl_everyday_05_banner-blank_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday.frame.photo-booth",
+          "kind": "frame",
+          "name": "Photo Booth",
+          "landscape": "tpl_everyday_06_photo-booth_landscape.png",
+          "vertical": "tpl_everyday_06_photo-booth_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday.frame.minimal",
+          "kind": "frame",
+          "name": "Minimal",
+          "landscape": "tpl_everyday_07_minimal_landscape.png",
+          "vertical": "tpl_everyday_07_minimal_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday.frame.playful",
+          "kind": "frame",
+          "name": "Playful",
+          "landscape": "tpl_everyday_08_playful_landscape.png",
+          "vertical": "tpl_everyday_08_playful_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday.background.calm",
+          "kind": "background",
+          "name": "Calm",
+          "landscape": "tpl_everyday_bg_calm_landscape.jpg",
+          "vertical": "tpl_everyday_bg_calm_vertical.jpg",
+          "hasWords": false
+        },
+        {
+          "id": "everyday.background.rich",
+          "kind": "background",
+          "name": "Rich",
+          "landscape": "tpl_everyday_bg_rich_landscape.jpg",
+          "vertical": "tpl_everyday_bg_rich_vertical.jpg",
+          "hasWords": false
+        },
+        {
+          "id": "everyday.background.dark",
+          "kind": "background",
+          "name": "Dark",
+          "landscape": "tpl_everyday_bg_dark_landscape.jpg",
+          "vertical": "tpl_everyday_bg_dark_vertical.jpg",
+          "hasWords": false
+        }
+      ]
+    }
+  ]
+}

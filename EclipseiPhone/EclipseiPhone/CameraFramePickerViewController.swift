@@ -158,7 +158,7 @@ final class CameraFramePickerViewController: UIViewController {
         return UIMenu(children: [rotateRight, rotateLeft, delete])
     }
 
-    /// Pull-down on the Add tile (Photo Library / Files).
+    /// Pull-down on the Add tile (Photo Library / Files / Templates).
     private func addFramesMenu() -> UIMenu {
         let photos = UIAction(
             title: "Photo Library",
@@ -172,7 +172,13 @@ final class CameraFramePickerViewController: UIViewController {
         ) { [weak self] _ in
             self?.addFramesFromFiles()
         }
-        return UIMenu(children: [photos, files])
+        let templates = UIAction(
+            title: "Templates…",
+            image: UIImage(systemName: ThumbnailTypeIcon.template.systemName)
+        ) { [weak self] _ in
+            self?.present(TemplatePickerHostingController.forCameraFrames(), animated: true)
+        }
+        return UIMenu(children: [photos, files, templates])
     }
 
     // MARK: - Actions

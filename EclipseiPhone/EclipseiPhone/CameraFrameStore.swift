@@ -80,8 +80,9 @@ final class CameraFrameStore {
     /// Posted when the library or selection changes.
     static let didChangeNotification = Notification.Name("CameraFrameStore.didChange")
 
-    /// Soft cap per Display Mode so storage stays bounded.
-    static let maxFrameCount = 20
+    /// Soft cap per Display Mode so storage stays bounded. 60 since Templates
+    /// (2026-12-18): a theme adds eight frames, so 20 filled after two themes.
+    static let maxFrameCount = 60
 
     private static let legacySelectedIdKey = "EclipseTV.camera.selectedFrameId"
     private static let indexFileName = "index.json"
@@ -152,6 +153,16 @@ final class CameraFrameStore {
         directory.appendingPathComponent("\(id.uuidString).png")
     }
 
+    /// How many frames `orientation`'s library holds.
+    func frameCount(in orientation: ExternalOutputOrientation) -> Int {
+        allFrames.reduce(0) { $0 + ($1.orientation == orientation ? 1 : 0) }
+    }
+
+    /// Whether a frame with this id is still in either library.
+    func contains(_ id: UUID) -> Bool {
+        allFrames.contains { $0.id == id }
+    }
+
     /// Remaining import slots for the current Display Mode.
     var remainingSlots: Int {
         max(0, Self.maxFrameCount - frames.count)
@@ -175,8 +186,24 @@ final class CameraFrameStore {
     /// Adds a PNG frame to the current Display Mode’s library.
     @discardableResult
     func add(_ image: UIImage) -> UUID? {
-        let mode = ExternalOutputSettings.orientation
-        guard frames.count < Self.maxFrameCount else {
+        add(image, orientation: ExternalOutputSettings.orientation, name: nil)
+    }
+
+    /// Adds a PNG frame to `orientation`'s library, whatever Display Mode is on
+    /// (Templates adds a frame's Landscape and Vertical pictures together).
+    ///
+    /// - Parameters:
+    ///   - image: The see-through picture.
+    ///   - orientation: The library that receives it.
+    ///   - name: Name to show, or nil for "Frame N".
+    /// - Returns: The new frame's id, or nil when that library is full or the write failed.
+    @discardableResult
+    func add(
+        _ image: UIImage,
+        orientation mode: ExternalOutputOrientation,
+        name: String?
+    ) -> UUID? {
+        guard frameCount(in: mode) < Self.maxFrameCount else {
             logger.error("Camera frame library full for \(mode.rawValue, privacy: .public)")
             return nil
         }
@@ -193,11 +220,12 @@ final class CameraFrameStore {
                 id: id,
                 createdAt: now,
                 lastUsedAt: now,
-                orientation: mode
+                orientation: mode,
+                name: name
             )
             allFrames.insert(frame, at: 0)
             saveIndex()
-            insertEnabled(id)
+            insertEnabled(id, orientation: mode)
             NotificationCenter.default.post(name: Self.didChangeNotification, object: self)
             guard !EclipseSyncController.shared.isApplyingRemote else { return id }
             markSettingsNeedsUpload(orientation: mode)
@@ -450,7 +478,7 @@ final class CameraFrameStore {
                     name: name
                 )
             )
-            insertEnabled(id)
+            insertEnabled(id, orientation: orientation)
         }
         saveIndex()
         if keepsLocalEdit {
