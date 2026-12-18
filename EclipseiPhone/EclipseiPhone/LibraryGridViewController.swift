@@ -576,6 +576,9 @@ final class LibraryGridViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
         installHomeCameraPreviewObservers()
+        ExternalDisplayManager.shared.keepsCameraSessionWarm = { [weak self] in
+            self?.keepsCameraSessionWarm ?? false
+        }
         installCameraRibbonObservers()
         installCameraPresetObservers()
         observe(WarmWebSession.didRelinquishNotification) { [weak self] _ in
@@ -739,6 +742,8 @@ final class LibraryGridViewController: UIViewController {
             self?.revealShowMembersAddedSinceLastChange()
             self?.reloadGridIfSafe()
             self?.updateEmptyState()
+            // Camera card removed: capture kept warm for it can stop.
+            self?.stopWarmCameraIfCardRemoved()
             // Practice Mode (and other Show prefs) can flip the live hero on/off.
             self?.updateHeroVisibility()
             self?.applyHeroChrome()

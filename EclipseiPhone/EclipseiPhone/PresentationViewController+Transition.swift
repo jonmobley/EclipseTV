@@ -108,10 +108,14 @@ extension PresentationViewController {
         }
 
         if case .camera = source.content {
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + CameraLiveViewController.hardwarePreviewPaintDelay
-            ) {
-                finish()
+            // The incoming cover is the last camera frame; keep it until capture
+            // runs, so a cold start shows that frame rather than black.
+            waitUntilCameraRunning(generation: generation) {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + CameraLiveViewController.hardwarePreviewPaintDelay
+                ) {
+                    finish()
+                }
             }
             return
         }
@@ -147,6 +151,42 @@ extension PresentationViewController {
     }
 
     /// Holds the overlay until the primary Screensaver has a displayed frame.
+    /// Runs `then` once the camera session is running (at once if it already is),
+    /// or after `cameraColdStartCoverTimeout` so a camera that never starts can't
+    /// hold the cover for good.
+    private func waitUntilCameraRunning(
+        generation: Int,
+        then finish: @escaping () -> Void
+    ) {
+        guard !CameraManager.shared.isSessionRunning else {
+            finish()
+            return
+        }
+        var done = false
+        var token: NSObjectProtocol?
+        let complete = { [weak self] in
+            guard !done else { return }
+            done = true
+            if let token { NotificationCenter.default.removeObserver(token) }
+            guard let self, generation == self.transitionGeneration else { return }
+            finish()
+        }
+        token = NotificationCenter.default.addObserver(
+            forName: CameraManager.sessionRunningDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            guard CameraManager.shared.isSessionRunning else { return }
+            complete()
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + Self.cameraColdStartCoverTimeout, execute: complete
+        )
+    }
+
+    /// Longest the last-frame cover waits for a cold camera (start + retries).
+    static let cameraColdStartCoverTimeout: TimeInterval = 3.5
+
     private func waitUntilScreensaverDisplayed(
         generation: Int,
         then finish: @escaping () -> Void

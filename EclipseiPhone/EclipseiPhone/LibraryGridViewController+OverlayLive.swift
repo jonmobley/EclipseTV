@@ -201,9 +201,11 @@ extension LibraryGridViewController {
             finishPresentingCameraLiveOnOutput()
             return
         }
-        CameraManager.shared.prepareAndStart { [weak self] in
-            self?.finishPresentingCameraLiveOnOutput()
-        }
+        // Cold start (0.5–1.5 s, more with retries): switch now. The output holds
+        // the last camera frame until capture is running
+        // (`PresentationViewController.finishCommitWhenPrimaryVisible`).
+        CameraManager.shared.prepareAndStart {}
+        finishPresentingCameraLiveOnOutput()
     }
 
     /// Unbinds the tile preview so AirPlay can take the one hardware layer.

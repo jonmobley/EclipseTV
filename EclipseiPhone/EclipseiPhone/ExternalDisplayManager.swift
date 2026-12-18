@@ -42,6 +42,11 @@ final class ExternalDisplayManager {
     /// the display was cleared (so the phone camera UI can dismiss).
     static let cameraDidEndNotification = Notification.Name("ExternalDisplayManager.cameraDidEnd")
 
+    /// True when something on the phone still shows the camera after it leaves the
+    /// output (the open Show's Camera card), so ending camera mode keeps capture
+    /// running. The Show grid sets it; leaving the Show stops capture there.
+    var keepsCameraSessionWarm: (() -> Bool)?
+
     /// Posted when web presentation ends so the phone preview can dismiss.
     static let webDidEndNotification = Notification.Name("ExternalDisplayManager.webDidEnd")
 
@@ -1248,7 +1253,11 @@ final class ExternalDisplayManager {
     private func tearDown(_ source: OverlaySource) {
         switch source {
         case .camera:
-            CameraManager.shared.stopSession()
+            // A Show with a Camera card keeps capture running between cards, so
+            // Camera → photo → Camera is a cut, not stop + reconfigure + start.
+            if keepsCameraSessionWarm?() != true {
+                CameraManager.shared.stopSession()
+            }
         case .web, .webVideo:
             presentationVC?.teardownWeb()
         case .pdf:
