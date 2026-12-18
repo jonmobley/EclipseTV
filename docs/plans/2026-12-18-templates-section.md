@@ -5,7 +5,8 @@ Decided by the owner 2026-12-18: one **Templates** home for ready-made content, 
 (sidebar) and on iPhone / iPad. Art comes from an outside agent (brief:
 `docs/briefs/2026-12-18-camera-frame-bundles-brief.md`).
 
-Nothing is built yet. This is the plan to approve.
+Phase 1 was built 2026-12-18 on branch `claude/templates-section` (owner's go-ahead, every theme free,
+frame limit 60). Everyday ships with placeholder art until the real kit arrives. Phases 2–4 are not built.
 
 ## What exists today (checked in the code, 2026-12-18)
 
@@ -71,9 +72,8 @@ the Mac and the TV the way imported frames already do.
 
 ## Owner's decisions still open
 
-- **Free or paid?** Plan assumes every theme is free. Paid packs would add a store step to phase 2.
+- **Free or paid?** Phase 1 was approved with every theme free. Paid packs would add a store step to phase 2.
 - **Where the art is hosted** (suggest a Cloudflare bucket under eclipseapp.com).
-- **Frame limit** once packs exist (suggest 60 per shape).
 - **Order after phase 1:** downloads first (more themes on iPhone) or Mac first (same shelf on both).
 
 ## Not in this plan

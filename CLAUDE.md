@@ -476,3 +476,17 @@
   every 2 s, so the box asks for presses often; bar buttons are rebuilt only when their inputs change, because the list
   refreshes every 5 s and a rebuild closes an open menu. Not built yet: add a screen (the box's connect screen already
   says "Open Eclipse on your Mac, iPhone or iPad… Add Screen"), upload from the phone, Publish, playlists, schedule.
+- Templates with themes (iPhone, 2026-12-18, `Templates/`, plan `docs/plans/2026-12-18-templates-section.md`): the Templates
+  sheet (`TemplatePickerView`) has kind chips: Text Cards (the old picker, with its category chips), Camera Frames and
+  Backgrounds. Frames and backgrounds come from `TemplateCatalog` (themes → items; `TemplateCatalog.json` + art in
+  `Templates/Art`, flat in the app bundle, so every file name starts `tpl_<theme>_`). Only **Everyday** ships, and its art is
+  a **placeholder drawn by a script**, to be replaced by the real kit (brief `docs/briefs/2026-12-18-camera-frame-bundles-brief.md`;
+  keep the file names or update the JSON). Templates is a shelf: `TemplateArtAdder.addFrame` adds the Landscape and the
+  Vertical picture to their own frame lists (both must fit or neither is added; named after the item; pinned to the camera
+  ribbon but never switched on), and `useAsBackground` replaces the one Background after a confirm (it uses the picture for
+  the Display Mode that is on). Which frames came from which item is remembered on this phone only
+  (`EclipseTV.templates.addedFrameIds`), for the green "added" mark. Frame limit is 60 per shape (was 20). Opened from
+  Show + → Template… (starts on Text Cards) and the camera's + → Frame from Templates… (no Show, so no Text Cards; hidden
+  while additions go to the Mac's Camera Kit). The catalog skips items of a kind it does not know and ignores a list with a
+  higher `version`, ready for downloaded themes. Not built: downloaded themes, the Mac's Templates section, themed text
+  cards. Same words on the Mac when it gets there: Templates, Text Cards, Camera Frames, Backgrounds.

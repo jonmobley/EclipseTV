@@ -128,7 +128,7 @@ struct TemplatePickerView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(showId == nil ? "Done" : "Cancel", action: onCancel)
+                    Button(showId == nil || addedTick > 0 ? "Done" : "Cancel", action: onCancel)
                 }
             }
             .onAppear {

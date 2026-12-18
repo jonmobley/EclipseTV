@@ -104,7 +104,7 @@ extension CameraLiveViewController {
 
     // MARK: - Adding
 
-    /// Add Frame / Add Picture / From Eclipse Library, or nil when adding is off.
+    /// Add Frame / Frame from Templates / Add Picture / From Eclipse Library, or nil when adding is off.
     func pictureAddMenu() -> UIMenu? {
         let ownRoom = CameraAlternateStillStore.shared.canAddStill
         guard CameraPictureAdding.canAdd(ownRoomLeft: ownRoom) else { return nil }
@@ -119,7 +119,19 @@ extension CameraLiveViewController {
             self?.presentLibraryPicturePicker()
         }
         let title = target.map { "Adds to \($0) on the Mac" } ?? ""
-        return UIMenu(title: title, children: [frame, picture, library])
+        // Templates add to the phone's own frames, so not while additions go to the Mac.
+        guard target == nil else {
+            return UIMenu(title: title, children: [frame, picture, library])
+        }
+        let templates = UIAction(
+            title: "Frame from Templates…",
+            image: UIImage(systemName: ThumbnailTypeIcon.template.systemName)
+        ) { [weak self] _ in
+            self?.topPresenter.present(
+                TemplatePickerHostingController.forCameraFrames(), animated: true
+            )
+        }
+        return UIMenu(title: title, children: [frame, templates, picture, library])
     }
 
     /// Stills ribbon + in Camera Mode: the same menu, as an action sheet.
