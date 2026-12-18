@@ -160,12 +160,7 @@ extension iPhoneMainViewController {
         headerBar.onCancelSearch = { [weak self] in
             self?.endPageSearch()
         }
-        headerBar.onAddMusic = { [weak self] in
-            guard let self else { return }
-            self.audioLibraryViewController.presentAddMenu(
-                from: self.headerBar.addMusicAnchor
-            )
-        }
+        headerBar.setMusicAddMenu(audioLibraryViewController.makeAddMenu())
         view.addSubview(headerBar)
 
         let headerHeight = headerBar.heightAnchor.constraint(
@@ -452,6 +447,7 @@ extension iPhoneMainViewController {
     /// page (which only browses and previews).
     func makeMediaLibraryPicker() -> MediaLibraryPickerViewController {
         let picker = MediaLibraryPickerViewController()
+        picker.libraryAddMenu = makeLibraryAddMenu()
         picker.onRequestEdit = { [weak self] id in
             self?.beginEditCrop(forItemId: id)
         }

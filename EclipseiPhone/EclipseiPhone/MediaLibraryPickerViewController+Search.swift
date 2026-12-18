@@ -17,6 +17,10 @@ extension MediaLibraryPickerViewController: UISearchResultsUpdating, UISearchCon
         if let addButton, isAddToShowMode {
             items.append(addButton)
         }
+        if showsLibraryAddButton {
+            libraryAddButton.menu = libraryAddMenu
+            items.append(libraryAddButton)
+        }
         // On the home pager the bottom bar holds the search field
         // (`setHomeTabSearchQuery`).
         if !searchActive, !isHomeTabPage {

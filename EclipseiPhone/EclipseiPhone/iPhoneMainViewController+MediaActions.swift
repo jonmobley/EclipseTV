@@ -241,13 +241,8 @@ extension iPhoneMainViewController {
         )
     }
 
-    /// System menu for the header "+" control.
-    ///
-    /// Library and History sit at the top; Image / Video / Website / Slideshow /
-    /// Countdown / Live Poll / PDF follow under a divider. In a Show, imports add non-live
-    /// cards; Website opens the compose sheet (History is reachable from there).
-    /// The Library page's "+": photos, videos and PDFs go into the Library only,
-    /// even while a Show is open on the Show tab.
+    /// The Library page's "+": photos, videos, PDFs and websites go into the
+    /// Library only, even while a Show is open on the Show tab.
     func makeLibraryAddMenu() -> UIMenu {
         let media = UIAction(
             title: "Photos & Videos",
@@ -258,6 +253,12 @@ extension iPhoneMainViewController {
             self.pendingSlideshowShowId = nil
             self.showImportPicker()
         }
+        let website = UIAction(
+            title: "Website",
+            image: UIImage(systemName: ThumbnailTypeIcon.website.systemName)
+        ) { [weak self] _ in
+            self?.promptAddWebsite()
+        }
         let pdf = UIAction(
             title: "PDF",
             image: UIImage(systemName: ThumbnailTypeIcon.pdf.systemName)
@@ -267,40 +268,49 @@ extension iPhoneMainViewController {
             self.pendingPDFLibraryOnly = true
             self.showPDFPicker()
         }
-        return UIMenu(title: "Add to Library", children: [media, pdf])
+        return UIMenu(title: "Add to Library", children: [media, website, pdf])
     }
 
+    /// The Show "+" (header and the grid's "+" tile). Built each time it opens,
+    /// so the open Show and its removed tools are never stale.
     func makeAddMenu() -> UIMenu {
+        UIMenu(children: [
+            UIDeferredMenuElement.uncached { [weak self] completion in
+                completion(self?.addMenuSections() ?? [])
+            }
+        ])
+    }
+
+    /// Media (Photos & Videos, Website, PDF, Media Library) · Show tools
+    /// (Slideshow … Template) · cards removed from the Show that can come back.
+    /// With no Show open, Media also offers History and the Show tools are dimmed.
+    func addMenuSections() -> [UIMenuElement] {
         let albumId = libraryViewController.openShowId
-        let library = UIAction(
-            title: "Media Library",
-            image: UIImage(systemName: "square.grid.2x2")
-        ) { [weak self] _ in
-            self?.presentMediaLibrary()
+        let mediaSection = UIMenu(
+            title: "", options: .displayInline, children: addMenuMediaItems(albumId: albumId)
+        )
+        let toolsSection = UIMenu(
+            title: "", options: .displayInline, children: addMenuShowTools(albumId: albumId)
+        )
+        var sections: [UIMenuElement] = [mediaSection, toolsSection]
+        if let albumId {
+            let restore = addMenuRestoreItems(albumId: albumId)
+            if !restore.isEmpty {
+                sections.append(UIMenu(title: "", options: .displayInline, children: restore))
+            }
         }
-        let history = UIAction(
-            title: "History",
-            image: UIImage(systemName: "clock.arrow.circlepath")
-        ) { [weak self] _ in
-            self?.presentPages()
-        }
-        let image = UIAction(
-            title: "Image",
-            image: UIImage(systemName: "photo")
+        return sections
+    }
+
+    private func addMenuMediaItems(albumId: UUID?) -> [UIMenuElement] {
+        let media = UIAction(
+            title: "Photos & Videos",
+            image: UIImage(systemName: "photo.on.rectangle")
         ) { [weak self] _ in
             self?.pendingSlideshowShowId = nil
             self?.pendingSlideshowName = nil
             self?.pendingAlbumId = albumId
-            self?.showAddImagePicker()
-        }
-        let video = UIAction(
-            title: "Video",
-            image: UIImage(systemName: "video")
-        ) { [weak self] _ in
-            self?.pendingSlideshowShowId = nil
-            self?.pendingSlideshowName = nil
-            self?.pendingAlbumId = albumId
-            self?.showVideoPicker()
+            self?.showImportPicker()
         }
         let website = UIAction(
             title: "Website",
@@ -312,67 +322,6 @@ extension iPhoneMainViewController {
                 self?.promptAddWebsite()
             }
         }
-        let slideshow = UIAction(
-            title: "Slideshow",
-            image: UIImage(systemName: ThumbnailTypeIcon.slideshow.systemName)
-        ) { [weak self] _ in
-            guard let albumId else { return }
-            self?.promptNewSlideshow(inShowId: albumId)
-        }
-        if albumId == nil {
-            slideshow.attributes = .disabled
-        }
-        let countdown = UIAction(
-            title: "Countdown",
-            image: UIImage(systemName: "timer")
-        ) { [weak self] _ in
-            guard let albumId else { return }
-            self?.addCountdown(toShowId: albumId)
-        }
-        if albumId == nil {
-            countdown.attributes = .disabled
-        }
-        let template = UIAction(
-            title: "Template…",
-            image: UIImage(systemName: ThumbnailTypeIcon.template.systemName)
-        ) { [weak self] _ in
-            guard let albumId else { return }
-            self?.addTemplate(toShowId: albumId)
-        }
-        if albumId == nil {
-            template.attributes = .disabled
-        }
-        // A Show can hold any number of Prompters, each with its own script.
-        let prompter = UIAction(
-            title: "Prompter",
-            image: UIImage(systemName: ThumbnailTypeIcon.prompter.systemName)
-        ) { [weak self] _ in
-            guard let albumId else { return }
-            self?.addPrompter(toShowId: albumId)
-        }
-        if albumId == nil {
-            prompter.attributes = .disabled
-        }
-        let livePoll = UIAction(
-            title: "Poll",
-            image: UIImage(systemName: "chart.bar.fill")
-        ) { [weak self] _ in
-            guard let albumId else { return }
-            self?.libraryViewController.addLivePollCard(toShowId: albumId)
-        }
-        if albumId == nil {
-            livePoll.attributes = .disabled
-        }
-        let questionAndAnswer = UIAction(
-            title: "Q&A",
-            image: UIImage(systemName: "questionmark.bubble.fill")
-        ) { [weak self] _ in
-            guard let albumId else { return }
-            self?.libraryViewController.addQACard(toShowId: albumId)
-        }
-        if albumId == nil {
-            questionAndAnswer.attributes = .disabled
-        }
         let pdf = UIAction(
             title: "PDF",
             image: UIImage(systemName: ThumbnailTypeIcon.pdf.systemName)
@@ -380,48 +329,62 @@ extension iPhoneMainViewController {
             self?.pendingAlbumId = albumId
             self?.showPDFPicker()
         }
-        let imports = UIMenu(
-            title: "",
-            options: .displayInline,
-            children: [
-                image, video, website, slideshow, countdown, template, prompter,
-                livePoll, questionAndAnswer, pdf
-            ]
-        )
+        let library = UIAction(
+            title: "Media Library",
+            image: UIImage(systemName: "square.grid.2x2")
+        ) { [weak self] _ in
+            self?.presentMediaLibrary()
+        }
+        var items: [UIMenuElement] = [media, website, pdf, library]
         // In a Show, Website opens the compose sheet (History is on that sheet).
         // Home keeps History for manage / open.
-        let browse: [UIMenuElement] = albumId == nil ? [library, history] : [library]
-        var children: [UIMenuElement] = [
-            UIMenu(title: "", options: .displayInline, children: browse),
-            imports
+        if albumId == nil {
+            items.append(UIAction(
+                title: "History",
+                image: UIImage(systemName: "clock.arrow.circlepath")
+            ) { [weak self] _ in
+                self?.presentPages()
+            })
+        }
+        return items
+    }
+
+    private func addMenuShowTools(albumId: UUID?) -> [UIMenuElement] {
+        func tool(
+            _ title: String, _ symbol: String, _ add: @escaping (iPhoneMainViewController, UUID) -> Void
+        ) -> UIAction {
+            let action = UIAction(title: title, image: UIImage(systemName: symbol)) { [weak self] _ in
+                guard let self, let albumId else { return }
+                add(self, albumId)
+            }
+            if albumId == nil { action.attributes = .disabled }
+            return action
+        }
+        return [
+            tool("Slideshow", ThumbnailTypeIcon.slideshow.systemName) { $0.promptNewSlideshow(inShowId: $1) },
+            tool("Countdown", "timer") { $0.addCountdown(toShowId: $1) },
+            // A Show can hold any number of Prompters, each with its own script.
+            tool("Prompter", ThumbnailTypeIcon.prompter.systemName) { $0.addPrompter(toShowId: $1) },
+            tool("Poll", "chart.bar.fill") { $0.libraryViewController.addLivePollCard(toShowId: $1) },
+            tool("Q&A", "questionmark.bubble.fill") { $0.libraryViewController.addQACard(toShowId: $1) },
+            tool("Template…", ThumbnailTypeIcon.template.systemName) { $0.addTemplate(toShowId: $1) },
         ]
-        if let albumId,
-           let album = LocalAlbumStore.shared.album(id: albumId) {
-            // The Prompter has its own entry above, beside Countdown.
-            let missing = (album.missingToolTokens + album.addableOptionalToolTokens)
-                .filter { $0 != ShowToolToken.prompter }
-            if !missing.isEmpty {
-                let restoreActions: [UIAction] = missing.compactMap { token in
-                    guard let title = ShowToolToken.title(for: token),
-                          let image = ShowToolToken.systemImage(for: token)
-                    else { return nil }
-                    return UIAction(
-                        title: title,
-                        image: UIImage(systemName: image)
-                    ) { _ in
-                        LocalAlbumStore.shared.showTool(token, albumId: albumId)
-                    }
-                }
-                if !restoreActions.isEmpty {
-                    children.append(UIMenu(
-                        title: "",
-                        options: .displayInline,
-                        children: restoreActions
-                    ))
-                }
+    }
+
+    /// Camera, Screensaver, Background, PTZ … taken out of the Show.
+    private func addMenuRestoreItems(albumId: UUID) -> [UIMenuElement] {
+        guard let album = LocalAlbumStore.shared.album(id: albumId) else { return [] }
+        // The Prompter has its own entry with the Show tools.
+        let missing = (album.missingToolTokens + album.addableOptionalToolTokens)
+            .filter { $0 != ShowToolToken.prompter }
+        return missing.compactMap { token in
+            guard let title = ShowToolToken.title(for: token),
+                  let image = ShowToolToken.systemImage(for: token)
+            else { return nil }
+            return UIAction(title: title, image: UIImage(systemName: image)) { _ in
+                LocalAlbumStore.shared.showTool(token, albumId: albumId)
             }
         }
-        return UIMenu(children: children)
     }
 
     /// Image/video chooser when re-sending a purged Apple TV library item.

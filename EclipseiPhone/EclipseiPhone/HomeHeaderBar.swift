@@ -79,8 +79,6 @@ final class HomeHeaderBar: UIView {
     var onSearchTextChanged: ((String) -> Void)?
     /// Invoked by Cancel beside the search field.
     var onCancelSearch: (() -> Void)?
-    /// Invoked by the Music page's "+" control.
-    var onAddMusic: (() -> Void)?
 
     /// Height of the row of controls, without the text tabs.
     static let rowHeight: CGFloat = 52
@@ -337,9 +335,7 @@ final class HomeHeaderBar: UIView {
         addMusicButton.accessibilityLabel = "Add Music"
         addMusicButton.accessibilityHint = "Adds music or makes a playlist"
         addMusicButton.isHidden = true
-        addMusicButton.addAction(UIAction { [weak self] _ in
-            self?.onAddMusic?()
-        }, for: .touchUpInside)
+        addMusicButton.showsMenuAsPrimaryAction = true
 
         addLibraryButton.configuration = Self.barIconConfig(
             systemName: "plus",
@@ -711,8 +707,10 @@ final class HomeHeaderBar: UIView {
         }
     }
 
-    /// The Music "+" control, for anchoring its sheet on iPad.
-    var addMusicAnchor: UIView { addMusicButton }
+    /// Attaches the Music page's add menu (Add Music, New Playlist) to its "+".
+    func setMusicAddMenu(_ menu: UIMenu) {
+        addMusicButton.menu = menu
+    }
 
     /// Attaches the system add menu to the "+" control (primary action).
     func setAddMenu(_ menu: UIMenu) {

@@ -107,6 +107,23 @@ final class MediaLibraryPickerViewController: UIViewController {
     let emptyLabel = UILabel()
     private var thumbRetryWork: DispatchWorkItem?
     var addButton: UIBarButtonItem?
+    /// Add to Library (Photos & Videos, Website, PDF). Shown where no Home header
+    /// "+" covers this page: the iPad Library destination, or Home's Media Library.
+    var libraryAddMenu: UIMenu? {
+        didSet { if isViewLoaded { updateRightBarButtons(searchActive: navigationItem.searchController != nil) } }
+    }
+    lazy var libraryAddButton: UIBarButtonItem = {
+        let item = UIBarButtonItem(systemItem: .add, menu: libraryAddMenu)
+        item.accessibilityLabel = "Add to Library"
+        return item
+    }()
+    /// The page's own "+" shows: not under the Home header's, and not while
+    /// picking for a Show (its Add would sit beside it), except on the iPad
+    /// destination tabs, where this page stands in for the Library tab.
+    var showsLibraryAddButton: Bool {
+        libraryAddMenu != nil && !isHomeTabPage
+            && (!isAddToShowMode || usesInstantTransition)
+    }
     let searchBarButton: UIBarButtonItem = {
         let item = UIBarButtonItem(
             image: UIImage(systemName: "magnifyingglass"),

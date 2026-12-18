@@ -23,7 +23,7 @@ final class AudioLibraryViewController: UITableViewController {
     /// When true, lives as the home Music page (swipe from Library) instead of a modal.
     private let isEmbedded: Bool
     private lazy var addBarButton = UIBarButtonItem(
-        barButtonSystemItem: .add, target: self, action: #selector(addTapped)
+        systemItem: .add, menu: makeAddMenu()
     )
 
     var onAddMusic: (() -> Void)?
@@ -180,30 +180,23 @@ final class AudioLibraryViewController: UITableViewController {
         reload()
     }
 
-    @objc private func addTapped() {
-        presentAddMenu(from: nil)
-    }
-
-    /// Add Music / New Playlist. `anchor` is the control that asked, when it is
-    /// not this page's own "+" (the Home header's, on the Music tab).
-    func presentAddMenu(from anchor: UIView?) {
-        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        sheet.addAction(UIAlertAction(title: "Add Music", style: .default) { [weak self] _ in
-            self?.onAddMusic?()
-        })
-        sheet.addAction(UIAlertAction(title: "New Playlist", style: .default) { [weak self] _ in
-            self?.promptNewPlaylist()
-        })
-        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        if let popover = sheet.popoverPresentationController {
-            if let anchor {
-                popover.sourceView = anchor
-                popover.sourceRect = anchor.bounds
-            } else {
-                popover.barButtonItem = navigationItem.rightBarButtonItem
-            }
-        }
-        present(sheet, animated: true)
+    /// Add Music / New Playlist: this page's "+" and the Home header's "+"
+    /// on the Music tab.
+    func makeAddMenu() -> UIMenu {
+        UIMenu(children: [
+            UIAction(
+                title: "Add Music",
+                image: UIImage(systemName: "music.note")
+            ) { [weak self] _ in
+                self?.onAddMusic?()
+            },
+            UIAction(
+                title: "New Playlist",
+                image: UIImage(systemName: "music.note.list")
+            ) { [weak self] _ in
+                self?.promptNewPlaylist()
+            },
+        ])
     }
 
     private func promptNewPlaylist() {
