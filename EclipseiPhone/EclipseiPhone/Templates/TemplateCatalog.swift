@@ -49,6 +49,12 @@ struct TemplateArtItem: Codable, Identifiable, Hashable {
     let vertical: String
     /// Whether words are painted into the art. Optional so older lists still read.
     let hasWords: Bool?
+    /// The name an added frame gets when it should say more than `name`
+    /// ("Birthday · Corners": the camera lists frames from every theme together).
+    var frameName: String? = nil
+
+    /// What an added camera frame is called.
+    var addedFrameName: String { frameName ?? name }
 
     /// The file for a screen shape.
     func fileName(for orientation: ExternalOutputOrientation) -> String {

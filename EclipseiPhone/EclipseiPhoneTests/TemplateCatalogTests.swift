@@ -15,12 +15,14 @@ struct TemplateCatalogTests {
 
     // MARK: - Built-in list
 
-    @Test func everydayShipsWithEightFramesAndThreeBackgrounds() throws {
+    @Test func fiveThemesShipInTheApp() throws {
         let catalog = TemplateCatalog.builtIn
-        let everyday = try #require(catalog.themes.first { $0.id == "everyday" })
-        #expect(everyday.name == "Everyday")
-        #expect(everyday.items(of: .frame).count == 8)
-        #expect(everyday.items(of: .background).count == 3)
+        #expect(catalog.themes.map(\.name) == [
+            "Everyday Gradient", "Everyday Minimal", "Everyday Paper", "Birthday", "Live"
+        ])
+        #expect(catalog.themes.map { $0.items(of: .frame).count } == [8, 8, 8, 6, 8])
+        let gradient = try #require(catalog.themes.first)
+        #expect(gradient.items(of: .background).count == 3)
         #expect(catalog.artKinds == [.frame, .background])
     }
 
@@ -29,7 +31,7 @@ struct TemplateCatalogTests {
         #expect(Set(items.map(\.id)).count == items.count)
         for item in items {
             #expect(!item.name.isEmpty)
-            #expect(item.name.count <= CameraFrame.maxNameLength)
+            #expect(item.addedFrameName.count <= CameraFrame.maxNameLength)
         }
     }
 
@@ -104,6 +106,17 @@ struct TemplateCatalogTests {
         )
         #expect(item.fileName(for: .landscape) == "wide.png")
         #expect(item.fileName(for: .portrait) == "tall.png")
+    }
+
+    @Test func anAddedFrameIsNamedWithItsTheme() throws {
+        let plain = TemplateArtItem(
+            id: "x", kind: .frame, name: "Corners", landscape: "l.png", vertical: "v.png", hasWords: nil
+        )
+        #expect(plain.addedFrameName == "Corners")
+        let birthday = try #require(TemplateCatalog.builtIn.themes.first { $0.id == "birthday" })
+        let border = try #require(birthday.items.first { $0.id == "birthday.frame.full-border" })
+        #expect(border.name == "Full Border")
+        #expect(border.addedFrameName == "Birthday · Full Border")
     }
 
     @Test func kindWordsMatchTheMac() {

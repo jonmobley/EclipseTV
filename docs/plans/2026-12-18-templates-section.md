@@ -6,7 +6,7 @@ Decided by the owner 2026-12-18: one **Templates** home for ready-made content, 
 `docs/briefs/2026-12-18-camera-frame-bundles-brief.md`).
 
 Phase 1 was built 2026-12-18 on branch `claude/templates-section` (owner's go-ahead, every theme free,
-frame limit 60). Everyday ships with placeholder art until the real kit arrives. Phases 2–4 are not built.
+frame limit 60). Real frame art arrived the same day and is built in: Everyday Gradient, Everyday Minimal, Everyday Paper, Birthday and Live (38 frames). Backgrounds are still placeholders; none were delivered. Phases 2–4 are not built.
 
 ## What exists today (checked in the code, 2026-12-18)
 

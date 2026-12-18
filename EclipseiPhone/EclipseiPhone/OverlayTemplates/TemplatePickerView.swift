@@ -37,6 +37,8 @@ struct TemplatePickerView: View {
     @State private var kind: TemplateKind?
     @State private var didApplyInitialKind = false
     @State private var category: OverlayCardCategory?
+    /// Theme filter for frames and backgrounds; nil = every theme.
+    @State private var themeId: String?
     @State private var chosen: OverlayCardTemplateKind?
     @State private var chosenArt: TemplateArtItem?
     /// Bumped when something is added, so the "Added" marks redraw.
@@ -66,6 +68,7 @@ struct TemplatePickerView: View {
     private var artSections: [(theme: TemplateTheme, items: [TemplateArtItem])] {
         guard kind != .textCard else { return [] }
         return catalog.themes.compactMap { theme in
+            guard kind == nil || themeId == nil || theme.id == themeId else { return nil }
             let items = theme.items.filter { kind == nil || $0.kind == kind }
             return items.isEmpty ? nil : (theme, items)
         }
@@ -82,6 +85,8 @@ struct TemplatePickerView: View {
                     }
                     if kind == .textCard {
                         categoryChips
+                    } else if kind != nil, themesOfKind.count > 1 {
+                        themeChips
                     }
                     ForEach(artSections, id: \.theme.id) { section in
                         sectionHeader(section.theme.name)
@@ -155,7 +160,25 @@ struct TemplatePickerView: View {
         chipRow {
             chip("All", isOn: kind == nil) { kind = nil }
             ForEach(kinds) { option in
-                chip(option.label, isOn: kind == option) { kind = option }
+                chip(option.label, isOn: kind == option) {
+                    kind = option
+                    themeId = nil
+                }
+            }
+        }
+    }
+
+    /// Themes that have something of the chosen kind.
+    private var themesOfKind: [TemplateTheme] {
+        guard let kind else { return [] }
+        return catalog.themes.filter { !$0.items(of: kind).isEmpty }
+    }
+
+    private var themeChips: some View {
+        chipRow {
+            chip("All", isOn: themeId == nil) { themeId = nil }
+            ForEach(themesOfKind) { theme in
+                chip(theme.name, isOn: themeId == theme.id) { themeId = theme.id }
             }
         }
     }

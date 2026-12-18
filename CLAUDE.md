@@ -479,9 +479,14 @@
 - Templates with themes (iPhone, 2026-12-18, `Templates/`, plan `docs/plans/2026-12-18-templates-section.md`): the Templates
   sheet (`TemplatePickerView`) has kind chips: Text Cards (the old picker, with its category chips), Camera Frames and
   Backgrounds. Frames and backgrounds come from `TemplateCatalog` (themes → items; `TemplateCatalog.json` + art in
-  `Templates/Art`, flat in the app bundle, so every file name starts `tpl_<theme>_`). Only **Everyday** ships, and its art is
-  a **placeholder drawn by a script**, to be replaced by the real kit (brief `docs/briefs/2026-12-18-camera-frame-bundles-brief.md`;
-  keep the file names or update the JSON). Templates is a shelf: `TemplateArtAdder.addFrame` adds the Landscape and the
+  `Templates/Art`, flat in the app bundle, so every file name starts `tpl_<theme>_`). Five themes ship with the
+  delivered frame art (2026-12-18): Everyday Gradient, Everyday Minimal, Everyday Paper, Birthday (6 frames, no Corners /
+  Playful), Live. New art is brought in with `Scripts/import_template_bundles.py <Bundles folder>` (reads each bundle's
+  `frames.csv`, copies files as `tpl_<name>`, rewrites the catalog's frames, keeps backgrounds). No backgrounds, covers or
+  palettes were delivered: the only three backgrounds (under Everyday Gradient) are still **script-drawn placeholders**.
+  With 2+ themes a second chip row filters by theme. An added frame is named `frameName` ("Birthday · Full Border"), since
+  the camera lists every theme's frames together; the grid shows the short `name`. Brief:
+  `docs/briefs/2026-12-18-camera-frame-bundles-brief.md`. Templates is a shelf: `TemplateArtAdder.addFrame` adds the Landscape and the
   Vertical picture to their own frame lists (both must fit or neither is added; named after the item; pinned to the camera
   ribbon but never switched on), and `useAsBackground` replaces the one Background after a confirm (it uses the picture for
   the Display Mode that is on). Which frames came from which item is remembered on this phone only

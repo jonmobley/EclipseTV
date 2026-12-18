@@ -106,7 +106,7 @@ final class TemplateArtAdder {
         }
         var ids: [UUID] = []
         for (orientation, image) in pictures {
-            guard let id = store.add(image, orientation: orientation, name: item.name) else {
+            guard let id = store.add(image, orientation: orientation, name: item.addedFrameName) else {
                 ids.forEach(store.remove)
                 return .failure(.missingArt)
             }
