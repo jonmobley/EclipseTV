@@ -37,6 +37,9 @@ final class WarmWebSession: NSObject {
 
     /// Last URL passed to `warm` / `adopt` (may precede `webView.url` while loading).
     private(set) var intendedURL: URL?
+    /// Bookmark URL this web view last loaded; cleared when that load fails, so a
+    /// later tap tries again. See `WarmWebLoadRule`.
+    private var loadedTarget: URL?
 
     /// Whether this session currently holds a live `WKWebView` (and web content process).
     var hasWebView: Bool { webView != nil }
@@ -67,7 +70,7 @@ final class WarmWebSession: NSObject {
         }
         if needsLoad(web: web, target: url) {
             logger.info("Warming page \(self.pageId.uuidString, privacy: .public)")
-            web.load(URLRequest(url: url))
+            load(web, target: url)
         } else {
             captureThumbnailIfPossible()
             settleWarm()
@@ -97,7 +100,7 @@ final class WarmWebSession: NSObject {
         web.isUserInteractionEnabled = true
 
         if needsLoad(web: web, target: url) {
-            web.load(URLRequest(url: url))
+            load(web, target: url)
         }
         return web
     }
@@ -304,11 +307,13 @@ final class WarmWebSession: NSObject {
     }
 
     private func needsLoad(web: WKWebView, target: URL) -> Bool {
-        guard let current = web.url else { return true }
-        if current.absoluteString == "about:blank" || current.scheme == "about" {
-            return true
-        }
-        return current.absoluteString != target.absoluteString
+        WarmWebLoadRule.needsLoad(current: web.url, target: target, loadedTarget: loadedTarget)
+    }
+
+    /// Loads the bookmark and remembers it was loaded for `target`.
+    private func load(_ web: WKWebView, target: URL) {
+        loadedTarget = target
+        web.load(URLRequest(url: target))
     }
 
     private func parkSize() -> CGSize {
@@ -382,6 +387,7 @@ extension WarmWebSession: WKNavigationDelegate {
         withError error: Error
     ) {
         logger.error("Warm load failed: \(error.localizedDescription)")
+        loadedTarget = nil
         settleWarm()
     }
 
@@ -391,6 +397,7 @@ extension WarmWebSession: WKNavigationDelegate {
         withError error: Error
     ) {
         logger.error("Warm provisional failed: \(error.localizedDescription)")
+        loadedTarget = nil
         settleWarm()
     }
 }

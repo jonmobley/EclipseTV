@@ -1258,7 +1258,11 @@ final class ExternalDisplayManager {
             if keepsCameraSessionWarm?() != true {
                 CameraManager.shared.stopSession()
             }
-        case .web, .webVideo:
+        case .web:
+            // Kept hidden so returning to the site reuses the loaded page
+            // (`installIncomingWeb`'s same-URL path) instead of a fresh load.
+            presentationVC?.parkWebForReturn()
+        case .webVideo:
             presentationVC?.teardownWeb()
         case .pdf:
             presentationVC?.teardownPDF()

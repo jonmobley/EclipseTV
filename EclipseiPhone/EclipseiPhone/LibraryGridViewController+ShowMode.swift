@@ -545,7 +545,7 @@ extension LibraryGridViewController {
             isBlackSelected = false
             isLogoSelected = false
             isScreensaverSelected = false
-            presentWebPageLive(page)
+            presentWebPageLive(page, afterTapPaints: true)
         case .pdf(let doc):
             // Like a website card: a tap only puts the PDF live, and the hero shows
             // it to read, scroll and zoom in place (the TV follows). The hero's

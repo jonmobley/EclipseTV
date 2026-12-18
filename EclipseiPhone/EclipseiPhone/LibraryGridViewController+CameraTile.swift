@@ -210,9 +210,15 @@ extension LibraryGridViewController {
     }
 
     func visibleCameraCell() -> LibraryThumbnailCell? {
+        guard let indexPath = visibleCameraIndexPath() else { return nil }
+        return collectionView.cellForItem(at: indexPath) as? LibraryThumbnailCell
+    }
+
+    /// The Camera tile's index path when its cell is on screen.
+    func visibleCameraIndexPath() -> IndexPath? {
         guard let showsSection = sectionIndex(for: .shows),
               let item = cameraShowItemIndex else { return nil }
         let indexPath = IndexPath(item: item, section: showsSection)
-        return collectionView.cellForItem(at: indexPath) as? LibraryThumbnailCell
+        return collectionView.indexPathsForVisibleItems.contains(indexPath) ? indexPath : nil
     }
 }

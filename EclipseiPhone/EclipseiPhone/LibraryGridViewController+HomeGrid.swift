@@ -553,8 +553,7 @@ extension LibraryGridViewController: UICollectionViewDataSource,
                 announceAirPlayOverlayIfLinked()
             }
             open.openSavedPage(page)
-            reloadLibraryGrid()
-            refreshLiveHeader()
+            settleGridAfterLiveChange()
             return
         }
         if markLive {
@@ -574,10 +573,17 @@ extension LibraryGridViewController: UICollectionViewDataSource,
         if remote.usesOverlayBrowserChrome {
             nav.setNavigationBarHidden(true, animated: false)
         }
-        present(nav, animated: true)
-        reloadLibraryGrid()
+        // A phone held the wrong way for the Display Mode turns once the browser is
+        // up, behind a black cover. Sliding the browser in first only added its
+        // animation to that black wait, so it appears at once and the turn starts.
+        let turnFollows = !BrowserOrientationFit.matches(
+            bounds: view.window?.bounds.size ?? view.bounds.size,
+            isVertical: ExternalOutputSettings.isVerticalMode,
+            idiom: traitCollection.userInterfaceIdiom
+        )
+        present(nav, animated: !turnFollows)
         // After adopt: hero shows a static thumb (live preview is in the browser).
-        refreshLiveHeader()
+        settleGridAfterLiveChange()
     }
 
     /// The open Show's website cards in grid order, for the browser's tabs.

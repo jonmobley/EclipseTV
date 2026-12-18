@@ -147,6 +147,8 @@ final class PresentationViewController: UIViewController {
     /// URL last asked of `webView`. Compared instead of `webView.url`, which a
     /// redirect or in-page navigation can change and thereby force a reload.
     var webRequestedURL: URL?
+    /// Drops a parked (hidden) website after a while; see `parkWebForReturn`.
+    var parkedWebTeardown: DispatchWorkItem?
     /// Matches overscroll gutters to the page colour; does not alter the page.
     var webBackgroundTint: WebBackgroundTint?
     /// Active YouTube / Vimeo shell, if the web view is hosting an embed.
@@ -287,6 +289,11 @@ final class PresentationViewController: UIViewController {
     let logger = Logger(subsystem: "com.eclipseapp.ios", category: "Presentation")
 
     // MARK: - Lifecycle
+
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        dropParkedWebIfHidden()
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
