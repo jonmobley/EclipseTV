@@ -134,6 +134,16 @@
   there returns to idle, hold Select opens Options. To see it on a fresh simulator, seed a paired phone:
   `defaults write <container>/Library/Preferences/com.mobleypro.eclipse.EclipseTV EclipseTV.pairing.pairedDevices -data <hex of {"x":"iPhone"}>`.
 
+- Card switching speed (2026-12-18, branch fix/header-plus-and-switch-lag): ending Camera on the output keeps capture
+  running while the open Show has a Camera card (`ExternalDisplayManager.keepsCameraSessionWarm`, set by the grid; leaving
+  the Show, background, or removing the card stops it). A cold Camera go-live switches at once and the output holds the
+  last frame until capture runs (`waitUntilCameraRunning`, ≤3.5 s). The TV's camera layer is still attached/detached per
+  switch on purpose: a second preview layer steals the session from the tile. Websites: `WarmWebLoadRule` decides
+  reloads (a page loaded for that bookmark, or equal up to https / www / trailing slash, is kept), and the TV *parks* a
+  website it leaves (`parkWebForReturn`, hidden + media paused, dropped after 3 min or on memory warning) so a return is
+  instant. Live changes repaint strokes + hero now and the full grid reload after the frame (`settleGridAfterLiveChange`).
+  None of this has been tried on a real phone + AirPlay yet.
+
 ## TestFlight builds
 
 - Apple TV is its own App Store Connect app, "EclipseTV" (id 6741536265), so it has its own TestFlight testers.
