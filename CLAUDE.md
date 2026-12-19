@@ -134,7 +134,7 @@
   there returns to idle, hold Select opens Options. To see it on a fresh simulator, seed a paired phone:
   `defaults write <container>/Library/Preferences/com.mobleypro.eclipse.EclipseTV EclipseTV.pairing.pairedDevices -data <hex of {"x":"iPhone"}>`.
 
-- Card switching speed (2026-12-18, branch fix/header-plus-and-switch-lag): ending Camera on the output keeps capture
+- Card switching speed (2026-12-18, on main since 2026-12-19): ending Camera on the output keeps capture
   running while the open Show has a Camera card (`ExternalDisplayManager.keepsCameraSessionWarm`, set by the grid; leaving
   the Show, background, or removing the card stops it). A cold Camera go-live switches at once and the output holds the
   last frame until capture runs (`waitUntilCameraRunning`, ≤3.5 s). The TV's camera layer is still attached/detached per
@@ -456,7 +456,7 @@
 - Ribbon swipes never turn the home pager (2026-12-19, `HomePagerScrollView.gestureRecognizerShouldBegin`,
   `HomePagerSwipeRule`): a swipe that starts on anything that scrolls sideways by itself (a Show's docked ribbon, a Home
   row, a zoomed website / PDF in the hero) stays with it. Before, reaching the end of a ribbon nudged the whole page.
-  Swipe on the grid, hero or empty space to change page. Compiles, but its tests (`HomePagerSwipeRuleTests`) have not been run and it has not been tried by hand: every simulator was busy with other sessions.
+  Swipe on the grid, hero or empty space to change page. Its tests pass (full suite, 2026-12-19, shipped in TestFlight 2026121901); not yet tried by hand.
 - Web videos (2026-12-08, `WebVideoHeroPlayer`, `LiveHeaderView+WebVideo`): with nothing connected, a live YouTube / Vimeo /
   direct-file link plays in the hero, in the library video's slot, so transport, Freeze and teardown are shared
   (`libraryVideoPlaybackState` etc. answer for both). Fit (default) / Fill is ⋯ › Screen Fit on the card, stored in
@@ -510,4 +510,4 @@
   "File Missing". "When Video Ends" is off the Library menu (owner's call; it is still stored per video, so a Show card's
   choice follows the video into every Show). Choose Thumbnail makes one frame at a time with a 0.2 s seek tolerance
   (unlimited tolerance always landed on a short clip's first frame), and shows no instruction or format text.
-  Built, but not run: the Mac's simulators were frozen that day, so tests and a look at the screens are still owed.
+  The full test suite passes with it (1849, 2026-12-19, TestFlight 2026121901); a look at the screens is still owed.
