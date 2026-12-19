@@ -17,7 +17,7 @@ extension LibraryGridViewController {
         ) else { return }
         _ = AirPlayOverlayPark.park(using: connectionManager)
         onStatusMessage?(
-            "Showing on AirPlay. EclipseTV is parked."
+            "Showing on AirPlay. Apple TV is parked."
         )
     }
 

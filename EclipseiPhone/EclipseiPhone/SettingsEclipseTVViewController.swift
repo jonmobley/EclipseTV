@@ -42,7 +42,7 @@ final class SettingsEclipseTVViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "EclipseTV"
+        title = "Apple TV"
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
         reloadKnownTVs()
     }
@@ -164,12 +164,12 @@ final class SettingsEclipseTVViewController: UITableViewController {
                 cell.textLabel?.text = "Connect / Enter Pairing Code…"
                 cell.imageView?.image = UIImage(systemName: "wifi")
             } else {
-                cell.textLabel?.text = "Stop Connecting to EclipseTV"
+                cell.textLabel?.text = "Stop Connecting to Apple TV"
                 cell.imageView?.image = UIImage(systemName: "pause.circle")
             }
             cell.imageView?.tintColor = .label
         case .paused:
-            cell.textLabel?.text = "Connect EclipseTV…"
+            cell.textLabel?.text = "Connect Apple TV…"
             cell.imageView?.image = UIImage(systemName: "wifi")
             cell.imageView?.tintColor = .label
         }

@@ -167,7 +167,7 @@ struct ScreensTests {
         #expect(ScreensText.remoteStatus(online, ready: false) == "Connecting to the TV…")
         #expect(ScreensText.remoteStatus(online, ready: true) == "On the menu")
         let offline = ScreenSummary(id: "s", name: "S", online: false)
-        #expect(ScreensText.remoteStatus(offline, ready: true) == "This screen is offline.")
+        #expect(ScreensText.remoteStatus(offline, ready: true) == "This TV is offline.")
     }
 
     @Test func remoteWordsMatchTheServer() {
@@ -199,18 +199,26 @@ struct ScreensTests {
         #expect(ScreensConfig.serverURL(override: "http://localhost:4330").absoluteString == "http://localhost:4330")
     }
 
-    @Test func settingsShowsScreensOnlyWhenOffered() throws {
-        func titles(offered: Bool) -> [String] {
+    /// Apple TV and the box TVs share one "Eclipse TV" heading; the TVs row is
+    /// there only in builds that offer it.
+    @Test func settingsShowsTVsRowOnlyWhenOffered() throws {
+        func rows(offered: Bool) throws -> [String] {
             let settings = SettingsViewController()
             settings.offersScreens = offered
             settings.loadViewIfNeeded()
             let table = settings.tableView!
-            return (0..<settings.numberOfSections(in: table)).compactMap {
+            let titles = (0..<settings.numberOfSections(in: table)).map {
                 settings.tableView(table, titleForHeaderInSection: $0)
             }
+            #expect(!titles.contains("Eclipse Screens"))
+            let section = try #require(titles.firstIndex(of: "Eclipse TV"))
+            return (0..<settings.tableView(table, numberOfRowsInSection: section)).compactMap { row in
+                let cell = settings.tableView(table, cellForRowAt: IndexPath(row: row, section: section))
+                return (cell.contentConfiguration as? UIListContentConfiguration)?.text
+            }
         }
-        #expect(titles(offered: true).contains("Eclipse Screens"))
-        #expect(!titles(offered: false).contains("Eclipse Screens"))
+        #expect(try rows(offered: true) == ["Apple TV", "TVs"])
+        #expect(try rows(offered: false) == ["Apple TV"])
     }
 
     // MARK: Calls
@@ -367,7 +375,7 @@ struct ScreensTests {
         #expect(ScreenNotifyViewController.Target.one(a).currentNotice == nil)
         let all = ScreenNotifyViewController.Target.all([a, b])
         #expect(all.screenIds == nil)
-        #expect(all.title == "Notify All Screens")
+        #expect(all.title == "Notify All TVs")
         #expect(all.currentNotice?.text == "Doors open")
     }
 

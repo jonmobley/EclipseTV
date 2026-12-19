@@ -24,8 +24,8 @@ struct ConnectView: View {
                     Button("Scan QR Code") { showScanner = true }
                 } footer: {
                     Text(
-                        "On the Mac, open Eclipse → Settings → Eclipse Remote "
-                            + "and scan the code shown there."
+                        "On the Mac, open Eclipse → Settings → Connect, turn on "
+                            + "Eclipse Remote and scan the code shown there."
                     )
                 }
 

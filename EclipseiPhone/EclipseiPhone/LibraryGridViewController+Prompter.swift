@@ -114,7 +114,7 @@ extension LibraryGridViewController {
             return true
         }
         let message = TVLibraryStore.shared.isOnline
-            ? "Prompter needs AirPlay or HDMI. EclipseTV stays on the library."
+            ? "Prompter needs AirPlay or HDMI. Apple TV stays on the library."
             : "Open a Show to use the Prompter."
         let alert = UIAlertController(title: "Prompter", message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))

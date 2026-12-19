@@ -47,7 +47,7 @@ extension LibraryGridViewController {
     func confirmDeleteShow(_ show: LocalAlbum) {
         askToDelete(
             title: "Delete Show?",
-            message: "“\(show.name)” is removed from Home. Its images and videos stay on this iPhone and any linked EclipseTV.",
+            message: "“\(show.name)” is removed from Home. Its images and videos stay on this iPhone and any linked Apple TV.",
             actionTitle: "Delete"
         ) { [weak self] in
             self?.deleteShowWithUndo(id: show.id)

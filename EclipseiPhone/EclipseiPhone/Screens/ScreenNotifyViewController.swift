@@ -32,7 +32,7 @@ final class ScreenNotifyViewController: UITableViewController, UITextFieldDelega
         var title: String {
             switch self {
             case .one(let screen): return "Notify \(screen.name)"
-            case .all: return "Notify All Screens"
+            case .all: return "Notify All TVs"
             }
         }
 

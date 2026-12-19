@@ -248,8 +248,8 @@ extension LibraryGridViewController {
 
     func presentNotConnectedAlert() {
         let alert = UIAlertController(
-            title: "EclipseTV Not Linked",
-            message: "This action needs a link to the EclipseTV app (Pairing Code). "
+            title: "Apple TV Not Linked",
+            message: "This action needs a link to the Eclipse app on Apple TV (Pairing Code). "
                 + "AirPlay alone is enough to present, but not for this.",
             preferredStyle: .alert
         )

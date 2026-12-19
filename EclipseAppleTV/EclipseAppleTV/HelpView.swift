@@ -39,8 +39,8 @@ class HelpView: UIView {
         • While a video plays, its controls appear on interaction and hide automatically
         
         
-        Link the Eclipse iPhone app to sync imported media. Phone Shows appear as \
-        albums here. Landscape and Vertical are separate libraries — Vertical \
+        Link Eclipse on your iPhone (Settings → Apple TV) to sync imported media. Phone \
+        Shows appear as albums here. Landscape and Vertical are separate libraries — Vertical \
         tiles are 9:16 and fullscreen letterboxes on the TV. Fit / Fill for stills \
         is set from the phone.
         

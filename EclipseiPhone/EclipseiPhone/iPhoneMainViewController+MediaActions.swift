@@ -21,7 +21,7 @@ extension iPhoneMainViewController {
     /// connection.
     func beginResend(forItemId id: String) {
         guard let selectedPeer = selectedPeer, connectionManager.isConnectedToPeer(selectedPeer) else {
-            showPresentationToast("Connect EclipseTV in Settings first")
+            showPresentationToast("Connect Apple TV in Settings first")
             return
         }
         connectionManager.pendingRestoreId = id

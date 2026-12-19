@@ -144,6 +144,35 @@
   instant. Live changes repaint strokes + hero now and the full grid reload after the frame (`settleGridAfterLiveChange`).
   None of this has been tried on a real phone + AirPlay yet.
 
+## Names (owner approved 2026-12-15)
+
+Use these in everything a person reads (UI text, alerts, help, accessibility labels, release notes,
+these notes). Code identifiers, file names, bundle ids, URLs (`screens.eclipseapp.com`, `/api/screens`),
+JSON fields, settings keys and the pairing protocol keep their old names (`EclipseTV.…`, `Screens…`,
+`QuestPoll…`); older dated notes in this file are left as written.
+
+- **Eclipse TV** (two words): the always-on TV product: the management website, the Android box player,
+  and in time the Apple TV app. Replaces "Eclipse Screens", "Eclipse Screen" and "Eclipse Box". The
+  hardware is an "Eclipse TV box".
+- One managed television is **a TV** (not "a Screen"): "Add a TV", "TVs", "this TV".
+- "screen" keeps only its ordinary meanings: Connected Screen, Screen Size, external screen,
+  Screensaver, full screen, Home screen, connect screen, screen mirroring, Lock Screen.
+- **Apple TV**, not "EclipseTV" (one word), for the Apple TV app and the iPhone's link to it:
+  "Connect Apple TV…", "Apple TV Not Linked", "Apple TV link". iPhone Settings has one heading
+  **Eclipse TV** holding the rows "Apple TV" and (where offered) "TVs".
+- **Eclipse Remote** / "Remote". Off Wi-Fi it is **Remote from anywhere**. The Mac Settings page is
+  **Connect**.
+- **EclipseCast** (Mac app, one word): "Add a Viewer", "viewers".
+- **Eclipse Mirror**: screen sharing into the Mac show ("AirPlay" stays where it tells people what to pick).
+- **Queso**: polls (not "Eclipse Polls", "QuestPoll", "Quest").
+- **Blackout**: the control that hides the picture (Black / White stay as colour choices).
+- A set of cards is a **Show**; what an Eclipse TV loops is a **Playlist**. **Publish** is the verb on
+  the Eclipse TV website; the planned app feature is **Send to TV**.
+- The family and each app are **Eclipse**: "Eclipse for Mac", "Eclipse for PC", "Eclipse for iPhone and
+  iPad", "Eclipse for Apple TV" (not "EclipsePro").
+- Still open: camera naming (Phone Camera / Camera Mode / Eclipse Cam). The Apple TV app still says
+  "albums" for Shows from the phone.
+
 ## TestFlight builds
 
 - Apple TV is its own App Store Connect app, "EclipseTV" (id 6741536265), so it has its own TestFlight testers.

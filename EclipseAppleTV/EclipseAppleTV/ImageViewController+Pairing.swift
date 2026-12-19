@@ -17,7 +17,7 @@ extension ImageViewController {
         let formatted = formatPairingPIN(pin)
         let alert = UIAlertController(
             title: "Pairing Code",
-            message: "On your iPhone, choose Connect and enter:\n\n\(formatted)",
+            message: "In Eclipse on your iPhone, open Settings → Apple TV, tap Connect and enter:\n\n\(formatted)",
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "New Code", style: .default) { [weak self] _ in

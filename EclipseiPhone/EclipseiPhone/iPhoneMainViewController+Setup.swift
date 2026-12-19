@@ -377,7 +377,7 @@ extension iPhoneMainViewController {
         cameraVC.modalPresentationStyle = .fullScreen
         present(cameraVC, animated: true)
         if TVLibraryStore.shared.isOnline, ExternalDisplayManager.shared.isConnected {
-            showPresentationToast("Showing on AirPlay. EclipseTV is parked.")
+            showPresentationToast("Showing on AirPlay. Apple TV is parked.")
         }
     }
 

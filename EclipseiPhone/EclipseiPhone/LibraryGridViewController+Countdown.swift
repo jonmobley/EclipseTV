@@ -204,7 +204,7 @@ extension LibraryGridViewController {
         }
         let message: String
         if TVLibraryStore.shared.isOnline {
-            message = "Countdown needs AirPlay or HDMI. EclipseTV stays on the library."
+            message = "Countdown needs AirPlay or HDMI. Apple TV stays on the library."
         } else {
             message = "Open a Show to use the Countdown."
         }

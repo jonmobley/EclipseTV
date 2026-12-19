@@ -21,9 +21,9 @@ enum ScreensError: Error, Equatable {
     var message: String {
         switch self {
         case .locked: return "That passcode is not right. Check it and try again."
-        case .notAvailable: return "This copy of Eclipse Screens cannot do that yet."
+        case .notAvailable: return "This copy of Eclipse TV cannot do that yet."
         case .server(let text): return text
-        case .offline: return "Can't reach Eclipse Screens. Check the internet connection and try again."
+        case .offline: return "Can't reach Eclipse TV. Check the internet connection and try again."
         }
     }
 }
@@ -117,7 +117,7 @@ struct ScreensClient {
         do {
             return try JSONDecoder().decode(T.self, from: data)
         } catch {
-            throw ScreensError.server("Eclipse Screens sent an answer this app does not understand.")
+            throw ScreensError.server("Eclipse TV sent an answer this app does not understand.")
         }
     }
 
