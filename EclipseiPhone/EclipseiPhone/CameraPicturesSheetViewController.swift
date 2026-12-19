@@ -25,7 +25,10 @@ final class CameraPicturesSheetViewController: UIViewController {
         var isLive: (CameraPictureEntry) -> Bool
         var select: (CameraPictureEntry) -> Void
         var addMenu: () -> UIMenu?
-        var editFrames: (() -> Void)?
+        /// ⋯ menu for a tile (the phone's own frames and pictures), or nil.
+        var menu: (CameraPictureEntry) -> UIMenu? = { _ in nil }
+        /// True for a frame kept in the list but hidden from the camera screen.
+        var isHidden: (CameraPictureEntry) -> Bool = { _ in false }
     }
 
     // MARK: - Properties
@@ -76,9 +79,6 @@ final class CameraPicturesSheetViewController: UIViewController {
         emptyLabel.isHidden = !sections.isEmpty
         navigationItem.rightBarButtonItem = actions.addMenu().map {
             UIBarButtonItem(systemItem: .add, menu: $0)
-        }
-        navigationItem.leftBarButtonItem = actions.editFrames.map { edit in
-            UIBarButtonItem(title: "Edit Frames", primaryAction: UIAction { _ in edit() })
         }
     }
 
@@ -150,6 +150,8 @@ extension CameraPicturesSheetViewController: UICollectionViewDataSource, UIColle
         ) as? CameraFrameRibbonCell else { return UICollectionViewCell() }
         let entry = sections[indexPath.section].entries[indexPath.item]
         cell.configure(image: actions.image(entry), isOn: actions.isLive(entry), isFrame: entry.isFrame)
+        cell.setMoreMenu(actions.menu(entry))
+        cell.setHiddenFromCamera(actions.isHidden(entry))
         return cell
     }
 

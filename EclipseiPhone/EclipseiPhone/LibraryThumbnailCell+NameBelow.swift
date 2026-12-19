@@ -70,6 +70,8 @@ extension LibraryThumbnailCell {
     /// label inside the card.
     func moveTitleBelowIfNeeded() {
         guard namesBelow else { return }
+        // Nothing is written inside the card now, so its icon sits dead centre.
+        placeholderCenterY.constant = 0
         // Two-line captions (Prompter excerpt, Countdown end time) keep only
         // their first line, the card's name.
         let firstLine = captionLabel.text?.components(separatedBy: "\n").first

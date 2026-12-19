@@ -38,6 +38,25 @@ extension CameraLiveViewController {
         ExternalDisplayManager.shared.isCameraModeActive && returnLiveSource != nil
     }
 
+    /// True while a Background / Quick Change still holds the TV and the camera has
+    /// no earlier item to go back to: the first card is then the camera, without
+    /// blue (the still's own tile is the blue one), and a tap returns to the camera.
+    var showsCameraBehindStill: Bool {
+        ExternalDisplayManager.shared.isCameraParkedOnStill && !canReturnToEntryLive
+    }
+
+    /// First-card tap: back to the earlier item, or back from a still to the camera.
+    func handleLiveOutputCardTap() {
+        if showsCameraBehindStill {
+            Haptics.impactMedium()
+            ExternalDisplayManager.shared.resumeCameraFromStillPark()
+            refreshLiveChrome()
+            startAlwaysLiveRecordingIfNeeded()
+        } else {
+            returnToEntryLive()
+        }
+    }
+
     /// Which bookmark or document owns `source` right now, so a website or PDF can
     /// be put back as that same card. Read as the camera opens, before the camera
     /// takes over and the owner is cleared.
@@ -81,6 +100,7 @@ extension CameraLiveViewController {
     var liveOutputSource: PresentationSource? {
         let mgr = ExternalDisplayManager.shared
         if canReturnToEntryLive { return returnLiveSource }
+        if showsCameraBehindStill { return .camera }
         if let presented = mgr.presentedSource { return presented }
         if mgr.isCameraModeActive { return .camera }
         // The Show screen stops answering once this screen covers it, so fall back
@@ -126,7 +146,8 @@ extension CameraLiveViewController {
     /// (the in-panel monitor or a stacked-grid tile).
     func configureLiveOutputThumb(_ thumb: CameraLiveOutputThumbView) {
         let returning = canReturnToEntryLive
-        thumb.setOnAir(!returning)
+        let behindStill = showsCameraBehindStill
+        thumb.setOnAir(!returning && !behindStill)
         guard let source = liveOutputSource else {
             thumb.configure(image: nil, symbol: nil, fill: .black)
             return
@@ -138,7 +159,7 @@ extension CameraLiveViewController {
             fill: art.fill,
             title: art.title
         )
-        if returning {
+        if returning || behindStill {
             thumb.accessibilityLabel = "Back to \(art.title)"
         }
     }

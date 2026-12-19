@@ -64,17 +64,4 @@ extension CameraLiveViewController {
         }
         presentPicturesSheet()
     }
-
-    /// Page-sheet drawer for importing, renaming and deleting own frames.
-    func presentFrameDrawer() {
-        let picker = CameraFramePickerViewController()
-        let nav = UINavigationController(rootViewController: picker)
-        nav.modalPresentationStyle = .pageSheet
-        if let sheet = nav.sheetPresentationController {
-            sheet.detents = [.medium(), .large()]
-            sheet.prefersGrabberVisible = true
-            sheet.prefersEdgeAttachedInCompactHeight = true
-        }
-        present(nav, animated: true)
-    }
 }

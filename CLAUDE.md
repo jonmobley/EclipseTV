@@ -250,7 +250,8 @@
   re-routes audio and cuts other apps' music for a moment (2026-11-15). Eclipse's own Background
   Music still takes over audio when the user presses play (normal for a music player).
 - Camera tile colors (2026-11-23): blue (`liveStroke`) means "on the TV" and nothing else. A frame switched on over the
-  camera gets the "✓ ON" badge (`CameraFrameOnBadge`, check only on small ribbon thumbs), never the blue outline, in the
+  camera gets the "✓ ON" badge (`CameraFrameOnBadge`, check only on small ribbon thumbs; the badge itself is blue since
+  2026-12-19, owner's call), never the blue outline, in the
   full-screen camera, the Pictures sheet and the Show camera ribbon. Background / Quick Change tiles are blue while parked on
   program, and the camera can always go live, TV or not (`canGoLiveFromCamera` is always true since 2026-11-26: opened from the
   round Camera button on any tab it used to say "Preview only · No TV connected" and refuse, which the owner rejected). The centered hint says what the TV shows ("TV shows Quick Change · Tap for camera", "Preview only · No TV
@@ -486,3 +487,13 @@
   every 2 s, so the box asks for presses often; bar buttons are rebuilt only when their inputs change, because the list
   refreshes every 5 s and a rebuild closes an open menu. Not built yet: add a screen (the box's connect screen already
   says "Open Eclipse on your Mac, iPhone or iPad… Add Screen"), upload from the phone, Publish, playlists, schedule.
+- Camera polish (2026-12-19): recording time is one clock, `CameraManager.recordingStartedAt` (set in `publishRecording`),
+  shown as a dark pill top centre of the Show hero (`LiveHeaderView.setCameraRecordingTime`) and in the full-screen camera,
+  so a movie started on the Show screen keeps its time when full screen opens. Only one blue card at a time in the
+  full-screen camera: while a Background / Quick Change still holds the TV and there is no earlier item to return to, the
+  first card is the camera without blue and a tap returns to the camera (`showsCameraBehindStill`). Save-as-preset uses the
+  save icon (`square.and.arrow.down`), not a bookmark. A tile's placeholder icon is dead centre when its name is drawn
+  under the card (`moveTitleBelowIfNeeded`). The Camera Frames sheet is gone: the Pictures sheet lists every frame
+  (hidden ones dimmed) and each own frame / picture has ⋯ (Hide from Camera / Show on Camera, Rename, Rotate, Delete;
+  pictures Replace… / Delete); + also has Frame from Files. The simulator has no camera, so recording (and the time pill)
+  can only be seen on a real phone.

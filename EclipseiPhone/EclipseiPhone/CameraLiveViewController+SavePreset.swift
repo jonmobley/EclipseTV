@@ -57,7 +57,7 @@ extension CameraLiveViewController {
         var config = UIButton.Configuration.plain()
         let symbol = UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
         config.image = UIImage(
-            systemName: saved ? "bookmark.fill" : "bookmark", withConfiguration: symbol
+            systemName: saved ? "square.and.arrow.down.fill" : "square.and.arrow.down", withConfiguration: symbol
         )
         config.baseForegroundColor = .white
         config.background.backgroundColor = UIColor.black.withAlphaComponent(0.45)
@@ -118,7 +118,7 @@ extension CameraLiveViewController {
             let saved = isCameraPreset(frameId, in: show)
             actions.append(UIAction(
                 title: saved ? "Saved as Preset" : "Save as Preset…",
-                image: UIImage(systemName: saved ? "bookmark.fill" : "bookmark"),
+                image: UIImage(systemName: saved ? "square.and.arrow.down.fill" : "square.and.arrow.down"),
                 attributes: saved ? .disabled : []
             ) { [weak self] _ in
                 self?.confirmSaveCameraPreset(frameId: frameId, show: show)

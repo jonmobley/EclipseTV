@@ -166,6 +166,9 @@ final class CameraManager: NSObject {
     var wantsRecordingAudio: Bool { !recordingAudioOwners.isEmpty }
     /// Whether a movie file is currently being written.
     private(set) var isRecording = false
+    /// When the movie being written started; nil when not recording. One clock for
+    /// every screen that shows the recording time (Show hero, full-screen camera).
+    private(set) var recordingStartedAt: Date?
     /// Completion invoked when `stopRecording` finishes writing/saving.
     /// Success includes a local preview file URL when one was kept for in-app review.
     var stopRecordingCompletion: ((Result<URL?, Error>) -> Void)?
@@ -205,6 +208,17 @@ final class CameraManager: NSObject {
         "CameraManager.recordingDidChange"
     )
 
+    /// Recording time as shown on screen: "0:07", "12:34", "1:02:03".
+    nonisolated static func recordingClockText(elapsed: TimeInterval) -> String {
+        let total = max(0, Int(elapsed))
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        let seconds = total % 60
+        return hours > 0
+            ? String(format: "%d:%02d:%02d", hours, minutes, seconds)
+            : String(format: "%d:%02d", minutes, seconds)
+    }
+
     /// Updates `isRecording` and notifies observers (main queue).
     func publishRecording(_ recording: Bool) {
         if !Thread.isMainThread {
@@ -215,6 +229,7 @@ final class CameraManager: NSObject {
         }
         guard isRecording != recording else { return }
         isRecording = recording
+        recordingStartedAt = recording ? Date() : nil
         NotificationCenter.default.post(
             name: Self.recordingDidChangeNotification, object: self
         )

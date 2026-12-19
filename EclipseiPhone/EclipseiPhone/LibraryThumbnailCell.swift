@@ -60,8 +60,9 @@ final class LibraryThumbnailCell: UICollectionViewCell {
     let moreButton = ScrollSafeMenuButton(type: .system)
     /// Clears a parked mid-play leave without going live.
     let rewindButton = UIButton(type: .system)
-    /// Nudged up when a caption sits under the glyph; 0 for + -only add tiles.
-    private var placeholderCenterY: NSLayoutConstraint!
+    /// Nudged up when a caption sits under the glyph inside the card; 0 for + -only
+    /// add tiles and for tiles whose name is drawn below the card.
+    var placeholderCenterY: NSLayoutConstraint!
     var captionLeadingToCard: NSLayoutConstraint!
     var captionLeadingToRewind: NSLayoutConstraint!
     var captionTrailingToCard: NSLayoutConstraint!

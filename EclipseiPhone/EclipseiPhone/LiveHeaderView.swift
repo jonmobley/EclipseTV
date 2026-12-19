@@ -90,6 +90,10 @@ final class LiveHeaderView: UIView {
     var cameraFlipButton: UIButton?
     /// Bottom-leading Take Photo / Record pair while the live camera owns the hero.
     var cameraCaptureStack: UIStackView?
+    /// Top-centre recording time while a movie is rolling from the live camera hero.
+    var cameraRecordingPill: UIView?
+    var cameraRecordingLabel: UILabel?
+    var cameraRecordingTick: Timer?
     /// Left/right swipes that browse slides or the Show's stills from the hero.
     /// Exposed so the Library↔Music pager can be told to yield to them.
     var browseSwipeRecognizers: [UISwipeGestureRecognizer] = []
