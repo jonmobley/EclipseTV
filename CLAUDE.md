@@ -453,6 +453,10 @@
   wiring `iPhoneMainViewController+AppSearch`). Tapping a Show opens it; anything else goes to its page with the typed text
   applied as that page's own filter (`searchingTab`), and typing again returns to the whole-app list. Known limits: only the
   open Show's cards are searched (other Shows by name only), and the Library page's type filter still applies.
+- Ribbon swipes never turn the home pager (2026-12-19, `HomePagerScrollView.gestureRecognizerShouldBegin`,
+  `HomePagerSwipeRule`): a swipe that starts on anything that scrolls sideways by itself (a Show's docked ribbon, a Home
+  row, a zoomed website / PDF in the hero) stays with it. Before, reaching the end of a ribbon nudged the whole page.
+  Swipe on the grid, hero or empty space to change page. Compiles, but its tests (`HomePagerSwipeRuleTests`) have not been run and it has not been tried by hand: every simulator was busy with other sessions.
 - Web videos (2026-12-08, `WebVideoHeroPlayer`, `LiveHeaderView+WebVideo`): with nothing connected, a live YouTube / Vimeo /
   direct-file link plays in the hero, in the library video's slot, so transport, Freeze and teardown are shared
   (`libraryVideoPlaybackState` etc. answer for both). Fit (default) / Fill is ⋯ › Screen Fit on the card, stored in
