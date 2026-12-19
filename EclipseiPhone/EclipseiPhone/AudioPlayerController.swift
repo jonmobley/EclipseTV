@@ -177,9 +177,10 @@ final class AudioPlayerController: NSObject {
 
     // MARK: - Queue
 
-    /// Plays all library tracks starting at `trackId` (or the first track).
+    /// Plays all library tracks starting at `trackId` (or the first track), in the
+    /// order the Music page lists them (`MusicTrackSort`).
     func playAll(startingAt trackId: UUID? = nil) {
-        let ids = AudioStore.shared.tracks.map(\.id)
+        let ids = MusicTrackSort.current.sorted(AudioStore.shared.tracks).map(\.id)
         guard !ids.isEmpty else { return }
         let index = trackId.flatMap { id in ids.firstIndex(of: id) } ?? 0
         loadQueue(ids, startIndex: index, playlistId: nil, playlistName: nil)
