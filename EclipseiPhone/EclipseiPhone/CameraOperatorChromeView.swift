@@ -102,6 +102,19 @@ enum CameraOperatorChromeText {
         }
     }
 
+    /// Exit button (Back's spot on the camera) and the confirmation it opens.
+    static let exitButtonLabel = "Exit Camera Mode"
+    static let exitSymbolName = "rectangle.portrait.and.arrow.right"
+    static let exitTitle = "Exit Camera Mode?"
+
+    /// What leaving does, said before the volunteer confirms.
+    /// - Parameter status: Mac link state.
+    static func exitMessage(for status: CameraOperatorMode.MacStatus) -> String {
+        status.isLinkedOrTrying
+            ? "This phone stops sending its camera to the Mac."
+            : "Goes back to the Home screen."
+    }
+
     /// Short status line for the camera settings' Mac section.
     /// - Parameter status: Mac link state.
     static func settingsStatus(for status: CameraOperatorMode.MacStatus) -> String {
