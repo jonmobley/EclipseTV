@@ -62,6 +62,7 @@ extension iPhoneMainViewController {
     /// AirPlay for Camera/Web still works. Reconnect from Settings → EclipseTV.
     func pauseConnection(announce: Bool = true) {
         isConnectionPaused = true
+        TVLinkTarget.name = nil
         connectionManager.autoConnectEnabled = false
         stopSearching()
         headerBar.setConnectionState(.paused)
@@ -169,7 +170,7 @@ extension iPhoneMainViewController {
         let peers = connectionManager.discoveredPeers
         let paired = peers.filter { connectionManager.isPaired(with: $0) }
         let hasPIN = connectionManager.pendingPairingPIN != nil
-        let candidates = paired.isEmpty && hasPIN ? peers : paired
+        let candidates = (paired.isEmpty && hasPIN ? peers : paired).filter { TVLinkTarget.allows($0) }
         if let peer = preferredPeer(from: candidates) ?? candidates.first {
             selectedPeer = peer
             connectionManager.invitePeer(peer)

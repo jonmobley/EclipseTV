@@ -18,8 +18,58 @@ import os
 /// focus (Library search, a playlist name). In a pager that reads as a sideways
 /// nudge: the page ends up off-centre, and far enough towards Home it would count as
 /// a swipe that closes the open Show.
+///
+/// A swipe that starts on a strip that scrolls sideways by itself (a Show's ribbon
+/// of cards, a Home row, a zoomed website or PDF in the hero) belongs to that
+/// strip alone. UIKit otherwise hands the pager whatever the strip cannot use
+/// once it reaches its end, and the whole page nudges sideways under the finger.
 final class HomePagerScrollView: UIScrollView {
     override func scrollRectToVisible(_ rect: CGRect, animated: Bool) {}
+
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if gestureRecognizer === panGestureRecognizer,
+           isOnSidewaysScroller(gestureRecognizer.location(in: self)) {
+            return false
+        }
+        return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
+
+    /// True when the view under `point` sits inside a scroll view of its own
+    /// (anywhere between it and the pager) that moves sideways.
+    func isOnSidewaysScroller(_ point: CGPoint) -> Bool {
+        var view = hitTest(point, with: nil)
+        while let current = view, current !== self {
+            if let scroller = current as? UIScrollView,
+               HomePagerSwipeRule.ownsSidewaysSwipes(
+                   isScrollEnabled: scroller.isScrollEnabled,
+                   contentWidth: scroller.contentSize.width
+                       + scroller.adjustedContentInset.left
+                       + scroller.adjustedContentInset.right,
+                   visibleWidth: scroller.bounds.width,
+                   alwaysBouncesSideways: scroller.alwaysBounceHorizontal
+               ) {
+                return true
+            }
+            view = current.superview
+        }
+        return false
+    }
+}
+
+/// Which inner scroll views keep sideways swipes away from the home pager.
+enum HomePagerSwipeRule {
+    /// A scroll view owns sideways swipes when it can move sideways: more content
+    /// than fits, or a strip that always bounces (a ribbon with only a few cards).
+    /// A plain up-and-down list or grid does not, so the pager still turns there.
+    static func ownsSidewaysSwipes(
+        isScrollEnabled: Bool,
+        contentWidth: CGFloat,
+        visibleWidth: CGFloat,
+        alwaysBouncesSideways: Bool
+    ) -> Bool {
+        guard isScrollEnabled, visibleWidth > 0 else { return false }
+        return alwaysBouncesSideways || contentWidth > visibleWidth + 1
+    }
 }
 
 class iPhoneMainViewController: UIViewController {
@@ -72,7 +122,11 @@ class iPhoneMainViewController: UIViewController {
     let appSearchResultsView = AppSearchResultsView()
     /// True while the pager rests on (or is heading for) the search page.
     /// `homeTab` keeps the page search was opened from, which Cancel returns to.
-    var isSearchPageInFront = false
+    /// The header follows it, so the search page never shows the "+" (or Lock /
+    /// Freeze / Blackout) of the page search was opened from.
+    var isSearchPageInFront = false {
+        didSet { headerBar.setSearchPageInFront(isSearchPageInFront) }
+    }
     var searchPageWidthConstraint: NSLayoutConstraint?
     var searchPageTopConstraint: NSLayoutConstraint?
     /// Show that was open when the grid last changed (a search belongs to it).

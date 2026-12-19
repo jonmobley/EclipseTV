@@ -24,6 +24,14 @@
   Blackout ends Freeze. Show Live carries `isFrozen` / `blankKind` (optional, legacy-safe).
 - UI tests: if the iPhone simulator refuses to launch the test runner ("request was denied
   by service delegate"), run them on another simulator; it's a simulator state problem.
+- **Scan the TV to connect** (2026-12-15): the Apple TV's "Link your iPhone" QR code is
+  `https://moxieapps.io/eclipse/iphone#c=<code>&tv=<TV name>` (`EmptyStateView.connectURL`, redrawn in
+  `setPairingCode` whenever the code changes; the code is after the `#`, so the web server never sees it).
+  The iPhone app has `applinks:moxieapps.io` and reads it with `TVConnectLink` (also `eclipse://tv?c=…&tv=…`);
+  `confirmTVLink` asks "Connect to <TV>?" first (a link from a page or message must never switch TVs mid-show by itself), then `connect(using:)` in `iPhoneMainViewController+TVLink.swift` does what typing the code does, and
+  `TVLinkTarget` keeps auto-connect on that one TV until it connects. moxieapps.io serves
+  `/.well-known/apple-app-site-association` (moxie-site) for `/eclipse/iphone` links with `#c=…` only, so the
+  plain page (older TV builds) still opens in Safari. Both encode the name the same way (all but A–Z a–z 0–9 - . _ ~).
 - **Pairing protocol is `EclipseShare/v3`** (2026-10-15): each iPhone sends a random device key
   (Keychain `pairing.deviceKey`); the TV remembers phones by its SHA-256, never by device name
   (iOS 16+ names are all "iPhone"). iPhone and Apple TV builds must ship together. Known limit:
@@ -126,6 +134,16 @@
   there returns to idle, hold Select opens Options. To see it on a fresh simulator, seed a paired phone:
   `defaults write <container>/Library/Preferences/com.mobleypro.eclipse.EclipseTV EclipseTV.pairing.pairedDevices -data <hex of {"x":"iPhone"}>`.
 
+- Card switching speed (2026-12-18, on main since 2026-12-19): ending Camera on the output keeps capture
+  running while the open Show has a Camera card (`ExternalDisplayManager.keepsCameraSessionWarm`, set by the grid; leaving
+  the Show, background, or removing the card stops it). A cold Camera go-live switches at once and the output holds the
+  last frame until capture runs (`waitUntilCameraRunning`, ≤3.5 s). The TV's camera layer is still attached/detached per
+  switch on purpose: a second preview layer steals the session from the tile. Websites: `WarmWebLoadRule` decides
+  reloads (a page loaded for that bookmark, or equal up to https / www / trailing slash, is kept), and the TV *parks* a
+  website it leaves (`parkWebForReturn`, hidden + media paused, dropped after 3 min or on memory warning) so a return is
+  instant. Live changes repaint strokes + hero now and the full grid reload after the frame (`settleGridAfterLiveChange`).
+  None of this has been tried on a real phone + AirPlay yet.
+
 ## TestFlight builds
 
 - Apple TV is its own App Store Connect app, "EclipseTV" (id 6741536265), so it has its own TestFlight testers.
@@ -175,7 +193,7 @@
 - Show website card tap (2026-11-13): only puts the site live (hero shows it); the hero tap / expand arrows or ⋯ Preview open
   the fullscreen browser. Closing it leaves the site live on whatever page it was on, and re-tapping the live card changes nothing.
   With no destination (or output locked) the tap still opens the browser as a phone preview.
-- Web Video in the + menu (iPhone, 2026-12-14): "Web Video" (the Mac's words) sits after Website and opens
+- Web Video in the + menu (iPhone, 2026-12-14): "Web Video" (the Mac's words) sits after Website in the Show + and the Library + and opens
   `AddWebsiteViewController(kind: .webVideo)`: the same sheet, titled "Add Web Video", with a Paste Link row, only
   video links under "Recent Web Videos", and no History button. A web video is still a website card (`WebPage`; the
   kind comes from the URL), so nothing new is stored or synced. A good address that is not a video asks "Add as
@@ -238,7 +256,8 @@
   re-routes audio and cuts other apps' music for a moment (2026-11-15). Eclipse's own Background
   Music still takes over audio when the user presses play (normal for a music player).
 - Camera tile colors (2026-11-23): blue (`liveStroke`) means "on the TV" and nothing else. A frame switched on over the
-  camera gets the "✓ ON" badge (`CameraFrameOnBadge`, check only on small ribbon thumbs), never the blue outline, in the
+  camera gets the "✓ ON" badge (`CameraFrameOnBadge`, check only on small ribbon thumbs; the badge itself is blue since
+  2026-12-19, owner's call), never the blue outline, in the
   full-screen camera, the Pictures sheet and the Show camera ribbon. Background / Quick Change tiles are blue while parked on
   program, and the camera can always go live, TV or not (`canGoLiveFromCamera` is always true since 2026-11-26: opened from the
   round Camera button on any tab it used to say "Preview only · No TV connected" and refuse, which the owner rejected). The centered hint says what the TV shows ("TV shows Quick Change · Tap for camera", "Preview only · No TV
@@ -440,6 +459,10 @@
   wiring `iPhoneMainViewController+AppSearch`). Tapping a Show opens it; anything else goes to its page with the typed text
   applied as that page's own filter (`searchingTab`), and typing again returns to the whole-app list. Known limits: only the
   open Show's cards are searched (other Shows by name only), and the Library page's type filter still applies.
+- Ribbon swipes never turn the home pager (2026-12-19, `HomePagerScrollView.gestureRecognizerShouldBegin`,
+  `HomePagerSwipeRule`): a swipe that starts on anything that scrolls sideways by itself (a Show's docked ribbon, a Home
+  row, a zoomed website / PDF in the hero) stays with it. Before, reaching the end of a ribbon nudged the whole page.
+  Swipe on the grid, hero or empty space to change page. Its tests pass (full suite, 2026-12-19, shipped in TestFlight 2026121901); not yet tried by hand.
 - Web videos (2026-12-08, `WebVideoHeroPlayer`, `LiveHeaderView+WebVideo`): with nothing connected, a live YouTube / Vimeo /
   direct-file link plays in the hero, in the library video's slot, so transport, Freeze and teardown are shared
   (`libraryVideoPlaybackState` etc. answer for both). Fit (default) / Fill is ⋯ › Screen Fit on the card, stored in
@@ -462,3 +485,35 @@
   transport, also when the TV / AirPlay plays the video. The bubble lives in the window because the bar and hero clip.
   `LiveHeaderView.configure(with:)` hands the file over through `pendingScrubPreviewURL`; any other content clears it.
   No preview for YouTube / Vimeo (their players give apps no frames) or direct-file video links (not wired).
+- Eclipse Screens page (2026-12-15, `EclipseiPhone/Screens/`): Settings → Eclipse Screens lists the Eclipse Box screens
+  (`ScreensViewController`), a screen opens its remote (`ScreenRemoteViewController`: arrows, OK, Back, Blackout, the
+  published Menu as Play Now rows), the bell is Notify for one screen or all (`ScreenNotifyViewController`). It uses the
+  website's own server calls (repo `~/apps/eclipse-screens`, shapes in its `src/shared/api.ts`; keep `ScreensModels` in
+  step, new fields optional). **Debug and TestFlight builds only** (`ScreensConfig.isOffered`): Screens has no accounts
+  and no live copy, only the test copy at screens.eclipseapp.com behind one shared passcode, typed once and kept in the
+  Keychain (`screens.passcode`, sent as a bearer token). Do not offer it in App Store builds until accounts exist (owner's
+  call). To try it against a server on this Mac: launch with `-EclipseScreens.serverURL http://localhost:<port>` (a
+  local copy has no passcode unless `.dev.vars` sets SITE_PASSCODE, read at `vite build`). The remote says "still open"
+  every 2 s, so the box asks for presses often; bar buttons are rebuilt only when their inputs change, because the list
+  refreshes every 5 s and a rebuild closes an open menu. Not built yet: add a screen (the box's connect screen already
+  says "Open Eclipse on your Mac, iPhone or iPad… Add Screen"), upload from the phone, Publish, playlists, schedule.
+- Camera polish (2026-12-19): recording time is one clock, `CameraManager.recordingStartedAt` (set in `publishRecording`),
+  shown as a dark pill top centre of the Show hero (`LiveHeaderView.setCameraRecordingTime`) and in the full-screen camera,
+  so a movie started on the Show screen keeps its time when full screen opens. Only one blue card at a time in the
+  full-screen camera: while a Background / Quick Change still holds the TV and there is no earlier item to return to, the
+  first card is the camera without blue and a tap returns to the camera (`showsCameraBehindStill`). Save-as-preset uses the
+  save icon (`square.and.arrow.down`), not a bookmark. A tile's placeholder icon is dead centre when its name is drawn
+  under the card (`moveTitleBelowIfNeeded`). The Camera Frames sheet is gone: the Pictures sheet lists every frame
+  (hidden ones dimmed) and each own frame / picture has ⋯ (Hide from Camera / Show on Camera, Rename, Rotate, Delete;
+  pictures Replace… / Delete); + also has Frame from Files. The simulator has no camera, so recording (and the time pill)
+  can only be seen on a real phone.
+- Library tile pictures (2026-12-19, `TVLibraryStore`, `VideoPosterFrame`): a video that is dark all the way through gets
+  its brightest sampled frame as poster instead of none (those tiles stayed on the film icon and re-ran the whole poster
+  search on every redraw, holding up other tiles). A dark poster is trusted only with a `<hash>.final` marker beside its
+  JPEG (hand-picked in Choose Thumbnail, or the best the video has); without it a dark poster is rebuilt from the file.
+  After three failed tries an id goes in `failedDiskLoads` and is not asked for again until a file or picture arrives, the
+  library switches, or the app comes back to the front; the Library page then labels the tile "On Apple TV" or
+  "File Missing". "When Video Ends" is off the Library menu (owner's call; it is still stored per video, so a Show card's
+  choice follows the video into every Show). Choose Thumbnail makes one frame at a time with a 0.2 s seek tolerance
+  (unlimited tolerance always landed on a short clip's first frame), and shows no instruction or format text.
+  The full test suite passes with it (1849, 2026-12-19, TestFlight 2026121901); a look at the screens is still owed.

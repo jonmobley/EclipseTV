@@ -11,8 +11,9 @@ import UIKit
 /// Music, mirroring the Music circle in the trailing corner (owner's call
 /// 2026-11-26, replacing the "Camera" word on the tab row).
 ///
-/// Dark grey, never blue: blue means "on the TV", and the Music circle stays the
-/// one coloured control. While the phone camera is on the TV it wears a blue ring.
+/// Dark grey while idle: blue means "on the TV". While the phone camera is live
+/// the whole button turns blue (owner's call 2026-12-19; the earlier thin blue
+/// ring was easy to miss).
 final class HomeCameraButton: UIButton {
 
     /// Same size as the Music circle, so the two corners match.
@@ -50,9 +51,18 @@ final class HomeCameraButton: UIButton {
         return cardFrame.intersects(buttonFrame.insetBy(dx: -clearance, dy: -clearance))
     }
 
-    /// Blue ring while the phone camera is what the TV shows.
+    /// Fill colour: blue while the phone camera is live, dark grey otherwise.
+    static func fillColor(cameraLive: Bool) -> UIColor {
+        cameraLive ? .liveStroke : UIColor(white: 0.22, alpha: 0.96)
+    }
+
+    private(set) var isCameraOnTV = false
+
+    /// Solid blue while the phone camera is what the TV shows.
     func setCameraOnTV(_ onTV: Bool) {
-        layer.borderWidth = onTV ? 2.5 : 0
+        guard onTV != isCameraOnTV else { return }
+        isCameraOnTV = onTV
+        configuration?.baseBackgroundColor = Self.fillColor(cameraLive: onTV)
         accessibilityValue = onTV ? "On the TV" : nil
     }
 
@@ -65,12 +75,11 @@ final class HomeCameraButton: UIButton {
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
         )
         config.baseForegroundColor = .white
-        config.baseBackgroundColor = UIColor(white: 0.22, alpha: 0.96)
+        config.baseBackgroundColor = Self.fillColor(cameraLive: false)
         config.cornerStyle = .capsule
         configuration = config
 
         layer.cornerRadius = Self.side / 2
-        layer.borderColor = UIColor.liveStroke.cgColor
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0.28
         layer.shadowRadius = 12

@@ -51,3 +51,54 @@ struct GridCameraRibbonTests {
         ).isEmpty)
     }
 }
+
+/// Recording time shown over the live camera (Show hero and full-screen camera).
+struct CameraRecordingClockTests {
+
+    @Test func clockText() {
+        #expect(CameraManager.recordingClockText(elapsed: 0) == "0:00")
+        #expect(CameraManager.recordingClockText(elapsed: 7.9) == "0:07")
+        #expect(CameraManager.recordingClockText(elapsed: 754) == "12:34")
+        #expect(CameraManager.recordingClockText(elapsed: 3723) == "1:02:03")
+        #expect(CameraManager.recordingClockText(elapsed: -5) == "0:00")
+    }
+
+    /// The pill sits top centre of the hero while recording and leaves with it.
+    @MainActor @Test func heroShowsRecordingTimeTopCentre() throws {
+        let hero = LiveHeaderView(frame: CGRect(x: 0, y: 0, width: 360, height: 202))
+        hero.setCameraCaptureVisible(true, isRecording: false)
+        #expect(hero.cameraRecordingPill == nil)
+
+        hero.setCameraRecordingTime(since: Date().addingTimeInterval(-65))
+        hero.layoutIfNeeded()
+        let pill = try #require(hero.cameraRecordingPill)
+        #expect(hero.cameraRecordingLabel?.text == "1:05")
+        #expect(abs(pill.center.x - hero.bounds.midX) < 1)
+        #expect(pill.frame.minY < 20)
+
+        hero.setCameraCaptureVisible(false)
+        #expect(hero.cameraRecordingPill == nil)
+        #expect(hero.cameraRecordingTick == nil)
+    }
+}
+
+/// The Pictures sheet is the one place for frames (the Camera Frames sheet is gone).
+struct CameraPicturesSheetMergeTests {
+
+    /// A frame that is on wears the blue ON badge; the tile outline stays grey.
+    @MainActor @Test func onBadgeIsBlue() {
+        #expect(CameraFrameOnBadge().backgroundColor == .liveStroke)
+        #expect(CameraFrameRibbonCell.showsLiveOutline(isOn: true, isFrame: true) == false)
+    }
+
+    /// A frame hidden from the camera screen stays in the sheet, dimmed.
+    @MainActor @Test func hiddenFrameIsDimmedAndResetOnReuse() {
+        let cell = CameraFrameRibbonCell(frame: CGRect(x: 0, y: 0, width: 110, height: 62))
+        cell.configure(image: nil, isOn: false, isFrame: true)
+        cell.setHiddenFromCamera(true)
+        #expect(cell.accessibilityValue == "Hidden from camera")
+        cell.prepareForReuse()
+        cell.configure(image: nil, isOn: false, isFrame: true)
+        #expect(cell.accessibilityValue == "Off")
+    }
+}

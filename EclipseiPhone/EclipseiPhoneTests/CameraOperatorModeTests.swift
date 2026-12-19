@@ -56,6 +56,12 @@ struct CameraOperatorModeTests {
         #expect(CameraOperatorChromeText.pill(for: .live)?.title == "● Live")
     }
 
+    @Test func exitSaysWhatLeavingDoes() {
+        #expect(CameraOperatorChromeText.exitMessage(for: .off).contains("Home"))
+        #expect(CameraOperatorChromeText.exitMessage(for: .linked).contains("Mac"))
+        #expect(CameraOperatorChromeText.exitMessage(for: .live).contains("Mac"))
+    }
+
     @Test func settingsExplainWhereTheQRCodeIs() {
         #expect(CameraOperatorChromeText.settingsFooter(for: .off).contains("Phone Camera"))
     }

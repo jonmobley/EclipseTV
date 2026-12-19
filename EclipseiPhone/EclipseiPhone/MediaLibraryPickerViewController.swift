@@ -107,6 +107,23 @@ final class MediaLibraryPickerViewController: UIViewController {
     let emptyLabel = UILabel()
     private var thumbRetryWork: DispatchWorkItem?
     var addButton: UIBarButtonItem?
+    /// Add to Library (Photos & Videos, Website, PDF). Shown where no Home header
+    /// "+" covers this page: the iPad Library destination, or Home's Media Library.
+    var libraryAddMenu: UIMenu? {
+        didSet { if isViewLoaded { updateRightBarButtons(searchActive: navigationItem.searchController != nil) } }
+    }
+    lazy var libraryAddButton: UIBarButtonItem = {
+        let item = UIBarButtonItem(systemItem: .add, menu: libraryAddMenu)
+        item.accessibilityLabel = "Add to Library"
+        return item
+    }()
+    /// The page's own "+" shows: not under the Home header's, and not while
+    /// picking for a Show (its Add would sit beside it), except on the iPad
+    /// destination tabs, where this page stands in for the Library tab.
+    var showsLibraryAddButton: Bool {
+        libraryAddMenu != nil && !isHomeTabPage
+            && (!isAddToShowMode || usesInstantTransition)
+    }
     let searchBarButton: UIBarButtonItem = {
         let item = UIBarButtonItem(
             image: UIImage(systemName: "magnifyingglass"),
@@ -500,6 +517,17 @@ final class MediaLibraryPickerViewController: UIViewController {
         }
     }
 
+    /// Why a tile has no picture, once loading has given up: the file is only on the
+    /// Apple TV, or it is gone. Nil while a picture may still arrive, and for iCloud
+    /// rows, which already say "In iCloud".
+    func missingPictureNote(for item: LibraryItemDTO) -> String? {
+        guard item.isAvailable != false,
+              TVLibraryStore.shared.thumbnailLoadFailed(for: item.id),
+              LocalMediaStore.shared.localURL(forId: item.id) == nil
+        else { return nil }
+        return TVLibraryStore.shared.isListedByAppleTV(item.id) ? "On Apple TV" : "File Missing"
+    }
+
     /// Reloads once after disk thumbnails may have arrived (store uses a sole delegate).
     private func scheduleThumbnailRetry() {
         thumbRetryWork?.cancel()
@@ -551,11 +579,13 @@ extension MediaLibraryPickerViewController: UICollectionViewDataSource {
         switch item {
         case .media(let id):
             if let libraryItem = TVLibraryStore.shared.items.first(where: { $0.id == id }) {
-                cell.configure(
-                    with: libraryItem,
-                    thumbnail: TVLibraryStore.shared.thumbnail(for: id),
-                    isLive: false
-                )
+                let thumbnail = TVLibraryStore.shared.thumbnail(for: id)
+                // Keeps this tile's picture through a memory purge while it is on screen.
+                TVLibraryStore.shared.pinVisibleThumbnailId(id)
+                cell.configure(with: libraryItem, thumbnail: thumbnail, isLive: false)
+                if thumbnail == nil, let note = missingPictureNote(for: libraryItem) {
+                    cell.setMissingPictureNote(note)
+                }
                 if !isAddToShowMode {
                     cell.setMoreMenu(mediaLibraryMenu(for: libraryItem))
                 }

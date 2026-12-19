@@ -88,10 +88,8 @@ extension CameraSettingsViewController {
     /// Asks once so a stray tap doesn't drop the Mac's camera mid-show.
     func confirmExitCameraMode() {
         confirm(
-            title: "Exit Camera Mode?",
-            message: CameraOperatorMode.shared.macStatus.isLinkedOrTrying
-                ? "This phone stops sending its camera to the Mac."
-                : "Goes back to the Home screen.",
+            title: CameraOperatorChromeText.exitTitle,
+            message: CameraOperatorChromeText.exitMessage(for: CameraOperatorMode.shared.macStatus),
             action: "Exit"
         ) { [weak self] in
             self?.cameraModeActions?.exit()

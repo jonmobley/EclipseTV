@@ -58,6 +58,8 @@ extension PresentationViewController: WKNavigationDelegate {
             teardownWebKeepingContainerVisible()
         }
 
+        parkedWebTeardown?.cancel()
+        parkedWebTeardown = nil
         webContainer.isHidden = false
         adoptIncomingWebView(loadedWith: url)
         let view = ensureWebView()
@@ -122,8 +124,47 @@ extension PresentationViewController: WKNavigationDelegate {
         webView?.bounds = .zero
     }
 
+    /// How long a website the output left stays loaded for a return.
+    static let parkedWebLifetime: TimeInterval = 180
+
+    /// The output left a website: hide its page (media paused) instead of
+    /// destroying it, so going back to the same site is instant and keeps its
+    /// place. Dropped after `parkedWebLifetime`, under memory pressure, or when
+    /// another site replaces it.
+    func parkWebForReturn() {
+        guard webVideoLink == nil, let parked = webView else {
+            teardownWeb()
+            return
+        }
+        parked.pauseAllMediaPlayback(completionHandler: nil)
+        hideWeb()
+        switch presentedSource?.content {
+        case .web:
+            presentedSource = nil
+        default:
+            break
+        }
+        parkedWebTeardown?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.webView === parked, self.webContainer.isHidden,
+                  self.incomingWebView !== parked
+            else { return }
+            self.teardownWeb()
+        }
+        parkedWebTeardown = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.parkedWebLifetime, execute: work)
+    }
+
+    /// Memory pressure: a parked website is the first thing to go.
+    func dropParkedWebIfHidden() {
+        guard webView != nil, webContainer.isHidden, incomingWebView == nil else { return }
+        teardownWeb()
+    }
+
     /// Tears down the web view entirely (Stop / clear).
     func teardownWeb() {
+        parkedWebTeardown?.cancel()
+        parkedWebTeardown = nil
         webView?.stopLoading()
         webView?.loadHTMLString("", baseURL: nil)
         webView?.removeFromSuperview()

@@ -222,7 +222,9 @@ extension CameraLiveViewController {
     func syncRecordingTimer() {
         if CameraManager.shared.isRecording {
             if recordingStartedAt == nil {
-                recordingStartedAt = Date()
+                // The manager's clock, so a movie started from the Show screen
+                // keeps its time when this screen opens over it.
+                recordingStartedAt = CameraManager.shared.recordingStartedAt ?? Date()
             }
             recordingTimerPillView.isHidden = false
             updateRecordingTimerLabel()
@@ -249,10 +251,9 @@ extension CameraLiveViewController {
 
     private func updateRecordingTimerLabel() {
         if let start = recordingStartedAt {
-            let elapsed = max(0, Int(Date().timeIntervalSince(start)))
-            let minutes = elapsed / 60
-            let seconds = elapsed % 60
-            recordingTimerLabel.text = String(format: "%d:%02d", minutes, seconds)
+            recordingTimerLabel.text = CameraManager.recordingClockText(
+                elapsed: Date().timeIntervalSince(start)
+            )
         } else {
             recordingTimerLabel.text = "0:00"
         }

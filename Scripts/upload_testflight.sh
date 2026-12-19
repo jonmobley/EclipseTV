@@ -11,8 +11,10 @@
 #
 # Signing: the "Apple Distribution: Jonathan Mobley (2YBTPD32DW)" certificate in this
 # Mac's login keychain (cert 9W52VA48F9, expires 2027-11-14) plus the App Store profiles
-# "Eclipse iPhone App Store (Mac CLI)" and "Eclipse Apple TV App Store (Mac CLI)" (UUIDs
-# below, same expiry). Backup of the cert and
+# "Eclipse iPhone App Store (Mac CLI, links)" and "Eclipse Apple TV App Store (Mac CLI)" (UUIDs
+# below, same expiry). The iPhone one was remade 2026-12-15 when Associated Domains
+# (applinks:moxieapps.io, the Apple TV's scan-to-connect QR code) was switched on; the
+# older "Eclipse iPhone App Store (Mac CLI)" lacks that permission and can no longer sign it. Backup of the cert and
 # its key: vault Moxie, APPLE_DISTRIBUTION_2YBTPD32DW_P12_B64 / _P12_PASSWORD.
 # Upload: the App Store Connect key "Moxie Builder" from vault Moxie (never printed).
 #
@@ -25,7 +27,7 @@ ARCHIVE="${1:?usage: upload_testflight.sh <archive> [--validate-only]}"
 MODE="${2:-}"
 BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleIdentifier' "$ARCHIVE/Info.plist")"
 case "$BUNDLE_ID" in
-    com.mobleypro.eclipse.EclipseiPhone) PROFILE_UUID="71a1beaf-5878-4b6a-b58f-f53061a6454c"; PLATFORM=ios ;;
+    com.mobleypro.eclipse.EclipseiPhone) PROFILE_UUID="9707b034-1eaf-4a47-aa0f-159c9877f65b"; PLATFORM=ios ;;
     com.mobleypro.eclipse.EclipseTV)     PROFILE_UUID="187cf52c-4be0-46a1-8c7e-6854b04f718c"; PLATFORM=appletvos ;;
     *) echo "error: no App Store profile set up for $BUNDLE_ID" >&2; exit 1 ;;
 esac

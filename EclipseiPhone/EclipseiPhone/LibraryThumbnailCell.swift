@@ -42,6 +42,8 @@ final class LibraryThumbnailCell: UICollectionViewCell {
     /// Last content type applied; visibility can hide the overlay without clearing this.
     var contentTypeIcon: ThumbnailTypeIcon?
     let durationLabel = PaddedLabel()
+    /// True while the pill shows the muted-speaker glyph (a video with Mute on).
+    private(set) var isMutedBadgeShown = false
     /// Large monospaced clock for Countdown tiles (set duration / remaining).
     let countdownTimeLabel = UILabel()
     private let unavailableBadge = PaddedLabel()
@@ -60,8 +62,9 @@ final class LibraryThumbnailCell: UICollectionViewCell {
     let moreButton = ScrollSafeMenuButton(type: .system)
     /// Clears a parked mid-play leave without going live.
     let rewindButton = UIButton(type: .system)
-    /// Nudged up when a caption sits under the glyph; 0 for + -only add tiles.
-    private var placeholderCenterY: NSLayoutConstraint!
+    /// Nudged up when a caption sits under the glyph inside the card; 0 for + -only
+    /// add tiles and for tiles whose name is drawn below the card.
+    var placeholderCenterY: NSLayoutConstraint!
     var captionLeadingToCard: NSLayoutConstraint!
     var captionLeadingToRewind: NSLayoutConstraint!
     var captionTrailingToCard: NSLayoutConstraint!
@@ -251,6 +254,14 @@ final class LibraryThumbnailCell: UICollectionViewCell {
     /// - Parameter showsTypeIcon: False for the live-slideshow ribbon (all stills).
     /// - Parameter thumbnailContentMode: Framing for the tile. Defaults to the
     ///   item's Screen Fit. Video honours Fit / Fill but never a custom crop.
+    /// Bottom pill for a tile that has nothing to draw, saying why. Call after
+    /// `configure`, which hides it again.
+    func setMissingPictureNote(_ text: String) {
+        unavailableBadge.text = text
+        unavailableBadge.isHidden = false
+        accessibilityLabel = [accessibilityLabel, text].compactMap { $0 }.joined(separator: ", ")
+    }
+
     func configure(
         with item: LibraryItemDTO,
         thumbnail: UIImage?,
@@ -270,7 +281,9 @@ final class LibraryThumbnailCell: UICollectionViewCell {
         resetChrome()
         configuredMediaId = item.id
         configuredSourceImage = image
-        cardView.backgroundColor = item.isVideo
+        // A video with no poster yet gets the same grey card as a photo: a black card
+        // on the black page looked like a hole in the grid.
+        cardView.backgroundColor = (item.isVideo && image != nil)
             ? .black
             : .secondarySystemBackground
 
@@ -299,8 +312,17 @@ final class LibraryThumbnailCell: UICollectionViewCell {
             setTypeIcon(.media(isVideo: item.isVideo))
         }
 
-        if !isUnavailable, item.isVideo, item.duration > 0 {
-            durationLabel.text = Self.formatDuration(item.duration)
+        let isMuted = item.isVideo && (item.isMuted ?? false)
+        isMutedBadgeShown = false
+        if !isUnavailable, item.isVideo, item.duration > 0 || isMuted {
+            let time = item.duration > 0 ? Self.formatDuration(item.duration) : nil
+            if isMuted {
+                durationLabel.attributedText = Self.mutedPillText(time: time, font: durationLabel.font)
+                isMutedBadgeShown = true
+            } else {
+                durationLabel.attributedText = nil
+                durationLabel.text = time
+            }
             durationLabel.isHidden = false
             raiseDurationOverlay()
         }
@@ -314,6 +336,7 @@ final class LibraryThumbnailCell: UICollectionViewCell {
         var a11y = MediaTitleStore.title(forId: item.id) ?? item.name
         if item.isVideo {
             a11y += ", video"
+            if isMuted { a11y += ", muted" }
             if item.duration > 0 {
                 a11y += ", \(Self.formatDuration(item.duration))"
             }
@@ -506,11 +529,33 @@ final class LibraryThumbnailCell: UICollectionViewCell {
 
     /// Visible duration pill text, or nil when the overlay is hidden.
     var durationOverlayText: String? {
-        durationLabel.isHidden ? nil : durationLabel.text
+        guard !durationLabel.isHidden else { return nil }
+        // A muted video's pill starts with the speaker glyph (an attachment character).
+        let time = (durationLabel.text ?? "")
+            .replacingOccurrences(of: "\u{FFFC}", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        return time.isEmpty ? nil : time
+    }
+
+    /// Muted-speaker glyph, then the running time when there is one. Shares the
+    /// duration pill so the caption keeps clear of it with no extra layout.
+    static func mutedPillText(time: String?, font: UIFont) -> NSAttributedString {
+        let config = UIImage.SymbolConfiguration(font: font)
+        let glyph = UIImage(systemName: "speaker.slash.fill", withConfiguration: config)?
+            .withTintColor(.white, renderingMode: .alwaysOriginal)
+        let text = NSMutableAttributedString()
+        if let glyph {
+            text.append(NSAttributedString(attachment: NSTextAttachment(image: glyph)))
+        }
+        if let time {
+            text.append(NSAttributedString(string: (glyph == nil ? "" : " ") + time))
+        }
+        return text
     }
 
     /// Clears duration / unavailable / type-icon chrome used only by media cells.
     func hideMediaBadges() {
+        isMutedBadgeShown = false
         durationLabel.isHidden = true
         unavailableBadge.isHidden = true
         setTypeIcon(nil)

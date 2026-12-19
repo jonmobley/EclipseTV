@@ -197,8 +197,8 @@ extension CameraLiveViewController: UICollectionViewDataSource, UICollectionView
 
 /// Marks a frame that is switched on over the camera picture.
 ///
-/// Frames never take the blue outline: blue means "on the TV", and a frame is
-/// only a layer on the camera, which may not be on the TV at all (2026-11-23).
+/// The badge is blue (owner's call 2026-12-19); the tile itself still never
+/// takes the blue outline, which marks the one thing the TV shows.
 final class CameraFrameOnBadge: UIView {
     private let iconView = UIImageView()
     private let label = UILabel()
@@ -206,7 +206,7 @@ final class CameraFrameOnBadge: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = UIColor.black.withAlphaComponent(0.65)
+        backgroundColor = .liveStroke
         layer.cornerCurve = .continuous
         isUserInteractionEnabled = false
         let config = UIImage.SymbolConfiguration(pointSize: 10, weight: .bold)
@@ -300,6 +300,15 @@ final class CameraFrameRibbonCell: UICollectionViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         setMoreMenu(nil)
+        setHiddenFromCamera(false)
+    }
+
+    /// Dims a frame that is kept but not shown on the camera screen (Pictures sheet).
+    func setHiddenFromCamera(_ hidden: Bool) {
+        imageView.alpha = hidden ? 0.4 : 1
+        if hidden {
+            accessibilityValue = "Hidden from camera"
+        }
     }
 
     /// Shows the ⋯ menu (`nil` hides it).

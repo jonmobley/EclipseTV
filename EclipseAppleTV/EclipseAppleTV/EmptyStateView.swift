@@ -58,7 +58,7 @@ class EmptyStateView: UIView {
     
     private let bodyLabel: UILabel = {
         let label = UILabel()
-        label.text = "Open the Eclipse iPhone app, enter the pairing code below, and send media. Shows from your phone appear here as albums."
+        label.text = "Scan the code with your iPhone camera, or open the Eclipse iPhone app and enter the pairing code below. Shows from your phone appear here as albums."
         label.font = UIFont.systemFont(ofSize: 42, weight: .regular)
         label.textColor = .lightGray
         label.textAlignment = .center
@@ -94,7 +94,7 @@ class EmptyStateView: UIView {
         imageView.image = EmptyStateView.makeQRCode(for: EmptyStateView.iPhoneAppURL)
         imageView.translatesAutoresizingMaskIntoConstraints = false
         imageView.isAccessibilityElement = true
-        imageView.accessibilityLabel = "QR code to open Eclipse on iPhone"
+        imageView.accessibilityLabel = "QR code that connects an iPhone to this Apple TV"
         return imageView
     }()
     
@@ -278,8 +278,11 @@ class EmptyStateView: UIView {
         guard PeerPairing.isValidPIN(normalized) else {
             pairingCodeLabel.text = "------"
             pairingCodeLabel.accessibilityLabel = "Pairing Code unavailable"
+            qrCodeImageView.image = EmptyStateView.makeQRCode(for: EmptyStateView.iPhoneAppURL)
             return
         }
+        // The QR code carries the code too, so an iPhone with Eclipse connects straight from the camera.
+        qrCodeImageView.image = EmptyStateView.makeQRCode(for: EmptyStateView.connectURL(code: normalized, tvName: UIDevice.current.name))
         let mid = normalized.index(normalized.startIndex, offsetBy: 3)
         pairingCodeLabel.text = "\(normalized[..<mid]) \(normalized[mid...])"
         pairingCodeLabel.accessibilityLabel = "Pairing Code \(normalized)"
@@ -325,6 +328,18 @@ extension EmptyStateView {
     /// Where the on-screen QR code sends an iPhone: the Eclipse iPhone page, which links
     /// to the App Store. A page we control, so the link can change without a TV update.
     static let iPhoneAppURL = "https://moxieapps.io/eclipse/iphone"
+
+    /// The same page with this TV's pairing code and name after the "#" (never sent to the
+    /// web server): `https://moxieapps.io/eclipse/iphone#c=123456&tv=Living%20Room`. With the
+    /// Eclipse iPhone app installed, the camera opens the app, which connects to this TV with
+    /// that code (`TVConnectLink` in the iPhone app reads it). Without the app, it is the page.
+    static func connectURL(code: String, tvName: String) -> String {
+        // Everything but plain letters, digits and - . _ ~ is encoded, so a TV called
+        // "Den & Kitchen" or "Salón" reads back whole on the phone.
+        let plain = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+        let encode = { (value: String) in value.addingPercentEncoding(withAllowedCharacters: plain) ?? "" }
+        return iPhoneAppURL + "#c=" + encode(code) + "&tv=" + encode(tvName)
+    }
 
     /// Renders `string` as a crisp black-on-white QR code.
     static func makeQRCode(for string: String) -> UIImage? {

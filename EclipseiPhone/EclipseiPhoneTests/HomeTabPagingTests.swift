@@ -242,6 +242,20 @@ struct HomeHeaderBarTabStripTests {
         #expect(bar.tabStrip.selected == .music)
     }
 
+    /// The Camera button is solid blue while the camera is live, grey otherwise.
+    @Test func cameraButtonTurnsBlueWhileCameraIsLive() {
+        let button = HomeCameraButton()
+        let grey = HomeCameraButton.fillColor(cameraLive: false)
+        #expect(button.configuration?.baseBackgroundColor == grey)
+        button.setCameraOnTV(true)
+        #expect(button.configuration?.baseBackgroundColor == UIColor.liveStroke)
+        #expect(button.accessibilityValue == "On the TV")
+        #expect(button.layer.borderWidth == 0)
+        button.setCameraOnTV(false)
+        #expect(button.configuration?.baseBackgroundColor == grey)
+        #expect(button.accessibilityValue == nil)
+    }
+
     /// The Camera button gives way to the music card only when the card would
     /// reach it, and always while arranging, selecting or searching.
     @Test func cameraButtonStepsAsideOnlyWhenCovered() {

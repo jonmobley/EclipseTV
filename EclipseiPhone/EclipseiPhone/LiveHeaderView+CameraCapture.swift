@@ -21,13 +21,47 @@ extension LiveHeaderView {
         guard visible else {
             cameraCaptureStack?.removeFromSuperview()
             cameraCaptureStack = nil
+            setCameraRecordingTime(since: nil)
             return
         }
         if cameraCaptureStack == nil {
             installCameraCaptureStack()
         }
         applyRecordAppearance(isRecording: isRecording)
+        setCameraRecordingTime(
+            since: isRecording ? (CameraManager.shared.recordingStartedAt ?? Date()) : nil
+        )
         bringCameraCaptureChromeToFront()
+    }
+
+    /// Recording time in a dark capsule at the top centre of the picture, the same
+    /// pill the full-screen camera shows. `nil` removes it.
+    func setCameraRecordingTime(since start: Date?) {
+        guard let start else {
+            cameraRecordingTick?.invalidate()
+            cameraRecordingTick = nil
+            cameraRecordingPill?.removeFromSuperview()
+            cameraRecordingPill = nil
+            cameraRecordingLabel = nil
+            return
+        }
+        if cameraRecordingPill == nil {
+            installCameraRecordingPill()
+        }
+        let update = { [weak self] in
+            let text = CameraManager.recordingClockText(elapsed: Date().timeIntervalSince(start))
+            guard let label = self?.cameraRecordingLabel, label.text != text else { return }
+            label.text = text
+            self?.cameraRecordingPill?.accessibilityValue = text
+        }
+        update()
+        cameraRecordingTick?.invalidate()
+        let tick = Timer(timeInterval: 0.25, repeats: true) { _ in
+            MainActor.assumeIsolated { update() }
+        }
+        // `.common` so the time keeps counting while the grid scrolls.
+        RunLoop.main.add(tick, forMode: .common)
+        cameraRecordingTick = tick
     }
 
     /// Brief black flash over the hero (shutter feedback).
@@ -53,6 +87,9 @@ extension LiveHeaderView {
     func bringCameraCaptureChromeToFront() {
         guard let stack = cameraCaptureStack else { return }
         bringSubviewToFront(stack)
+        if let pill = cameraRecordingPill {
+            bringSubviewToFront(pill)
+        }
     }
 
     // MARK: - Private
@@ -84,6 +121,37 @@ extension LiveHeaderView {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10)
         ])
         cameraCaptureStack = stack
+    }
+
+    private func installCameraRecordingPill() {
+        let label = UILabel()
+        label.font = .monospacedDigitSystemFont(ofSize: 13, weight: .semibold)
+        label.textColor = .white
+        label.textAlignment = .center
+        label.translatesAutoresizingMaskIntoConstraints = false
+
+        let pill = UIView()
+        pill.backgroundColor = UIColor.black.withAlphaComponent(0.55)
+        pill.layer.cornerRadius = 13
+        pill.clipsToBounds = true
+        pill.isUserInteractionEnabled = false
+        pill.isAccessibilityElement = true
+        pill.accessibilityLabel = "Recording time"
+        pill.accessibilityTraits = .updatesFrequently
+        pill.translatesAutoresizingMaskIntoConstraints = false
+        pill.addSubview(label)
+        addSubview(pill)
+        NSLayoutConstraint.activate([
+            pill.centerXAnchor.constraint(equalTo: centerXAnchor),
+            pill.topAnchor.constraint(equalTo: topAnchor, constant: 12),
+            pill.heightAnchor.constraint(equalToConstant: 26),
+            pill.widthAnchor.constraint(greaterThanOrEqualToConstant: 52),
+            label.leadingAnchor.constraint(equalTo: pill.leadingAnchor, constant: 10),
+            label.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -10),
+            label.centerYAnchor.constraint(equalTo: pill.centerYAnchor)
+        ])
+        cameraRecordingPill = pill
+        cameraRecordingLabel = label
     }
 
     private func makeCaptureButton(tag: Int, action: @escaping () -> Void) -> UIButton {

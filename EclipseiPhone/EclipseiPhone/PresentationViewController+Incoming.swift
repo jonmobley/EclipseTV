@@ -286,6 +286,8 @@ extension PresentationViewController {
     /// loads a fresh view, which `showWeb` adopts as primary on commit.
     private func installIncomingWeb(url: URL, generation: Int) {
         if let primary = webView, webRequestedURL == url {
+            parkedWebTeardown?.cancel()
+            parkedWebTeardown = nil
             primary.removeFromSuperview()
             incomingWebView = primary
             transitionOverlayContainer.addSubview(primary)

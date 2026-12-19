@@ -9,6 +9,7 @@ import EclipsePhoneCameraProtocol
 import ObjectiveC
 import PhotosUI
 import UIKit
+import UniformTypeIdentifiers
 
 // MARK: - CameraPictureAdding
 
@@ -105,6 +106,41 @@ final class CameraPhotoPicker: NSObject, PHPickerViewControllerDelegate {
             guard let image = object as? UIImage else { return }
             Task { @MainActor in completion(image) }
         }
+    }
+}
+
+// MARK: - CameraFrameFilePicker
+
+/// Files picker for frame images (PNG with transparency is the usual case).
+final class CameraFrameFilePicker: NSObject, UIDocumentPickerDelegate {
+
+    private static var key: UInt8 = 0
+    private let completion: @MainActor (UIImage) -> Void
+
+    private init(completion: @escaping @MainActor (UIImage) -> Void) {
+        self.completion = completion
+    }
+
+    /// Presents Files over `presenter`; `completion` runs once per image chosen.
+    @MainActor
+    static func present(from presenter: UIViewController, completion: @escaping @MainActor (UIImage) -> Void) {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.png, .jpeg, .webP, .image])
+        picker.allowsMultipleSelection = true
+        let handler = CameraFrameFilePicker(completion: completion)
+        picker.delegate = handler
+        objc_setAssociatedObject(picker, &key, handler, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        presenter.present(picker, animated: true)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        var images: [UIImage] = []
+        for url in urls {
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            if let image = UIImage(contentsOfFile: url.path) { images.append(image) }
+        }
+        let completion = completion
+        Task { @MainActor in images.forEach { completion($0) } }
     }
 }
 

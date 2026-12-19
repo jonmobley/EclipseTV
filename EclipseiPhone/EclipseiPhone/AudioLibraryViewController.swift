@@ -23,7 +23,7 @@ final class AudioLibraryViewController: UITableViewController {
     /// When true, lives as the home Music page (swipe from Library) instead of a modal.
     private let isEmbedded: Bool
     private lazy var addBarButton = UIBarButtonItem(
-        barButtonSystemItem: .add, target: self, action: #selector(addTapped)
+        systemItem: .add, menu: makeAddMenu()
     )
 
     var onAddMusic: (() -> Void)?
@@ -60,11 +60,10 @@ final class AudioLibraryViewController: UITableViewController {
             : playlistStore.playlists
     }
 
-    /// Tracks on screen: all of them, or the ones matching the search.
+    /// Tracks on screen, in the chosen sort: all of them, or the ones matching the search.
     private var shownTracks: [AudioTrack] {
-        isSearching
-            ? trackStore.tracks.filter { matchesSearch($0.title) }
-            : trackStore.tracks
+        let sorted = MusicTrackSort.current.sorted(trackStore.tracks)
+        return isSearching ? sorted.filter { matchesSearch($0.title) } : sorted
     }
 
     /// Called when reordering starts or ends, so a host that hides this page's bar
@@ -107,6 +106,10 @@ final class AudioLibraryViewController: UITableViewController {
         updateLeftBarButton()
         updateRightBarButton()
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: cellReuseId)
+        tableView.register(
+            MusicSectionHeaderView.self,
+            forHeaderFooterViewReuseIdentifier: MusicSectionHeaderView.reuseId
+        )
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 52
         editButtonItem.accessibilityHint = "Reorder tracks"
@@ -124,6 +127,19 @@ final class AudioLibraryViewController: UITableViewController {
             self, selector: #selector(playerDidChange),
             name: AudioPlayerController.didChangeNotification, object: nil
         )
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(sortDidChange),
+            name: MusicTrackSort.didChangeNotification, object: nil
+        )
+    }
+
+    /// Dragging rows only means something in Custom Order, so any other sort ends it.
+    @objc private func sortDidChange() {
+        if isEditing, !MusicTrackSort.current.allowsManualOrder {
+            setEditing(false, animated: false)
+        } else {
+            tableView.reloadData()
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -180,30 +196,23 @@ final class AudioLibraryViewController: UITableViewController {
         reload()
     }
 
-    @objc private func addTapped() {
-        presentAddMenu(from: nil)
-    }
-
-    /// Add Music / New Playlist. `anchor` is the control that asked, when it is
-    /// not this page's own "+" (the Home header's, on the Music tab).
-    func presentAddMenu(from anchor: UIView?) {
-        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        sheet.addAction(UIAlertAction(title: "Add Music", style: .default) { [weak self] _ in
-            self?.onAddMusic?()
-        })
-        sheet.addAction(UIAlertAction(title: "New Playlist", style: .default) { [weak self] _ in
-            self?.promptNewPlaylist()
-        })
-        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        if let popover = sheet.popoverPresentationController {
-            if let anchor {
-                popover.sourceView = anchor
-                popover.sourceRect = anchor.bounds
-            } else {
-                popover.barButtonItem = navigationItem.rightBarButtonItem
-            }
-        }
-        present(sheet, animated: true)
+    /// Add Music / New Playlist: this page's "+" and the Home header's "+"
+    /// on the Music tab.
+    func makeAddMenu() -> UIMenu {
+        UIMenu(children: [
+            UIAction(
+                title: "Add Music",
+                image: UIImage(systemName: "music.note")
+            ) { [weak self] _ in
+                self?.onAddMusic?()
+            },
+            UIAction(
+                title: "New Playlist",
+                image: UIImage(systemName: "music.note.list")
+            ) { [weak self] _ in
+                self?.promptNewPlaylist()
+            },
+        ])
     }
 
     private func promptNewPlaylist() {
@@ -255,9 +264,48 @@ final class AudioLibraryViewController: UITableViewController {
         navigationItem.rightBarButtonItem = isEditing ? editButtonItem : addBarButton
     }
 
+    private var canArrangeTracks: Bool {
+        MusicTrackSort.current.allowsManualOrder
+            && trackStore.tracks.count >= 2
+            && !isSearching
+    }
+
     private func beginArrangingTracks() {
-        guard trackStore.tracks.count >= 2, !isSearching else { return }
+        guard canArrangeTracks else { return }
         setEditing(true, animated: true)
+    }
+
+    /// Sort choices for the Tracks heading, plus Edit Order while in Custom Order.
+    /// Built on open, so the checkmark and Edit Order always match the current state.
+    private func makeSortMenu() -> UIMenu {
+        UIMenu(children: [
+            UIDeferredMenuElement.uncached { [weak self] completion in
+                completion(self?.sortMenuElements() ?? [])
+            }
+        ])
+    }
+
+    private func sortMenuElements() -> [UIMenuElement] {
+        let current = MusicTrackSort.current
+        let choices = MusicTrackSort.allCases.map { sort in
+            UIAction(title: sort.title, state: sort == current ? .on : .off) { _ in
+                MusicTrackSort.current = sort
+            }
+        }
+        var elements: [UIMenuElement] = [
+            UIMenu(title: "Sort By", options: .displayInline, children: choices)
+        ]
+        if current.allowsManualOrder {
+            let edit = UIAction(
+                title: "Edit Order",
+                image: UIImage(systemName: "arrow.up.arrow.down"),
+                attributes: canArrangeTracks ? [] : [.disabled]
+            ) { [weak self] _ in
+                self?.beginArrangingTracks()
+            }
+            elements.append(UIMenu(options: .displayInline, children: [edit]))
+        }
+        return elements
     }
 
     // MARK: - Table
@@ -277,11 +325,23 @@ final class AudioLibraryViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView,
-                            titleForHeaderInSection section: Int) -> String? {
+                            viewForHeaderInSection section: Int) -> UIView? {
+        guard let header = tableView.dequeueReusableHeaderFooterView(
+            withIdentifier: MusicSectionHeaderView.reuseId
+        ) as? MusicSectionHeaderView else { return nil }
         switch Section(rawValue: section)! {
-        case .playlists: return "Playlists"
-        case .tracks: return "Tracks"
+        case .playlists:
+            header.configure(title: "Playlists", sort: nil, menu: nil)
+        case .tracks:
+            // Sorting one song is nothing; while dragging rows the order is being set.
+            let offersSort = trackStore.tracks.count >= 2 && !isEditing
+            header.configure(
+                title: "Tracks",
+                sort: offersSort ? MusicTrackSort.current : nil,
+                menu: offersSort ? makeSortMenu() : nil
+            )
         }
+        return header
     }
 
     override func tableView(_ tableView: UITableView,
@@ -391,7 +451,7 @@ final class AudioLibraryViewController: UITableViewController {
                             canMoveRowAt indexPath: IndexPath) -> Bool {
         isEditing
             && Section(rawValue: indexPath.section) == .tracks
-            && trackStore.tracks.count >= 2
+            && canArrangeTracks
     }
 
     override func tableView(
@@ -553,15 +613,9 @@ final class AudioLibraryViewController: UITableViewController {
     }
 
     /// Long-press menu for a library track (Play is row tap, not listed here).
-    /// Play Next / Add to Queue lead it while music is loaded.
+    /// Play Next / Add to Queue lead it while music is loaded. Reordering the list is
+    /// not here: it acts on every song, so it is Edit Order in the Tracks Sort menu.
     private func trackMoreMenu(for track: AudioTrack) -> UIMenu {
-        let arrange = UIAction(
-            title: "Arrange",
-            image: UIImage(systemName: "arrow.up.arrow.down"),
-            attributes: trackStore.tracks.count < 2 ? [.disabled] : []
-        ) { [weak self] _ in
-            self?.beginArrangingTracks()
-        }
         let add = UIAction(
             title: "Add to Playlist",
             image: UIImage(systemName: "text.badge.plus")
@@ -572,7 +626,7 @@ final class AudioLibraryViewController: UITableViewController {
         if let queue = AudioQueueActions.menuSection(for: track.id, host: self) {
             children.append(queue)
         }
-        children.append(contentsOf: [arrange, add])
+        children.append(add)
         if !track.isProtected {
             let rename = UIAction(
                 title: "Rename",

@@ -162,11 +162,9 @@ extension MediaLibraryPickerViewController {
     func videoLibraryActions(for item: LibraryItemDTO) -> [UIMenuElement] {
         guard item.isVideo, item.isAvailable != false else { return [] }
         let muted = item.isMuted ?? false
+        // No "When Video Ends" here (owner's call, 2026-12-19): it is set on the
+        // video's card in a Show.
         var actions: [UIMenuElement] = [
-            VideoEndAction.menu(current: item.videoEndAction) { [weak self] choice in
-                self?.onApplyVideoEndAction?(item.id, choice)
-                self?.reload()
-            },
             UIAction(
                 title: "Mute",
                 image: UIImage(systemName: muted ? "checkmark" : "speaker.wave.2.fill")

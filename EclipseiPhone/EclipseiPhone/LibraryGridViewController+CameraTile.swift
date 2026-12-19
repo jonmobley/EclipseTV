@@ -30,10 +30,33 @@ extension LibraryGridViewController {
         homeCameraWarmPreviewSuspended = false
         // Bind the tile to the session before startRunning so the first frames show.
         refreshVisibleCameraTilePreview()
+        // Still running (camera just left the output): nothing to configure or
+        // start, and reconfiguring a running session stalls the next switch.
+        if CameraManager.shared.isSessionRunning, CameraManager.shared.wantsSessionRunning {
+            return
+        }
         CameraManager.shared.prepareAndStart { [weak self] in
             guard let self, !self.isCameraControlPresented else { return }
             self.refreshVisibleCameraTilePreview()
         }
+    }
+
+    /// The open Show has a Camera card on screen and the app is in front: capture
+    /// keeps running when the camera leaves the output, since the tile shows it.
+    var keepsCameraSessionWarm: Bool {
+        isShowMode && cameraShowItemIndex != nil && view.window != nil
+            && UIApplication.shared.applicationState == .active
+            && !homeCameraWarmPreviewSuspended
+    }
+
+    /// The open Show lost its Camera card while capture ran only for that tile.
+    func stopWarmCameraIfCardRemoved() {
+        guard isShowMode, cameraShowItemIndex == nil,
+              CameraManager.shared.wantsSessionRunning,
+              !ExternalDisplayManager.shared.isCameraModeActive,
+              !isCameraControlPresented
+        else { return }
+        CameraManager.shared.stopSession()
     }
 
     /// Freezes the Camera tile on a still before fullscreen Camera presents, so the
@@ -187,9 +210,15 @@ extension LibraryGridViewController {
     }
 
     func visibleCameraCell() -> LibraryThumbnailCell? {
+        guard let indexPath = visibleCameraIndexPath() else { return nil }
+        return collectionView.cellForItem(at: indexPath) as? LibraryThumbnailCell
+    }
+
+    /// The Camera tile's index path when its cell is on screen.
+    func visibleCameraIndexPath() -> IndexPath? {
         guard let showsSection = sectionIndex(for: .shows),
               let item = cameraShowItemIndex else { return nil }
         let indexPath = IndexPath(item: item, section: showsSection)
-        return collectionView.cellForItem(at: indexPath) as? LibraryThumbnailCell
+        return collectionView.indexPathsForVisibleItems.contains(indexPath) ? indexPath : nil
     }
 }

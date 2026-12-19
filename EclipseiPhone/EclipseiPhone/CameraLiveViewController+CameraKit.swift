@@ -82,14 +82,20 @@ extension CameraLiveViewController {
         guard !isAlreadyOpen(CameraPicturesSheetViewController.self) else { return }
         let sheet = CameraPicturesSheetViewController(actions: .init(
             sections: { [weak self] in
-                self.map { CameraPicturesSheetModel.sections($0.pictureInputs) } ?? []
+                guard let self else { return [] }
+                // The sheet lists every frame, also ones hidden from the camera screen.
+                var inputs = self.pictureInputs
+                inputs.ownFrames = CameraFrameStore.shared.frames.map(\.id)
+                return CameraPicturesSheetModel.sections(inputs)
             },
             image: { [weak self] in self?.pictureImage($0) },
             isLive: { [weak self] in self?.pictureIsLive($0) ?? false },
-            select: { [weak self] in self?.toggleFrameEntry($0) },
+            select: { [weak self] in self?.selectFromPicturesSheet($0) },
             addMenu: { [weak self] in self?.pictureAddMenu() },
-            editFrames: CameraKitStore.shared.hidesOwnPictures ? nil : { [weak self] in
-                self?.dismiss(animated: true) { self?.presentFrameDrawer() }
+            menu: { [weak self] in self?.pictureTileMenu($0) },
+            isHidden: {
+                if case .ownFrame(let id) = $0 { return !CameraFrameStore.shared.isEnabled(id) }
+                return false
             }
         ))
         let nav = UINavigationController(rootViewController: sheet)
@@ -102,6 +108,63 @@ extension CameraLiveViewController {
         present(nav, animated: true)
     }
 
+    /// A tap in the sheet. A frame hidden from the camera screen comes back first.
+    private func selectFromPicturesSheet(_ entry: CameraPictureEntry) {
+        if case .ownFrame(let id) = entry, !CameraFrameStore.shared.isEnabled(id) {
+            CameraFrameStore.shared.toggleEnabled(id)
+        }
+        toggleFrameEntry(entry)
+    }
+
+    /// ⋯ on the phone's own tiles in the sheet (what the Camera Frames sheet did).
+    private func pictureTileMenu(_ entry: CameraPictureEntry) -> UIMenu? {
+        switch entry {
+        case .ownFrame(let id):
+            let store = CameraFrameStore.shared
+            let shown = store.isEnabled(id)
+            return UIMenu(children: [
+                UIAction(
+                    title: shown ? "Hide from Camera" : "Show on Camera",
+                    image: UIImage(systemName: shown ? "eye.slash" : "eye")
+                ) { _ in store.toggleEnabled(id) },
+                UIAction(title: "Rename", image: UIImage(systemName: "pencil")) { [weak self] _ in
+                    self?.dismiss(animated: true) { self?.presentRenameCameraFrame(id) }
+                },
+                UIAction(title: "Rotate Right", image: UIImage(systemName: "rotate.right")) { _ in
+                    store.rotateClockwise(id)
+                },
+                UIAction(title: "Rotate Left", image: UIImage(systemName: "rotate.left")) { _ in
+                    store.rotateCounterclockwise(id)
+                },
+                UIAction(title: "Delete", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+                    self?.confirmDeleteFromSheet(
+                        title: "Delete Frame?", message: "This removes the overlay from your library."
+                    ) { store.remove(id) }
+                }
+            ])
+        case .ownStill(let id):
+            return UIMenu(children: [
+                UIAction(title: "Replace…", image: UIImage(systemName: "arrow.triangle.2.circlepath")) { [weak self] _ in
+                    self?.dismiss(animated: true) { self?.presentStillPicker(replacing: id) }
+                },
+                UIAction(title: "Delete", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+                    self?.confirmDeleteFromSheet(
+                        title: "Delete Quick Change?", message: "This removes the still from the camera ribbon."
+                    ) { self?.removeCutaway(id) }
+                }
+            ])
+        case .kitFrame, .kitStill:
+            return nil
+        }
+    }
+
+    private func confirmDeleteFromSheet(title: String, message: String, delete: @escaping () -> Void) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Delete", style: .destructive) { _ in delete() })
+        topPresenter.present(alert, animated: true)
+    }
+
     // MARK: - Adding
 
     /// Add Frame / Add Picture / From Eclipse Library, or nil when adding is off.
@@ -112,6 +175,10 @@ extension CameraLiveViewController {
         let frame = UIAction(title: "Frame from Photos", image: UIImage(systemName: "rectangle.dashed")) { [weak self] _ in
             self?.pickPhoto { CameraPictureAdding.addFrame($0) }
         }
+        let frameFile = UIAction(title: "Frame from Files", image: UIImage(systemName: "folder")) { [weak self] _ in
+            guard let self else { return }
+            CameraFrameFilePicker.present(from: self.topPresenter) { CameraPictureAdding.addFrame($0) }
+        }
         let picture = UIAction(title: "Picture from Photos", image: UIImage(systemName: "photo")) { [weak self] _ in
             self?.pickPhoto { [weak self] in self?.addPictureAndPark($0) }
         }
@@ -119,7 +186,7 @@ extension CameraLiveViewController {
             self?.presentLibraryPicturePicker()
         }
         let title = target.map { "Adds to \($0) on the Mac" } ?? ""
-        return UIMenu(title: title, children: [frame, picture, library])
+        return UIMenu(title: title, children: [frame, frameFile, picture, library])
     }
 
     /// Stills ribbon + in Camera Mode: the same menu, as an action sheet.

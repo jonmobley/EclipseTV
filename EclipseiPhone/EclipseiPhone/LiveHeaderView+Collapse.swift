@@ -94,6 +94,13 @@ extension LiveHeaderView {
                 capture.isHidden = hideCapture
             }
         }
+        if let pill = cameraRecordingPill {
+            pill.alpha = controlsFade
+            let hidePill = controlsFade <= 0.01
+            if pill.isHidden != hidePill {
+                pill.isHidden = hidePill
+            }
+        }
         // The bottom shade is there for the transport; with the row docked
         // under the picture it would only darken the video.
         gradientLayer.opacity = detached ? 0 : Float(controlsFade * transportChromeVisibility)

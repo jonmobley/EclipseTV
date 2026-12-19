@@ -502,6 +502,11 @@ final class CameraLiveViewController: UIViewController {
     /// a recording. AirPlay stays live when already live; pick another source to
     /// leave it. The home tile keeps the warm session.
     @objc func closeTapped() {
+        // In Camera Mode this button is Exit: it asks first, then goes Home.
+        if isOperatorMode {
+            confirmExitOperatorMode()
+            return
+        }
         isCommittingParkOnClose = true
         commitParkedStillOnClose()
         if CameraManager.shared.isRecording {

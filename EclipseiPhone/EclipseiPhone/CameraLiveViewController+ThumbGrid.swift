@@ -103,7 +103,9 @@ extension CameraLiveViewController {
             ) as? CameraProgramGridCell else { return UICollectionViewCell() }
             configureLiveOutputThumb(cell.thumbView)
             cell.thumbView.layer.cornerRadius = radius
-            cell.mirrorThumbAccessibility(isReturn: canReturnToEntryLive)
+            cell.mirrorThumbAccessibility(
+                isReturn: canReturnToEntryLive, isBackToCamera: showsCameraBehindStill
+            )
             return cell
         case .frame(let id):
             guard let cell = thumbGridView.dequeueReusableCell(
@@ -138,7 +140,7 @@ extension CameraLiveViewController {
         guard items.indices.contains(indexPath.item) else { return }
         switch items[indexPath.item] {
         case .program:
-            returnToEntryLive()
+            handleLiveOutputCardTap()
         case .frame(let id):
             toggleFrameOverlay(id)
         case .still(let item):
@@ -192,11 +194,14 @@ final class CameraProgramGridCell: UICollectionViewCell {
     }
 
     /// The thumb is not interactive, so the cell speaks for it.
-    func mirrorThumbAccessibility(isReturn: Bool = false) {
+    func mirrorThumbAccessibility(isReturn: Bool = false, isBackToCamera: Bool = false) {
+        let acts = isReturn || isBackToCamera
         isAccessibilityElement = true
         accessibilityLabel = thumbView.accessibilityLabel
-        accessibilityValue = isReturn ? nil : thumbView.accessibilityValue
-        accessibilityTraits = isReturn ? .button : .image
-        accessibilityHint = isReturn ? "Puts it back on the TV and closes the camera" : nil
+        accessibilityValue = acts ? nil : thumbView.accessibilityValue
+        accessibilityTraits = acts ? .button : .image
+        accessibilityHint = isReturn
+            ? "Puts it back on the TV and closes the camera"
+            : (isBackToCamera ? "Puts the camera back on the TV" : nil)
     }
 }

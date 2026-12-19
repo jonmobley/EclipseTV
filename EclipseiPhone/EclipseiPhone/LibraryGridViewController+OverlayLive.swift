@@ -100,7 +100,10 @@ extension LibraryGridViewController {
     ///
     /// YouTube / Vimeo / direct-file URLs play edge-to-edge instead of loading
     /// the desktop watch page.
-    func presentWebPageLive(_ page: WebPage) {
+    /// - Parameter afterTapPaints: A card tap: the haptic and the tap's own paint
+    ///   come first and the web views (phone + TV) are made on the next turn, so a
+    ///   cold website never holds the touch.
+    func presentWebPageLive(_ page: WebPage, afterTapPaints: Bool = false) {
         guard !blockLiveChangeIfLocked() else { return }
         guard hasLiveOutputDestination else { return }
         if sendShowLiveSelectIfOperator(.web, itemId: page.id.uuidString) {
@@ -116,20 +119,38 @@ extension LibraryGridViewController {
             mgr.presentWebVideo(link, pageId: page.id)
             announceAirPlayOverlayIfLinked()
             Haptics.impactLight()
-            reloadLibraryGrid()
-            refreshLiveHeader()
+            settleGridAfterLiveChange()
             return
         }
         if mgr.isWebLive, mgr.liveWebPageId == page.id {
             return
         }
-        SlideshowPlaybackController.shared.stop()
-        WarmWebSessionPool.shared.warmIfNeeded(for: page)
-        mgr.presentWeb(page.url, pageId: page.id)
-        announceAirPlayOverlayIfLinked()
+        let goLive = { [weak self] in
+            guard let self else { return }
+            // Re-checked: the deferred turn may follow a second tap or a Lock.
+            if mgr.isWebLive, mgr.liveWebPageId == page.id { return }
+            if afterTapPaints, self.isLiveOutputLocked { return }
+            SlideshowPlaybackController.shared.stop()
+            WarmWebSessionPool.shared.warmIfNeeded(for: page)
+            mgr.presentWeb(page.url, pageId: page.id)
+            self.announceAirPlayOverlayIfLinked()
+            self.settleGridAfterLiveChange()
+        }
         Haptics.impactLight()
-        reloadLibraryGrid()
+        if afterTapPaints {
+            DispatchQueue.main.async(execute: goLive)
+        } else {
+            goLive()
+        }
+    }
+
+    /// After an overlay goes live: settle the visible tiles' live strokes and the
+    /// hero now, and leave the full three-grid reload (with its forced layout) for
+    /// after this frame, as photo taps do.
+    func settleGridAfterLiveChange() {
+        syncVisibleShowTileLiveStrokes()
         refreshLiveHeader()
+        scheduleGridReloadAfterFrame()
     }
 
     /// Marks a saved PDF live without opening the phone reader.
@@ -154,8 +175,7 @@ extension LibraryGridViewController {
         mgr.presentPDF(url, documentId: doc.id)
         announceAirPlayOverlayIfLinked()
         Haptics.impactLight()
-        reloadLibraryGrid()
-        refreshLiveHeader()
+        settleGridAfterLiveChange()
     }
 
     /// File URL for a saved PDF, or an alert if the file is gone.
@@ -201,9 +221,11 @@ extension LibraryGridViewController {
             finishPresentingCameraLiveOnOutput()
             return
         }
-        CameraManager.shared.prepareAndStart { [weak self] in
-            self?.finishPresentingCameraLiveOnOutput()
-        }
+        // Cold start (0.5–1.5 s, more with retries): switch now. The output holds
+        // the last camera frame until capture is running
+        // (`PresentationViewController.finishCommitWhenPrimaryVisible`).
+        CameraManager.shared.prepareAndStart {}
+        finishPresentingCameraLiveOnOutput()
     }
 
     /// Unbinds the tile preview so AirPlay can take the one hardware layer.
@@ -216,8 +238,12 @@ extension LibraryGridViewController {
         ExternalDisplayManager.shared.presentCamera()
         announceAirPlayOverlayIfLinked()
         Haptics.impactLight()
-        reloadLibraryGrid()
-        refreshLiveHeader()
+        // The Camera tile itself must drop its live preview now (it gave the layer
+        // to the output above); everything else can wait for the frame.
+        if let path = visibleCameraIndexPath() {
+            UIView.performWithoutAnimation { collectionView.reconfigureItems(at: [path]) }
+        }
+        settleGridAfterLiveChange()
     }
 
     private func presentCameraPermissionNeededAlert() {
