@@ -252,6 +252,14 @@ final class LibraryThumbnailCell: UICollectionViewCell {
     /// - Parameter showsTypeIcon: False for the live-slideshow ribbon (all stills).
     /// - Parameter thumbnailContentMode: Framing for the tile. Defaults to the
     ///   item's Screen Fit. Video honours Fit / Fill but never a custom crop.
+    /// Bottom pill for a tile that has nothing to draw, saying why. Call after
+    /// `configure`, which hides it again.
+    func setMissingPictureNote(_ text: String) {
+        unavailableBadge.text = text
+        unavailableBadge.isHidden = false
+        accessibilityLabel = [accessibilityLabel, text].compactMap { $0 }.joined(separator: ", ")
+    }
+
     func configure(
         with item: LibraryItemDTO,
         thumbnail: UIImage?,
@@ -271,7 +279,9 @@ final class LibraryThumbnailCell: UICollectionViewCell {
         resetChrome()
         configuredMediaId = item.id
         configuredSourceImage = image
-        cardView.backgroundColor = item.isVideo
+        // A video with no poster yet gets the same grey card as a photo: a black card
+        // on the black page looked like a hole in the grid.
+        cardView.backgroundColor = (item.isVideo && image != nil)
             ? .black
             : .secondarySystemBackground
 

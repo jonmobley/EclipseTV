@@ -517,6 +517,17 @@ final class MediaLibraryPickerViewController: UIViewController {
         }
     }
 
+    /// Why a tile has no picture, once loading has given up: the file is only on the
+    /// Apple TV, or it is gone. Nil while a picture may still arrive, and for iCloud
+    /// rows, which already say "In iCloud".
+    func missingPictureNote(for item: LibraryItemDTO) -> String? {
+        guard item.isAvailable != false,
+              TVLibraryStore.shared.thumbnailLoadFailed(for: item.id),
+              LocalMediaStore.shared.localURL(forId: item.id) == nil
+        else { return nil }
+        return TVLibraryStore.shared.isListedByAppleTV(item.id) ? "On Apple TV" : "File Missing"
+    }
+
     /// Reloads once after disk thumbnails may have arrived (store uses a sole delegate).
     private func scheduleThumbnailRetry() {
         thumbRetryWork?.cancel()
@@ -568,11 +579,13 @@ extension MediaLibraryPickerViewController: UICollectionViewDataSource {
         switch item {
         case .media(let id):
             if let libraryItem = TVLibraryStore.shared.items.first(where: { $0.id == id }) {
-                cell.configure(
-                    with: libraryItem,
-                    thumbnail: TVLibraryStore.shared.thumbnail(for: id),
-                    isLive: false
-                )
+                let thumbnail = TVLibraryStore.shared.thumbnail(for: id)
+                // Keeps this tile's picture through a memory purge while it is on screen.
+                TVLibraryStore.shared.pinVisibleThumbnailId(id)
+                cell.configure(with: libraryItem, thumbnail: thumbnail, isLive: false)
+                if thumbnail == nil, let note = missingPictureNote(for: libraryItem) {
+                    cell.setMissingPictureNote(note)
+                }
                 if !isAddToShowMode {
                     cell.setMoreMenu(mediaLibraryMenu(for: libraryItem))
                 }

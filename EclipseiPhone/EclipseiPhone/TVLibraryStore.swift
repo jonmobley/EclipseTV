@@ -88,6 +88,12 @@ final class TVLibraryStore {
     private var pendingDiskLoads: Set<String> = []
     /// Miss retries while LocalMedia / JPEG writes are still landing.
     private var diskLoadAttempts: [String: Int] = [:]
+    /// Ids whose picture could not be built after every retry (no file on this phone,
+    /// or an unreadable one). Asking again on every tile redraw restarted the whole
+    /// retry cycle, video decoding included, and held up the tiles that could load.
+    /// Cleared when something that could change the answer happens: a file lands, a
+    /// picture is handed in, or the library / Display Mode switches.
+    private var failedDiskLoads: Set<String> = []
 
     /// Serial queue for thumbnail writes and pruning (order matters there).
     private let ioQueue = DispatchQueue(label: "com.eclipseapp.ios.TVLibraryStore.io", qos: .utility)
@@ -138,6 +144,14 @@ final class TVLibraryStore {
         // Show tiles look live on launch even when nothing was selected this session.
         clearCurrentIdForColdLaunch()
 
+        // Files can land while the app is away (iCloud, a restore), so give tiles that
+        // had nothing to draw another go when it comes back.
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.failedDiskLoads.removeAll() }
+        }
+
         settingsObserver = NotificationCenter.default.addObserver(
             forName: ExternalOutputSettings.didChangeNotification,
             object: nil,
@@ -166,6 +180,7 @@ final class TVLibraryStore {
         thumbnails.removeAll()
         pendingDiskLoads.removeAll()
         diskLoadAttempts.removeAll()
+        failedDiskLoads.removeAll()
         ensureThumbnailDirectory()
         loadPersistedManifest()
         mergePendingUploads()
@@ -195,6 +210,7 @@ final class TVLibraryStore {
         thumbnails.removeAll()
         pendingDiskLoads.removeAll()
         diskLoadAttempts.removeAll()
+        failedDiskLoads.removeAll()
         ensureThumbnailDirectory()
         loadPersistedManifest()
         mergePendingUploads()
@@ -258,7 +274,7 @@ final class TVLibraryStore {
     /// thumb gets its poster built separately (`posterLimiter`), so it never holds up
     /// the tiles around it.
     private func loadThumbnailFromDisk(_ id: String) {
-        guard !pendingDiskLoads.contains(id) else { return }
+        guard !pendingDiskLoads.contains(id), !failedDiskLoads.contains(id) else { return }
         pendingDiskLoads.insert(id)
         let tvName = activeTVName
         let mode = activeLibraryMode
@@ -281,9 +297,16 @@ final class TVLibraryStore {
             // mode's own cache file would otherwise be re-encoded on every single load.
             var needsPersist = true
 
+            // A dark saved poster: kept in hand in case nothing brighter can be made.
+            var darkSaved: (image: UIImage, isFirst: Bool)?
             for url in thumbURLs {
                 if let loaded = ThumbnailDecoder.decode(fileURL: url) {
-                    if isVideo && !VideoPosterFrame.isUsable(loaded) {
+                    // A dark poster is right when it was chosen by hand or is the
+                    // brightest frame the video has (`.final` marker beside it).
+                    // Otherwise it is an encoder's black first frame: try again.
+                    if isVideo && !VideoPosterFrame.isUsable(loaded)
+                        && !Self.isMarkedFinal(url) {
+                        if darkSaved == nil { darkSaved = (loaded, url == thumbURLs.first) }
                         continue
                     }
                     image = loaded
@@ -299,14 +322,23 @@ final class TVLibraryStore {
             }
             let decoded = image
             let persist = needsPersist
+            let dark = darkSaved
 
             Task { @MainActor in
                 if decoded == nil, isVideo, !mediaURLs.isEmpty {
                     let poster = await self.posterLimiter.run {
                         await Self.firstPoster(from: mediaURLs)
                     }
+                    // Whatever comes back is the best this video has, so it is not
+                    // rebuilt on every load even when it is dark.
                     self.finishThumbnailLoad(
-                        id: id, image: poster, needsPersist: true,
+                        id: id, image: poster ?? dark?.image, needsPersist: true,
+                        isFinal: true, tvName: tvName, mode: mode
+                    )
+                } else if decoded == nil, let dark {
+                    // No video file on this phone: a dark poster beats an empty tile.
+                    self.finishThumbnailLoad(
+                        id: id, image: dark.image, needsPersist: !dark.isFirst,
                         tvName: tvName, mode: mode
                     )
                 } else {
@@ -333,6 +365,7 @@ final class TVLibraryStore {
         id: String,
         image: UIImage?,
         needsPersist: Bool,
+        isFinal: Bool = false,
         tvName: String?,
         mode: EclipseShareProtocol.LibraryMode
     ) {
@@ -347,9 +380,29 @@ final class TVLibraryStore {
         // Always re-insert — refills NSCache after a memory-pressure purge.
         thumbnails[id] = image
         if needsPersist {
-            persistThumbnail(image, forId: id)
+            persistThumbnail(image, forId: id, isFinal: isFinal)
         }
         notifyThumbnailUpdated(for: id)
+    }
+
+    /// True once every retry for `id` has failed: there is nothing on this phone to
+    /// draw it from, so its tile can say so instead of looking like it is loading.
+    func thumbnailLoadFailed(for id: String) -> Bool {
+        failedDiskLoads.contains(id)
+    }
+
+    /// Whether the Apple TV's own list includes `id` (its file may live only there).
+    func isListedByAppleTV(_ id: String) -> Bool {
+        tvManifestIds.contains(id)
+    }
+
+    /// Marker beside a saved poster: use it as it is, even when it is dark.
+    private nonisolated static func finalMarkerURL(for thumbnailURL: URL) -> URL {
+        thumbnailURL.deletingPathExtension().appendingPathExtension("final")
+    }
+
+    private nonisolated static func isMarkedFinal(_ thumbnailURL: URL) -> Bool {
+        FileManager.default.fileExists(atPath: finalMarkerURL(for: thumbnailURL).path)
     }
 
     /// Thumbnail paths: active mode, other mode, then legacy flat `<tvHash>/<idHash>.jpg`.
@@ -470,6 +523,7 @@ final class TVLibraryStore {
         // in NSCache and Slideshow rows stay blank).
         ensureLibraryIdentity()
         ensureThumbnailDirectory()
+        failedDiskLoads.remove(item.id)
         if let thumbnail = thumbnail {
             let thumb = ThumbnailDecoder.downsample(thumbnail)
             thumbnails[item.id] = thumb
@@ -573,6 +627,7 @@ final class TVLibraryStore {
                 let gainsFile = current == false && dto.isAvailable != false
                 let losesFile = current != false && dto.isAvailable == false
                     && !tvManifestIds.contains(dto.id)
+                if gainsFile { failedDiskLoads.remove(dto.id) }
                 if gainsFile || losesFile {
                     items[index].isAvailable = dto.isAvailable
                     changed = true
@@ -644,6 +699,7 @@ final class TVLibraryStore {
 
     /// Reloads a preview when the full file or JPEG lands after the first miss.
     func retryThumbnailIfMissing(for id: String) {
+        failedDiskLoads.remove(id)
         guard thumbnails[id] == nil else { return }
         loadThumbnailFromDisk(id)
     }
@@ -657,6 +713,9 @@ final class TVLibraryStore {
         let attempt = (diskLoadAttempts[id] ?? 0) + 1
         guard attempt <= 3 else {
             diskLoadAttempts.removeValue(forKey: id)
+            failedDiskLoads.insert(id)
+            // Lets the tile swap "loading" for "nothing to show".
+            notifyThumbnailUpdated(for: id)
             return
         }
         diskLoadAttempts[id] = attempt
@@ -860,12 +919,15 @@ final class TVLibraryStore {
         delegate?.libraryStoreDidUpdatePlayback(self)
     }
 
-    func setThumbnail(_ image: UIImage, forId id: String) {
+    /// - Parameter isChosen: The owner picked this frame (Choose Thumbnail…), so it is
+    ///   kept even when it is dark. Other dark video posters are rebuilt from the file.
+    func setThumbnail(_ image: UIImage, forId id: String, isChosen: Bool = false) {
         ensureLibraryIdentity()
         ensureThumbnailDirectory()
+        failedDiskLoads.remove(id)
         let thumb = ThumbnailDecoder.downsample(image)
         thumbnails[id] = thumb
-        persistThumbnail(thumb, forId: id)
+        persistThumbnail(thumb, forId: id, isFinal: isChosen)
         notifyThumbnailUpdated(for: id)
     }
 
@@ -977,6 +1039,7 @@ final class TVLibraryStore {
         thumbnails.removeAll()
         pendingDiskLoads.removeAll()
         diskLoadAttempts.removeAll()
+        failedDiskLoads.removeAll()
         delegate?.libraryStoreDidUpdateItems(self)
         delegate?.libraryStoreDidUpdateCurrent(self)
     }
@@ -1011,12 +1074,22 @@ final class TVLibraryStore {
         UserDefaults.standard.set(currentId, forKey: currentIdKey)
     }
 
-    private func persistThumbnail(_ image: UIImage, forId id: String) {
+    private func persistThumbnail(_ image: UIImage, forId id: String, isFinal: Bool = false) {
         guard let url = thumbnailFileURL(for: id) else { return }
         ioQueue.async { [logger] in
             guard let data = image.jpegData(compressionQuality: 0.7) else { return }
             do {
+                // iOS may have emptied Caches, folder included, since launch.
+                try FileManager.default.createDirectory(
+                    at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+                )
                 try data.write(to: url, options: [.atomic])
+                let marker = Self.finalMarkerURL(for: url)
+                if isFinal {
+                    try Data().write(to: marker)
+                } else {
+                    try? FileManager.default.removeItem(at: marker)
+                }
             } catch {
                 logger.error(
                     "Failed to persist thumbnail for \(id, privacy: .public): \(error.localizedDescription)"
@@ -1034,7 +1107,9 @@ final class TVLibraryStore {
 
     private func pruneDiskThumbnails(keeping liveIds: Set<String>) {
         guard let directory = activeThumbnailDirectory() else { return }
-        let liveFileNames = Set(liveIds.map { "\(Self.stableHash($0)).jpg" })
+        let liveFileNames = Set(liveIds.flatMap {
+            ["\(Self.stableHash($0)).jpg", "\(Self.stableHash($0)).final"]
+        })
         ioQueue.async {
             guard let files = try? FileManager.default.contentsOfDirectory(
                 at: directory, includingPropertiesForKeys: nil

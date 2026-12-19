@@ -42,7 +42,7 @@ extension iPhoneMainViewController {
 
     /// Writes a new poster for an existing video (phone tile + optional EclipseTV push).
     func applyVideoThumbnail(_ thumbnail: UIImage, forItemId id: String, videoURL: URL) {
-        TVLibraryStore.shared.setThumbnail(thumbnail, forId: id)
+        TVLibraryStore.shared.setThumbnail(thumbnail, forId: id, isChosen: true)
         saveCustomThumbnail(thumbnail, for: videoURL)
         _ = connectionManager.sendCustomVideoThumbnail(thumbnail, videoFileName: videoURL.lastPathComponent)
         Haptics.impactLight()

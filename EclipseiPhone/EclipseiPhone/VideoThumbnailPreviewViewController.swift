@@ -28,6 +28,9 @@ class VideoThumbnailPreviewViewController: UIViewController {
     private var selectedThumbnail: UIImage?
     /// Bumps on every scrub request so stale generator callbacks never paint.
     private var scrubGeneration: UInt64 = 0
+    /// A scrub frame is being made; the next request waits in `queuedScrub`.
+    private var isGeneratingScrub = false
+    private var queuedScrub: (time: CMTime, exact: Bool)?
 
     /// Square, like `VideoPosterFrame.maximumSize`, because `maximumSize` fits the frame
     /// inside the box: a 16:9 box gave a 9:16 clip a third of the width it gave a
@@ -75,17 +78,8 @@ class VideoThumbnailPreviewViewController: UIViewController {
         return label
     }()
     
-    private let instructionLabel: UILabel = {
-        let label = UILabel()
-        label.textColor = .lightGray
-        label.font = .preferredFont(forTextStyle: .callout)
-        label.adjustsFontForContentSizeCategory = true
-        label.textAlignment = .center
-        label.numberOfLines = 0
-        label.text = "Drag the slider to choose a thumbnail frame for your video"
-        return label
-    }()
-
+    /// Only a caution from import validation shows here. The "drag the slider" line
+    /// and the pixel size / frame rate line were removed (owner's call, 2026-12-19).
     private let detailView = VideoImportDetailView()
     
     private let buttonStackView: UIStackView = {
@@ -159,11 +153,14 @@ class VideoThumbnailPreviewViewController: UIViewController {
         configureGeneratorForScrubbing()
     }
 
-    /// Fast keyframe-friendly settings for live scrubbing.
+    /// Small picture and a loose seek for live scrubbing. The tolerance used to be
+    /// unlimited, which lands on the nearest keyframe: a short clip has one, at the
+    /// start, so the picture never moved however far the slider was dragged.
     private func configureGeneratorForScrubbing() {
+        let tolerance = CMTime(seconds: 0.2, preferredTimescale: 600)
         imageGenerator.maximumSize = Self.scrubPreviewSize
-        imageGenerator.requestedTimeToleranceBefore = .positiveInfinity
-        imageGenerator.requestedTimeToleranceAfter = .positiveInfinity
+        imageGenerator.requestedTimeToleranceBefore = tolerance
+        imageGenerator.requestedTimeToleranceAfter = tolerance
     }
 
     /// Tighter seek + full resolution for finger-up / confirm.
@@ -179,7 +176,6 @@ class VideoThumbnailPreviewViewController: UIViewController {
         // Add subviews
         view.addSubview(containerView)
         containerView.addSubview(thumbnailImageView)
-        containerView.addSubview(instructionLabel)
         containerView.addSubview(detailView)
         containerView.addSubview(scrubberSlider)
         containerView.addSubview(timeLabel)
@@ -191,7 +187,6 @@ class VideoThumbnailPreviewViewController: UIViewController {
         // Setup constraints
         containerView.translatesAutoresizingMaskIntoConstraints = false
         thumbnailImageView.translatesAutoresizingMaskIntoConstraints = false
-        instructionLabel.translatesAutoresizingMaskIntoConstraints = false
         detailView.translatesAutoresizingMaskIntoConstraints = false
         scrubberSlider.translatesAutoresizingMaskIntoConstraints = false
         timeLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -210,13 +205,8 @@ class VideoThumbnailPreviewViewController: UIViewController {
             thumbnailImageView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -20),
             thumbnailImageView.heightAnchor.constraint(equalTo: thumbnailImageView.widthAnchor, multiplier: 9.0/16.0),
             
-            // Instruction label
-            instructionLabel.topAnchor.constraint(equalTo: thumbnailImageView.bottomAnchor, constant: 16),
-            instructionLabel.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 20),
-            instructionLabel.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -20),
-
-            // Format + caution
-            detailView.topAnchor.constraint(equalTo: instructionLabel.bottomAnchor, constant: 10),
+            // Caution, when there is one
+            detailView.topAnchor.constraint(equalTo: thumbnailImageView.bottomAnchor, constant: 8),
             detailView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 20),
             detailView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -20),
 
@@ -252,17 +242,7 @@ class VideoThumbnailPreviewViewController: UIViewController {
     }
     
     private func loadVideoInfo() {
-        // Show the caution immediately; the format line fills in once the track loads.
         detailView.configure(format: nil, notice: notice)
-        Task {
-            let summary = await VideoFormatSummary.load(from: videoURL)
-            await MainActor.run {
-                self.detailView.configure(
-                    format: summary.map(VideoFormatSummary.describe),
-                    notice: self.notice
-                )
-            }
-        }
 
         Task {
             do {
@@ -310,6 +290,7 @@ class VideoThumbnailPreviewViewController: UIViewController {
         let targetTime = timeForSliderValue(scrubberSlider.value) ?? currentTime
         scrubGeneration &+= 1
         let id = scrubGeneration
+        queuedScrub = nil
         imageGenerator.cancelAllCGImageGeneration()
         configureGeneratorForExactFrame()
 
@@ -359,12 +340,20 @@ class VideoThumbnailPreviewViewController: UIViewController {
 
     // MARK: - Helper Methods
 
-    /// Cancels in-flight work and requests a frame. Scrub uses loose tolerance;
-    /// `exact` tightens seek for finger-up / confirm. Stale callbacks are dropped.
+    /// Requests the frame at `time`. Scrub uses a loose seek; `exact` tightens it for
+    /// finger-up.
+    ///
+    /// One request runs at a time and the newest waiting one goes next. Each slider
+    /// movement used to cancel the request before it, so during a drag none ever
+    /// finished and the picture stood still.
     private func generateThumbnail(at time: CMTime, exact: Bool) {
+        if isGeneratingScrub {
+            queuedScrub = (time, exact)
+            return
+        }
+        isGeneratingScrub = true
         scrubGeneration &+= 1
         let id = scrubGeneration
-        imageGenerator.cancelAllCGImageGeneration()
         if exact {
             configureGeneratorForExactFrame()
         } else {
@@ -373,12 +362,18 @@ class VideoThumbnailPreviewViewController: UIViewController {
 
         let clamped = clampedTime(time)
         imageGenerator.generateCGImageAsynchronously(for: clamped) { [weak self] cgImage, _, error in
-            guard let self, let cgImage, error == nil else { return }
             DispatchQueue.main.async {
-                guard id == self.scrubGeneration else { return }
-                let thumbnail = UIImage(cgImage: cgImage)
-                self.thumbnailImageView.image = thumbnail
-                self.selectedThumbnail = thumbnail
+                guard let self else { return }
+                self.isGeneratingScrub = false
+                if id == self.scrubGeneration, let cgImage, error == nil {
+                    let thumbnail = UIImage(cgImage: cgImage)
+                    self.thumbnailImageView.image = thumbnail
+                    self.selectedThumbnail = thumbnail
+                }
+                if let next = self.queuedScrub {
+                    self.queuedScrub = nil
+                    self.generateThumbnail(at: next.time, exact: next.exact)
+                }
             }
         }
     }

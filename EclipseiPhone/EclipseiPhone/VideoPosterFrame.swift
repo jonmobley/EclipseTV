@@ -43,7 +43,11 @@ enum VideoPosterFrame {
         await assetDurationSeconds(AVURLAsset(url: url))
     }
 
-    /// Best non-black still from `url`. Nil when every sampled frame is empty.
+    /// Best still from `url`: the first sampled frame that isn't black, else the
+    /// brightest one sampled. Nil only when no frame can be read at all.
+    ///
+    /// A video that is dark all the way through (white titles on black, a stage in
+    /// blackout) used to get no poster, so its tile stayed on the film icon for good.
     ///
     /// Async on purpose: the old blocking version parked a thumbnail-queue thread for
     /// up to 8 s per video, and every photo thumbnail queued behind it waited too.
@@ -70,13 +74,16 @@ enum VideoPosterFrame {
         let work = CancellableWork(asset: asset, generator: generator)
         return await withTaskCancellationHandler {
             let duration = await assetDurationSeconds(asset)
+            var brightest: (still: UIImage, level: Double)?
             for seconds in candidateSeconds(duration: duration) {
                 if Task.isCancelled { return nil }
                 let time = CMTime(seconds: seconds, preferredTimescale: 600)
                 guard let still = await copyStill(generator, at: time) else { continue }
-                if isUsable(still) { return still }
+                let level = luminance(of: still)
+                if level >= usableLuminance { return still }
+                if level > (brightest?.level ?? -1) { brightest = (still, level) }
             }
-            return nil
+            return brightest?.still
         } onCancel: {
             work.cancel()
         }
@@ -133,10 +140,18 @@ enum VideoPosterFrame {
     /// Matches `CameraManager.isNearlyBlack` — failed / encoder-black stills, not dim scenes.
     private static let luminanceContext = CIContext(options: [.workingColorSpace: NSNull()])
 
+    /// Average brightness (0–255) below which a still counts as black.
+    private static let usableLuminance: Double = 14
+
     private static func isNearlyBlack(_ image: UIImage) -> Bool {
-        guard let ciImage = CIImage(image: image) else { return true }
+        luminance(of: image) < usableLuminance
+    }
+
+    /// Average brightness of `image`, 0–255. -1 when it cannot be measured.
+    static func luminance(of image: UIImage) -> Double {
+        guard let ciImage = CIImage(image: image) else { return -1 }
         let extent = ciImage.extent
-        guard extent.width > 1, extent.height > 1 else { return true }
+        guard extent.width > 1, extent.height > 1 else { return -1 }
         guard let filter = CIFilter(
             name: "CIAreaAverage",
             parameters: [
@@ -146,7 +161,7 @@ enum VideoPosterFrame {
         ),
         let output = filter.outputImage
         else {
-            return true
+            return -1
         }
         var pixel = [UInt8](repeating: 0, count: 4)
         luminanceContext.render(
@@ -157,10 +172,8 @@ enum VideoPosterFrame {
             format: .RGBA8,
             colorSpace: nil
         )
-        let luminance =
-            0.299 * Double(pixel[0])
+        return 0.299 * Double(pixel[0])
             + 0.587 * Double(pixel[1])
             + 0.114 * Double(pixel[2])
-        return luminance < 14
     }
 }

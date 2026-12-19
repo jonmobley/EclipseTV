@@ -501,3 +501,13 @@
   (hidden ones dimmed) and each own frame / picture has ⋯ (Hide from Camera / Show on Camera, Rename, Rotate, Delete;
   pictures Replace… / Delete); + also has Frame from Files. The simulator has no camera, so recording (and the time pill)
   can only be seen on a real phone.
+- Library tile pictures (2026-12-19, `TVLibraryStore`, `VideoPosterFrame`): a video that is dark all the way through gets
+  its brightest sampled frame as poster instead of none (those tiles stayed on the film icon and re-ran the whole poster
+  search on every redraw, holding up other tiles). A dark poster is trusted only with a `<hash>.final` marker beside its
+  JPEG (hand-picked in Choose Thumbnail, or the best the video has); without it a dark poster is rebuilt from the file.
+  After three failed tries an id goes in `failedDiskLoads` and is not asked for again until a file or picture arrives, the
+  library switches, or the app comes back to the front; the Library page then labels the tile "On Apple TV" or
+  "File Missing". "When Video Ends" is off the Library menu (owner's call; it is still stored per video, so a Show card's
+  choice follows the video into every Show). Choose Thumbnail makes one frame at a time with a 0.2 s seek tolerance
+  (unlimited tolerance always landed on a short clip's first frame), and shows no instruction or format text.
+  Built, but not run: the Mac's simulators were frozen that day, so tests and a look at the screens are still owed.
