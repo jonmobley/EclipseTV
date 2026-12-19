@@ -42,6 +42,8 @@ final class LibraryThumbnailCell: UICollectionViewCell {
     /// Last content type applied; visibility can hide the overlay without clearing this.
     var contentTypeIcon: ThumbnailTypeIcon?
     let durationLabel = PaddedLabel()
+    /// True while the pill shows the muted-speaker glyph (a video with Mute on).
+    private(set) var isMutedBadgeShown = false
     /// Large monospaced clock for Countdown tiles (set duration / remaining).
     let countdownTimeLabel = UILabel()
     private let unavailableBadge = PaddedLabel()
@@ -310,8 +312,17 @@ final class LibraryThumbnailCell: UICollectionViewCell {
             setTypeIcon(.media(isVideo: item.isVideo))
         }
 
-        if !isUnavailable, item.isVideo, item.duration > 0 {
-            durationLabel.text = Self.formatDuration(item.duration)
+        let isMuted = item.isVideo && (item.isMuted ?? false)
+        isMutedBadgeShown = false
+        if !isUnavailable, item.isVideo, item.duration > 0 || isMuted {
+            let time = item.duration > 0 ? Self.formatDuration(item.duration) : nil
+            if isMuted {
+                durationLabel.attributedText = Self.mutedPillText(time: time, font: durationLabel.font)
+                isMutedBadgeShown = true
+            } else {
+                durationLabel.attributedText = nil
+                durationLabel.text = time
+            }
             durationLabel.isHidden = false
             raiseDurationOverlay()
         }
@@ -325,6 +336,7 @@ final class LibraryThumbnailCell: UICollectionViewCell {
         var a11y = MediaTitleStore.title(forId: item.id) ?? item.name
         if item.isVideo {
             a11y += ", video"
+            if isMuted { a11y += ", muted" }
             if item.duration > 0 {
                 a11y += ", \(Self.formatDuration(item.duration))"
             }
@@ -517,11 +529,33 @@ final class LibraryThumbnailCell: UICollectionViewCell {
 
     /// Visible duration pill text, or nil when the overlay is hidden.
     var durationOverlayText: String? {
-        durationLabel.isHidden ? nil : durationLabel.text
+        guard !durationLabel.isHidden else { return nil }
+        // A muted video's pill starts with the speaker glyph (an attachment character).
+        let time = (durationLabel.text ?? "")
+            .replacingOccurrences(of: "\u{FFFC}", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        return time.isEmpty ? nil : time
+    }
+
+    /// Muted-speaker glyph, then the running time when there is one. Shares the
+    /// duration pill so the caption keeps clear of it with no extra layout.
+    static func mutedPillText(time: String?, font: UIFont) -> NSAttributedString {
+        let config = UIImage.SymbolConfiguration(font: font)
+        let glyph = UIImage(systemName: "speaker.slash.fill", withConfiguration: config)?
+            .withTintColor(.white, renderingMode: .alwaysOriginal)
+        let text = NSMutableAttributedString()
+        if let glyph {
+            text.append(NSAttributedString(attachment: NSTextAttachment(image: glyph)))
+        }
+        if let time {
+            text.append(NSAttributedString(string: (glyph == nil ? "" : " ") + time))
+        }
+        return text
     }
 
     /// Clears duration / unavailable / type-icon chrome used only by media cells.
     func hideMediaBadges() {
+        isMutedBadgeShown = false
         durationLabel.isHidden = true
         unavailableBadge.isHidden = true
         setTypeIcon(nil)

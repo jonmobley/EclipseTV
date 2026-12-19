@@ -246,6 +246,44 @@ struct ThumbnailTypeIconTests {
         #expect(cell.durationOverlayText == nil)
     }
 
+    @Test func mutedVideoShowsMutedIconBesideDuration() {
+        let cell = makeCell()
+        var item = makeItem(isVideo: true)
+        item.isMuted = true
+        cell.configure(with: item, thumbnail: swatch(), isLive: false)
+        #expect(cell.isMutedBadgeShown)
+        #expect(cell.durationOverlayText == "0:12")
+        #expect(cell.accessibilityLabel?.contains("muted") == true)
+
+        // Reused for a video with sound: the icon goes, the time stays.
+        item.isMuted = false
+        cell.configure(with: item, thumbnail: swatch(), isLive: false)
+        #expect(!cell.isMutedBadgeShown)
+        #expect(cell.durationLabel.text == "0:12")
+        #expect(cell.accessibilityLabel?.contains("muted") == false)
+    }
+
+    @Test func mutedVideoWithoutDurationStillShowsMutedIcon() {
+        let cell = makeCell()
+        let item = LibraryItemDTO(
+            id: "item", name: "Item", isVideo: true, duration: 0,
+            isMuted: true, isAvailable: true
+        )
+        cell.configure(with: item, thumbnail: swatch(), isLive: false)
+        #expect(cell.isMutedBadgeShown)
+        #expect(!cell.durationLabel.isHidden)
+        #expect(cell.durationOverlayText == nil)
+    }
+
+    @Test func mutedFlagOnAPhotoShowsNothing() {
+        let cell = makeCell()
+        var item = makeItem(isVideo: false)
+        item.isMuted = true
+        cell.configure(with: item, thumbnail: swatch(), isLive: false)
+        #expect(!cell.isMutedBadgeShown)
+        #expect(cell.durationLabel.isHidden)
+    }
+
     @Test func rewindLeavesCornerIconHidden() {
         let cell = makeCell()
         cell.configure(with: makeItem(isVideo: true), thumbnail: swatch(), isLive: false)
