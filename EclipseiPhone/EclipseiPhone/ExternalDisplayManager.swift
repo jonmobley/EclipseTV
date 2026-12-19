@@ -41,6 +41,10 @@ final class ExternalDisplayManager {
     /// Posted when camera presentation ends because another source was presented or
     /// the display was cleared (so the phone camera UI can dismiss).
     static let cameraDidEndNotification = Notification.Name("ExternalDisplayManager.cameraDidEnd")
+    /// Posted whenever `isCameraLive` flips: the camera goes live, parks on a
+    /// still, resumes, or ends. Cheap; carries nothing.
+    static let cameraLiveDidChangeNotification =
+        Notification.Name("ExternalDisplayManager.cameraLiveDidChange")
 
     /// True when something on the phone still shows the camera after it leaves the
     /// output (the open Show's Camera card), so ending camera mode keeps capture
@@ -66,11 +70,28 @@ final class ExternalDisplayManager {
     }
 
     /// Active overlay (camera, web, or PDF), if any.
-    private(set) var overlaySource: OverlaySource?
+    private(set) var overlaySource: OverlaySource? {
+        didSet { announceCameraLiveIfChanged() }
+    }
 
     /// Camera overlay is active, but output is temporarily showing a still
     /// (Show Background, or a user cutaway). Phone camera UI stays open; session keeps running.
-    private(set) var parkedCameraStill: CameraParkedStill?
+    private(set) var parkedCameraStill: CameraParkedStill? {
+        didSet { announceCameraLiveIfChanged() }
+    }
+
+    /// Last `isCameraLive` value that was announced.
+    private var announcedCameraLive = false
+
+    /// Posts `cameraLiveDidChangeNotification` when `isCameraLive` really flips.
+    /// Going live with the camera posts no `didChangeNotification` (that one is
+    /// expensive), so small "camera is live" indicators listen for this instead.
+    private func announceCameraLiveIfChanged() {
+        let live = isCameraLive
+        guard live != announcedCameraLive else { return }
+        announcedCameraLive = live
+        NotificationCenter.default.post(name: Self.cameraLiveDidChangeNotification, object: self)
+    }
 
     /// True while `parkedCameraStill` is set.
     var isCameraParkedOnStill: Bool { parkedCameraStill != nil }

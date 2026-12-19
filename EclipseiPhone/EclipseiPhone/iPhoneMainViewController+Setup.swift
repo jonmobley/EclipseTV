@@ -230,7 +230,7 @@ extension iPhoneMainViewController {
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(homeCameraStateDidChange),
-            name: ExternalDisplayManager.cameraDidEndNotification,
+            name: ExternalDisplayManager.cameraLiveDidChangeNotification,
             object: nil
         )
         NotificationCenter.default.addObserver(
