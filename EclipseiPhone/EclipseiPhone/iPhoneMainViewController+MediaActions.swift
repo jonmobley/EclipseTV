@@ -268,7 +268,10 @@ extension iPhoneMainViewController {
             self.pendingPDFLibraryOnly = true
             self.showPDFPicker()
         }
-        return UIMenu(title: "Add to Library", children: [media, website, pdf])
+        return UIMenu(
+            title: "Add to Library",
+            children: [media, website, makeWebVideoAction(albumId: nil), pdf]
+        )
     }
 
     /// The Show "+" (header and the grid's "+" tile). Built each time it opens,
@@ -281,7 +284,7 @@ extension iPhoneMainViewController {
         ])
     }
 
-    /// Media (Photos & Videos, Website, PDF, Media Library) · Show tools
+    /// Media (Photos & Videos, Website, Web Video, PDF, Media Library) · Show tools
     /// (Slideshow … Template) · cards removed from the Show that can come back.
     /// With no Show open, Media also offers History and the Show tools are dimmed.
     func addMenuSections() -> [UIMenuElement] {
@@ -300,6 +303,17 @@ extension iPhoneMainViewController {
             }
         }
         return sections
+    }
+
+    /// "Web Video" (the Mac's words). A web video is a website card whose link
+    /// plays as video, so this is the Website sheet in its video mode.
+    private func makeWebVideoAction(albumId: UUID?) -> UIAction {
+        UIAction(
+            title: "Web Video",
+            image: UIImage(systemName: ThumbnailTypeIcon.webVideo.systemName)
+        ) { [weak self] _ in
+            self?.promptAddWebVideo(toAlbumId: albumId)
+        }
     }
 
     private func addMenuMediaItems(albumId: UUID?) -> [UIMenuElement] {
@@ -335,7 +349,9 @@ extension iPhoneMainViewController {
         ) { [weak self] _ in
             self?.presentMediaLibrary()
         }
-        var items: [UIMenuElement] = [media, website, pdf, library]
+        var items: [UIMenuElement] = [
+            media, website, makeWebVideoAction(albumId: albumId), pdf, library
+        ]
         // In a Show, Website opens the compose sheet (History is on that sheet).
         // Home keeps History for manage / open.
         if albumId == nil {
@@ -499,12 +515,22 @@ extension iPhoneMainViewController {
         presentAddWebsite(targetShowId: albumId)
     }
 
+    /// The Website sheet in its video mode: takes a YouTube / Vimeo / video file link.
+    /// With no Show open the link is saved to History, like a website.
+    func promptAddWebVideo(toAlbumId albumId: UUID?) {
+        presentAddWebsite(targetShowId: albumId, kind: .webVideo)
+    }
+
     /// Presents or reuses the Website compose sheet (one at a time).
-    private func presentAddWebsite(targetShowId: UUID?) {
+    private func presentAddWebsite(
+        targetShowId: UUID?,
+        kind: AddWebsiteViewController.Kind = .website
+    ) {
         let reveal: (UUID) -> Void = { [weak self] pageId in
             self?.libraryViewController.revealAddedShowMember(id: pageId.uuidString)
         }
-        if let open = openController(ofType: AddWebsiteViewController.self) {
+        if let open = openController(ofType: AddWebsiteViewController.self),
+           open.kind == kind {
             open.onAdded = reveal
             open.navigationController?.popToViewController(open, animated: true)
             return
@@ -512,12 +538,12 @@ extension iPhoneMainViewController {
         if let history = openController(ofType: WebPagesViewController.self),
            let nav = history.navigationController {
             history.onAdded = reveal
-            let compose = AddWebsiteViewController(targetShowId: targetShowId)
+            let compose = AddWebsiteViewController(targetShowId: targetShowId, kind: kind)
             compose.onAdded = reveal
             nav.pushViewController(compose, animated: true)
             return
         }
-        let compose = AddWebsiteViewController(targetShowId: targetShowId)
+        let compose = AddWebsiteViewController(targetShowId: targetShowId, kind: kind)
         compose.onAdded = reveal
         let nav = UINavigationController(rootViewController: compose)
         nav.modalPresentationStyle = .formSheet
