@@ -24,10 +24,10 @@ struct PairingCopyTests {
     }
 
     @Test func everyPlaceNamesTheIPhonesRealPath() {
-        // The iPhone has Settings → EclipseTV → "Connect / Enter Pairing Code…",
+        // The iPhone has Settings → Apple TV → "Connect / Enter Pairing Code…",
         // not a "Connect" button of its own.
         for text in [PairingCopy.steps, PairingCopy.emptyStateBody, PairingCopy.gridHintLead] {
-            #expect(text.contains("Settings → EclipseTV"))
+            #expect(text.contains("Settings → Apple TV"))
         }
     }
 }

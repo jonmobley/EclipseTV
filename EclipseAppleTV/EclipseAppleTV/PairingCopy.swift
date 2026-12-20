@@ -10,7 +10,7 @@ import Foundation
 /// Words and rules for linking an iPhone, shared by the pairing screen, the
 /// first-time empty screen and the hint under the grid.
 ///
-/// The steps name the iPhone's real path (Settings → EclipseTV → Connect /
+/// The steps name the iPhone's real path (Settings → Apple TV → Connect /
 /// Enter Pairing Code…). The TV used to say "choose Connect", a button the
 /// iPhone does not have.
 ///
@@ -21,13 +21,13 @@ enum PairingCopy {
     static let title = "Link your iPhone"
 
     /// Steps above the code on the pairing screen.
-    static let steps = "On your iPhone, open Eclipse and go to Settings → EclipseTV → Connect. Enter this code:"
+    static let steps = "On your iPhone, open Eclipse and go to Settings → Apple TV → Connect. Enter this code:"
 
     /// Body on the first-time empty screen, above its own code.
-    static let emptyStateBody = "On your iPhone, open Eclipse and go to Settings → EclipseTV → Connect, then enter the code below."
+    static let emptyStateBody = "On your iPhone, open Eclipse and go to Settings → Apple TV → Connect, then enter the code below."
 
     /// Words before the code in the hint under the grid.
-    static let gridHintLead = "Link your iPhone: in Eclipse, open Settings → EclipseTV and enter"
+    static let gridHintLead = "Link your iPhone: in Eclipse, open Settings → Apple TV and enter"
 
     /// Whether the grid shows the "Link your iPhone" hint.
     /// - Parameter hasPairedPhone: At least one iPhone has paired with this TV.
