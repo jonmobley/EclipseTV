@@ -11,23 +11,29 @@ import UIKit
 
 extension ImageViewController {
 
-    /// Shows the current pairing PIN and offers to rotate it for a fresh code.
+    /// Shows the pairing code full screen, large enough to read from across a room.
     func presentPairingCode() {
-        let pin = connectionManager?.currentPairingPIN ?? PairedPeerStore.shared.currentPIN
-        let formatted = formatPairingPIN(pin)
-        let alert = UIAlertController(
-            title: "Pairing Code",
-            message: "In Eclipse on your iPhone, open Settings → Apple TV, tap Connect and enter:\n\n\(formatted)",
-            preferredStyle: .alert
+        let codeScreen = PairingCodeViewController(
+            currentPIN: { [weak self] in
+                self?.connectionManager?.currentPairingPIN ?? PairedPeerStore.shared.currentPIN
+            },
+            rotatePIN: { [weak self] in
+                let newPIN = self?.connectionManager?.rotatePairingPIN()
+                    ?? PairedPeerStore.shared.rotatePIN()
+                self?.emptyStateView.setPairingCode(newPIN)
+                self?.refreshPairingHint()
+                return newPIN
+            }
         )
-        alert.addAction(UIAlertAction(title: "New Code", style: .default) { [weak self] _ in
-            let newPIN = self?.connectionManager?.rotatePairingPIN()
-                ?? PairedPeerStore.shared.rotatePIN()
-            self?.emptyStateView.setPairingCode(newPIN)
-            self?.presentPairingCode()
-        })
-        alert.addAction(UIAlertAction(title: "Done", style: .cancel))
-        present(alert, animated: true)
+        present(codeScreen, animated: true)
+    }
+
+    /// Shows the "Link your iPhone" hint under the grid until a phone has paired.
+    func refreshPairingHint() {
+        pairingHintView.update(
+            pin: connectionManager?.currentPairingPIN ?? PairedPeerStore.shared.currentPIN,
+            hasPairedPhone: !PairedPeerStore.shared.allPairedNames().isEmpty
+        )
     }
 
     /// Keeps the on-screen code current when it changes after a pair or too many wrong tries.
@@ -42,7 +48,10 @@ extension ImageViewController {
 
     @objc private func handlePairingPINChanged() {
         DispatchQueue.main.async { [weak self] in
-            guard let self, let pin = self.connectionManager?.currentPairingPIN else { return }
+            guard let self else { return }
+            // Also fires when a phone pairs or every phone is forgotten.
+            self.refreshPairingHint()
+            guard let pin = self.connectionManager?.currentPairingPIN else { return }
             self.emptyStateView.setPairingCode(pin)
         }
     }
@@ -65,12 +74,5 @@ extension ImageViewController {
         }
         alert.addAction(UIAlertAction(title: count == 0 ? "OK" : "Cancel", style: .cancel))
         present(alert, animated: true)
-    }
-
-    private func formatPairingPIN(_ pin: String) -> String {
-        let normalized = PeerPairing.normalizePIN(pin)
-        guard PeerPairing.isValidPIN(normalized) else { return pin }
-        let mid = normalized.index(normalized.startIndex, offsetBy: 3)
-        return "\(normalized[..<mid]) \(normalized[mid...])"
     }
 }

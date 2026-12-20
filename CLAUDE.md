@@ -586,3 +586,15 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   while additions go to the Mac's Camera Kit). The catalog skips items of a kind it does not know and ignores a list with a
   higher `version`, ready for downloaded themes. Not built: downloaded themes, the Mac's Templates section, themed text
   cards. Same words on the Mac when it gets there: Templates, Text Cards, Camera Frames, Backgrounds.
+- Apple TV audit (2026-12-14, `docs/audit-2026-12-14-appletv.md`). Lessons: (1) never save a full file path on the
+  Apple TV: the app's own folder and its data folder both get a new address on every update. Bundled files are
+  re-found by name (`ShippedVideo.bundledPath(forFileName:)`), per-video settings are keyed by file name
+  (`AppState.storageKey(forPath:)`). (2) `showGridView` re-raises the grid, so any full-screen layer over it (Help)
+  must be brought to front each time it is shown, and must take focus (`isHelpShowing`, `preferredFocusEnvironments`),
+  or Menu acts on the grid behind it. (3) The ⋯ Options button needs the focus guide across the top of the grid;
+  without it only the right-hand column reaches it. (4) In the tvOS 27.2 simulator full-screen video is black
+  (grid preview and idle loop play); check video on a real Apple TV. Drive the simulator with the iOS Simulator
+  tool's `press_key` (return = Select) and `button BACK` (= Menu), one key per call; `xcodebuild test` without
+  `-parallel-testing-enabled NO` leaves "Clone N of …" simulators behind, delete them afterwards.
+  (5) Both 1.0 versions were rejected by App Review on 2026-12-01; Apple's email has no reason, only the App Review
+  page in App Store Connect does (not readable through the API key).

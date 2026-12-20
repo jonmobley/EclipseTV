@@ -58,6 +58,9 @@ class ImageViewController: ManagedViewController, ConnectionManagerDelegate, UIG
     }()
     
     /// Grid view that displays thumbnails with rounded corners
+    /// "Link your iPhone" hint along the bottom of the grid (its background view).
+    internal let pairingHintView = PairingHintView()
+
     internal lazy var gridView: UICollectionView = {
         // Mode-aware flow layout: 16:9 tiles in Landscape, 9:16 in Vertical.
         class AdaptiveFlowLayout: UICollectionViewFlowLayout {

@@ -151,6 +151,18 @@ extension ImageViewController {
             return
         }
         
+        if isHelpShowing {
+            hideHelp()
+            return
+        }
+
+        if liftsOrphanedBlackoutOnMenu {
+            logger.info("Menu lifted a Blackout left by a phone that is gone")
+            clearIdlePark(restoreDisplay: true)
+            showIdleScreenIfReady()
+            return
+        }
+
         // Second priority: If in move mode, exit move mode
         if isMoveMode {
             logger.debug("Exiting move mode")
@@ -278,6 +290,8 @@ extension ImageViewController {
     /// Whether Menu should be handled in-app instead of exiting to Home.
     private func shouldHandleMenuPress() -> Bool {
         if presentedViewController != nil { return true }
+        if isHelpShowing { return true }
+        if liftsOrphanedBlackoutOnMenu { return true }
         if isMoveMode { return true }
         if !isInGridMode { return true }
         // Nested companion album: Menu pops to the album list.

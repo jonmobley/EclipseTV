@@ -126,6 +126,8 @@ extension ImageViewController {
         helpView.isHidden = true
         emptyStateView.delegate = self
         instructionLabel.isHidden = true
+        gridView.backgroundView = pairingHintView
+        refreshPairingHint()
 
         // Setup constraints
         imageView.translatesAutoresizingMaskIntoConstraints = false
