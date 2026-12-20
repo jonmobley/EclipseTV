@@ -11,132 +11,112 @@ import UIKit
 /// Registers noninteractive external-display content for iOS 27+.
 ///
 /// Beginning in iOS 27 the system no longer auto-connects
-/// `windowExternalDisplayNonInteractive` scenes. Apps must register a scene
-/// accessory on a presented main-interface view controller. This helper uses the
-/// Objective-C runtime so the project still builds against the iOS 26 SDK; once
-/// Xcode 27 ships, the same selectors resolve to Apple's `UISceneAccessory` API.
+/// `windowExternalDisplayNonInteractive` scenes: without a registered scene
+/// accessory, AirPlay / HDMI just mirrors the phone. Apps must register a
+/// `UISceneAccessory` on a presented main-interface view controller.
+///
+/// Until 2026-12-20 this went through the Objective-C runtime with selector
+/// names guessed before the iOS 27 SDK shipped; the guesses were wrong, so on
+/// iOS 27 nothing was registered and the TV showed a mirror of the phone.
 @MainActor
 enum ExternalDisplaySceneAccessory {
 
-    /// Opaque handle returned by `registerSceneAccessory:`.
+    /// Registration on the main interface (a `UISceneAccessoryRegistration` on
+    /// iOS 27+); the one `isDisplayAvailable` reads.
     private(set) static var registration: AnyObject?
 
     /// Whether the system can currently present the registered accessory.
     ///
-    /// True only after a successful iOS 27+ registration and while a display is
+    /// True only after an iOS 27+ registration and while a display is
     /// available. On iOS 18–26 this stays false; connection still flows through
-    /// the legacy scene-role path in `AppDelegate`.
+    /// the scene roles declared in Info.plist.
     static var isDisplayAvailable: Bool {
-        guard let registration else { return false }
-        if let value = registration.value(forKey: "isAvailable") as? Bool {
-            return value
-        }
-        if let value = registration.value(forKey: "available") as? Bool {
-            return value
-        }
-        return false
+        guard #available(iOS 27.0, *),
+              let registration = registration as? UISceneAccessoryRegistration
+        else { return false }
+        return registration.isAvailable
     }
 
     /// Registers the external-display accessory on `viewController` when supported.
     ///
-    /// Safe to call repeatedly; only the first successful registration is kept.
-    /// - Parameter viewController: A VC that stays presented in the main interface
-    ///   (typically `iPhoneMainViewController`).
+    /// Safe to call repeatedly; only the first registration is kept.
+    /// - Parameter viewController: The main interface (`iPhoneMainViewController`);
+    ///   the registration goes on its navigation controller when it has one.
     static func register(on viewController: UIViewController) {
         guard registration == nil else { return }
         guard #available(iOS 27.0, *) else { return }
-        registration = registerUsingRuntime(on: viewController)
+        // The navigation controller, not the page inside it: a pushed page
+        // (Library, a playlist) takes `viewController` off screen just as a
+        // full-screen page does, and the TV went back to mirroring.
+        registration = makeRegistration(
+            on: viewController.navigationController ?? viewController
+        )
+        followPresentations()
     }
 
-    // MARK: - Runtime bridge (iOS 27 SDK types not required to compile)
+    // MARK: - Pages that cover the main interface
+
+    /// iOS 27 shows the external scene only while the view controller that
+    /// registered it is on screen. A `.fullScreen` page (Camera, the browser,
+    /// the PDF reader, a system picker…) takes the main interface off screen,
+    /// and the TV fell back to mirroring until the page closed. The system
+    /// uses the registration of the topmost presented view controller, so every
+    /// presented view controller gets one too, for as long as it lives.
+    private static var registrationKey: UInt8 = 0
+    private static var followsPresentations = false
+
+    /// Gives `presented` its own registration (kept with the view controller).
+    fileprivate static func cover(_ presented: UIViewController) {
+        guard #available(iOS 27.0, *), registration != nil else { return }
+        guard objc_getAssociatedObject(presented, &registrationKey) == nil else { return }
+        objc_setAssociatedObject(
+            presented,
+            &registrationKey,
+            makeRegistration(on: presented),
+            .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+        )
+    }
 
     @available(iOS 27.0, *)
-    private static func registerUsingRuntime(
+    private static func makeRegistration(
         on viewController: UIViewController
-    ) -> AnyObject? {
-        guard let accessoryClass = NSClassFromString("UISceneAccessory") as? NSObject.Type
-        else { return nil }
-
+    ) -> UISceneAccessoryRegistration {
         let configuration = UISceneConfiguration(
             name: "External Display",
             sessionRole: .windowExternalDisplayNonInteractive
         )
         configuration.delegateClass = ExternalSceneDelegate.self
-
-        guard let accessory = makeAccessory(
-            accessoryClass: accessoryClass,
-            configuration: configuration
-        ) else { return nil }
-
-        let registerSel = NSSelectorFromString("registerSceneAccessory:")
-        guard viewController.responds(to: registerSel) else { return nil }
-
-        typealias RegisterIMP = @convention(c) (
-            AnyObject, Selector, AnyObject
-        ) -> Unmanaged<AnyObject>?
-        let imp = unsafeBitCast(
-            viewController.method(for: registerSel),
-            to: RegisterIMP.self
+        let registration = viewController.registerSceneAccessory(
+            .externalNonInteractive(sceneConfiguration: configuration)
         )
-        return imp(viewController, registerSel, accessory)?.takeUnretainedValue()
+        registration.isEnabled = true
+        return registration
     }
 
-    @available(iOS 27.0, *)
-    private static func makeAccessory(
-        accessoryClass: NSObject.Type,
-        configuration: UISceneConfiguration
-    ) -> AnyObject? {
-        let withUserInfo = NSSelectorFromString(
-            "externalNonInteractiveSceneAccessoryWithSceneConfiguration:userInfo:"
-        )
-        if accessoryClass.responds(to: withUserInfo),
-           let method = class_getClassMethod(accessoryClass, withUserInfo) {
-            typealias FactoryIMP = @convention(c) (
-                AnyClass, Selector, AnyObject, AnyObject?
-            ) -> Unmanaged<AnyObject>?
-            let imp = unsafeBitCast(
-                method_getImplementation(method),
-                to: FactoryIMP.self
-            )
-            return imp(
-                accessoryClass, withUserInfo, configuration, nil
-            )?.takeUnretainedValue()
-        }
+    /// Hooks `present(_:animated:completion:)` once, so pages added later (and
+    /// system pickers) are covered without each call site remembering to.
+    private static func followPresentations() {
+        guard !followsPresentations else { return }
+        followsPresentations = true
+        let original = #selector(UIViewController.present(_:animated:completion:))
+        let replacement = #selector(UIViewController.eclipse_present(_:animated:completion:))
+        guard let originalMethod = class_getInstanceMethod(UIViewController.self, original),
+              let replacementMethod = class_getInstanceMethod(UIViewController.self, replacement)
+        else { return }
+        method_exchangeImplementations(originalMethod, replacementMethod)
+    }
+}
 
-        let withConfig = NSSelectorFromString(
-            "externalNonInteractiveWithSceneConfiguration:"
-        )
-        if accessoryClass.responds(to: withConfig),
-           let method = class_getClassMethod(accessoryClass, withConfig) {
-            typealias FactoryIMP = @convention(c) (
-                AnyClass, Selector, AnyObject
-            ) -> Unmanaged<AnyObject>?
-            let imp = unsafeBitCast(
-                method_getImplementation(method),
-                to: FactoryIMP.self
-            )
-            return imp(
-                accessoryClass, withConfig, configuration
-            )?.takeUnretainedValue()
-        }
-
-        let withConfigUserInfo = NSSelectorFromString(
-            "externalNonInteractiveWithSceneConfiguration:userInfo:"
-        )
-        if accessoryClass.responds(to: withConfigUserInfo),
-           let method = class_getClassMethod(accessoryClass, withConfigUserInfo) {
-            typealias FactoryIMP = @convention(c) (
-                AnyClass, Selector, AnyObject, AnyObject?
-            ) -> Unmanaged<AnyObject>?
-            let imp = unsafeBitCast(
-                method_getImplementation(method),
-                to: FactoryIMP.self
-            )
-            return imp(
-                accessoryClass, withConfigUserInfo, configuration, nil
-            )?.takeUnretainedValue()
-        }
-
-        return nil
+extension UIViewController {
+    /// Stands in for `present(_:animated:completion:)` after
+    /// `ExternalDisplaySceneAccessory.followPresentations()`; the call inside
+    /// reaches UIKit's own implementation (the two are exchanged).
+    @objc fileprivate func eclipse_present(
+        _ viewControllerToPresent: UIViewController,
+        animated flag: Bool,
+        completion: (() -> Void)?
+    ) {
+        ExternalDisplaySceneAccessory.cover(viewControllerToPresent)
+        eclipse_present(viewControllerToPresent, animated: flag, completion: completion)
     }
 }
