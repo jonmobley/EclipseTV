@@ -123,6 +123,13 @@
   Queued songs play even with Autoplay Next off. Up Next is session-only (cleared by `stop()`), reorderable by drag in
   Now Playing (VoiceOver: Move Up / Move Down). Now Playing reloads its list only when `queueState` changes, since the
   player posts its change notice twice a second while playing (a reload every tick cancelled swipes and drags).
+- Music track sorting (iPhone/iPad, 2026-12-19, `MusicTrackSort`, `MusicSectionHeaderView`): the Tracks heading on the
+  Music page has a Sort button (Custom Order, Title, Recently Added, Length; remembered on this phone, UserDefaults
+  `EclipseTV.music.trackSort`). Custom Order is the stored library order; the others only change what is shown and what
+  "play all" follows (`AudioPlayerController.playAll`), never the stored order. Arrange left the song's press-and-hold
+  menu (it acted on the whole list) and is "Edit Order" in the Sort menu, offered only in Custom Order. Playlists keep
+  their own Arrange. Tried in the iPad simulator 2026-12-20 (button, menu, Title sort, Edit Order, song menu); not yet
+  on an upright iPhone or a real device.
 - TV-run slideshows + idle screen (2026-11-25, branch claude/p5-tv-slides-idle): the TV lists `capabilities: ["slideshow"]`
   in its library manifest; only then does the phone send `play_slideshow` (slides + seconds/Loop/Crossfade/per-slide
   Fit/Fill) and `slideshow_control` (goto id / stop), else it sends one `playRequest` per slide as before
