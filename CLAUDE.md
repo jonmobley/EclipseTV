@@ -547,3 +547,10 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   mirror. To check without a TV: `xcrun simctl io <udid> screenConfig --display external power on`, then
   `simctl io <udid> screenshot --display external out.png` (app picture with the fix, black without). Not yet tried on a
   real phone + Apple TV.
+  iOS 27 also shows the external scene only while the registered view controller is on screen: a `.fullScreen` page
+  (Camera, browser, PDF reader) or a pushed page (Library) dropped the TV picture until it closed. So the registration is
+  on the root navigation controller, and every presented view controller gets its own (one hook on `present`, in the same
+  file); sheets never dropped it. Checked in the simulator: main page, Library, Settings sheet, Camera open and closed.
+  With the app in the background the external screen goes blank in the simulator; what a real TV shows then (and whether
+  iOS 26 differed) is unknown. iOS 27 audit 2026-12-20: no other guessed system calls and no iOS / tvOS 27 deprecation
+  warnings in either app.

@@ -5,6 +5,7 @@
 //  Copyright © 2026 Moxie LLC. All rights reserved.
 //
 
+import ObjectiveC
 import UIKit
 
 /// Registers noninteractive external-display content for iOS 27+.
@@ -20,8 +21,8 @@ import UIKit
 @MainActor
 enum ExternalDisplaySceneAccessory {
 
-    /// Handle returned by `registerSceneAccessory(_:)` (a
-    /// `UISceneAccessoryRegistration` on iOS 27+).
+    /// Registration on the main interface (a `UISceneAccessoryRegistration` on
+    /// iOS 27+); the one `isDisplayAvailable` reads.
     private(set) static var registration: AnyObject?
 
     /// Whether the system can currently present the registered accessory.
@@ -39,23 +40,83 @@ enum ExternalDisplaySceneAccessory {
     /// Registers the external-display accessory on `viewController` when supported.
     ///
     /// Safe to call repeatedly; only the first registration is kept.
-    /// - Parameter viewController: A VC that stays presented in the main interface
-    ///   (typically `iPhoneMainViewController`).
+    /// - Parameter viewController: The main interface (`iPhoneMainViewController`);
+    ///   the registration goes on its navigation controller when it has one.
     static func register(on viewController: UIViewController) {
         guard registration == nil else { return }
         guard #available(iOS 27.0, *) else { return }
+        // The navigation controller, not the page inside it: a pushed page
+        // (Library, a playlist) takes `viewController` off screen just as a
+        // full-screen page does, and the TV went back to mirroring.
+        registration = makeRegistration(
+            on: viewController.navigationController ?? viewController
+        )
+        followPresentations()
+    }
 
+    // MARK: - Pages that cover the main interface
+
+    /// iOS 27 shows the external scene only while the view controller that
+    /// registered it is on screen. A `.fullScreen` page (Camera, the browser,
+    /// the PDF reader, a system picker…) takes the main interface off screen,
+    /// and the TV fell back to mirroring until the page closed. The system
+    /// uses the registration of the topmost presented view controller, so every
+    /// presented view controller gets one too, for as long as it lives.
+    private static var registrationKey: UInt8 = 0
+    private static var followsPresentations = false
+
+    /// Gives `presented` its own registration (kept with the view controller).
+    fileprivate static func cover(_ presented: UIViewController) {
+        guard #available(iOS 27.0, *), registration != nil else { return }
+        guard objc_getAssociatedObject(presented, &registrationKey) == nil else { return }
+        objc_setAssociatedObject(
+            presented,
+            &registrationKey,
+            makeRegistration(on: presented),
+            .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+        )
+    }
+
+    @available(iOS 27.0, *)
+    private static func makeRegistration(
+        on viewController: UIViewController
+    ) -> UISceneAccessoryRegistration {
         let configuration = UISceneConfiguration(
             name: "External Display",
             sessionRole: .windowExternalDisplayNonInteractive
         )
         configuration.delegateClass = ExternalSceneDelegate.self
-
-        let accessory = UISceneAccessory.externalNonInteractive(
-            sceneConfiguration: configuration
+        let registration = viewController.registerSceneAccessory(
+            .externalNonInteractive(sceneConfiguration: configuration)
         )
-        let registration = viewController.registerSceneAccessory(accessory)
         registration.isEnabled = true
-        Self.registration = registration
+        return registration
+    }
+
+    /// Hooks `present(_:animated:completion:)` once, so pages added later (and
+    /// system pickers) are covered without each call site remembering to.
+    private static func followPresentations() {
+        guard !followsPresentations else { return }
+        followsPresentations = true
+        let original = #selector(UIViewController.present(_:animated:completion:))
+        let replacement = #selector(UIViewController.eclipse_present(_:animated:completion:))
+        guard let originalMethod = class_getInstanceMethod(UIViewController.self, original),
+              let replacementMethod = class_getInstanceMethod(UIViewController.self, replacement)
+        else { return }
+        method_exchangeImplementations(originalMethod, replacementMethod)
+    }
+}
+
+extension UIViewController {
+    /// Stands in for `present(_:animated:completion:)` after
+    /// `ExternalDisplaySceneAccessory.followPresentations()`; the call inside
+    /// reaches UIKit's own implementation (the two are exchanged).
+    @objc fileprivate func eclipse_present(
+        _ viewControllerToPresent: UIViewController,
+        animated flag: Bool,
+        completion: (() -> Void)?
+    ) {
+        ExternalDisplaySceneAccessory.cover(viewControllerToPresent)
+        eclipse_present(viewControllerToPresent, animated: flag, completion: completion)
     }
 }
