@@ -65,9 +65,9 @@ enum NewShowDisplayChoice: Equatable {
         saved: [ExternalOutputCustomSize],
         pending: ShowScreenSize?
     ) -> [NewShowDisplayChoice] {
+        let candidates = saved.map { ShowScreenSize($0) } + (pending.map { [$0] } ?? [])
         var shapes: [ShowScreenSize] = []
-        for shape in saved.map { ShowScreenSize($0) } + (pending.map { [$0] } ?? [])
-        where !shapes.contains(shape) {
+        for shape in candidates where !shapes.contains(shape) {
             shapes.append(shape)
         }
         return [.standard, .vertical] + shapes.map { .custom($0) }
