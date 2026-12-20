@@ -1,0 +1,402 @@
+{
+  "version": 1,
+  "themes": [
+    {
+      "id": "everyday-gradient",
+      "name": "Everyday Gradient",
+      "cover": "tpl_everyday-gradient_cover.jpg",
+      "items": [
+        {
+          "id": "everyday-gradient.frame.full-border",
+          "kind": "frame",
+          "name": "Full Border",
+          "frameName": "Everyday Gradient · Full Border",
+          "landscape": "tpl_everyday-gradient_01_full-border_landscape.png",
+          "vertical": "tpl_everyday-gradient_01_full-border_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-gradient.frame.corners",
+          "kind": "frame",
+          "name": "Corners",
+          "frameName": "Everyday Gradient · Corners",
+          "landscape": "tpl_everyday-gradient_02_corners_landscape.png",
+          "vertical": "tpl_everyday-gradient_02_corners_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-gradient.frame.top-and-bottom",
+          "kind": "frame",
+          "name": "Top and Bottom",
+          "frameName": "Everyday Gradient · Top and Bottom",
+          "landscape": "tpl_everyday-gradient_03_top-and-bottom_landscape.png",
+          "vertical": "tpl_everyday-gradient_03_top-and-bottom_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-gradient.frame.banner-words",
+          "kind": "frame",
+          "name": "Welcome Banner",
+          "frameName": "Everyday Gradient · Welcome Banner",
+          "landscape": "tpl_everyday-gradient_04_banner-words_landscape.png",
+          "vertical": "tpl_everyday-gradient_04_banner-words_vertical.png",
+          "hasWords": true
+        },
+        {
+          "id": "everyday-gradient.frame.banner-blank",
+          "kind": "frame",
+          "name": "Blank Banner",
+          "frameName": "Everyday Gradient · Blank Banner",
+          "landscape": "tpl_everyday-gradient_05_banner-blank_landscape.png",
+          "vertical": "tpl_everyday-gradient_05_banner-blank_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-gradient.frame.photo-booth",
+          "kind": "frame",
+          "name": "Photo Booth",
+          "frameName": "Everyday Gradient · Photo Booth",
+          "landscape": "tpl_everyday-gradient_06_photo-booth_landscape.png",
+          "vertical": "tpl_everyday-gradient_06_photo-booth_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-gradient.frame.minimal",
+          "kind": "frame",
+          "name": "Minimal",
+          "frameName": "Everyday Gradient · Minimal",
+          "landscape": "tpl_everyday-gradient_07_minimal_landscape.png",
+          "vertical": "tpl_everyday-gradient_07_minimal_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-gradient.frame.playful",
+          "kind": "frame",
+          "name": "Playful",
+          "frameName": "Everyday Gradient · Playful",
+          "landscape": "tpl_everyday-gradient_08_playful_landscape.png",
+          "vertical": "tpl_everyday-gradient_08_playful_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-gradient.background.calm",
+          "kind": "background",
+          "name": "Calm",
+          "landscape": "tpl_everyday-gradient_bg_calm_landscape.jpg",
+          "vertical": "tpl_everyday-gradient_bg_calm_vertical.jpg",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-gradient.background.rich",
+          "kind": "background",
+          "name": "Rich",
+          "landscape": "tpl_everyday-gradient_bg_rich_landscape.jpg",
+          "vertical": "tpl_everyday-gradient_bg_rich_vertical.jpg",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-gradient.background.dark",
+          "kind": "background",
+          "name": "Dark",
+          "landscape": "tpl_everyday-gradient_bg_dark_landscape.jpg",
+          "vertical": "tpl_everyday-gradient_bg_dark_vertical.jpg",
+          "hasWords": false
+        }
+      ]
+    },
+    {
+      "id": "everyday-minimal",
+      "items": [
+        {
+          "id": "everyday-minimal.frame.full-border",
+          "kind": "frame",
+          "name": "Full Border",
+          "frameName": "Everyday Minimal · Full Border",
+          "landscape": "tpl_everyday-minimal_01_full-border_landscape.png",
+          "vertical": "tpl_everyday-minimal_01_full-border_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-minimal.frame.corners",
+          "kind": "frame",
+          "name": "Corners",
+          "frameName": "Everyday Minimal · Corners",
+          "landscape": "tpl_everyday-minimal_02_corners_landscape.png",
+          "vertical": "tpl_everyday-minimal_02_corners_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-minimal.frame.top-and-bottom",
+          "kind": "frame",
+          "name": "Top and Bottom",
+          "frameName": "Everyday Minimal · Top and Bottom",
+          "landscape": "tpl_everyday-minimal_03_top-and-bottom_landscape.png",
+          "vertical": "tpl_everyday-minimal_03_top-and-bottom_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-minimal.frame.banner-words",
+          "kind": "frame",
+          "name": "Welcome Banner",
+          "frameName": "Everyday Minimal · Welcome Banner",
+          "landscape": "tpl_everyday-minimal_04_banner-words_landscape.png",
+          "vertical": "tpl_everyday-minimal_04_banner-words_vertical.png",
+          "hasWords": true
+        },
+        {
+          "id": "everyday-minimal.frame.banner-blank",
+          "kind": "frame",
+          "name": "Blank Banner",
+          "frameName": "Everyday Minimal · Blank Banner",
+          "landscape": "tpl_everyday-minimal_05_banner-blank_landscape.png",
+          "vertical": "tpl_everyday-minimal_05_banner-blank_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-minimal.frame.photo-booth",
+          "kind": "frame",
+          "name": "Photo Booth",
+          "frameName": "Everyday Minimal · Photo Booth",
+          "landscape": "tpl_everyday-minimal_06_photo-booth_landscape.png",
+          "vertical": "tpl_everyday-minimal_06_photo-booth_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-minimal.frame.minimal",
+          "kind": "frame",
+          "name": "Minimal",
+          "frameName": "Everyday Minimal · Minimal",
+          "landscape": "tpl_everyday-minimal_07_minimal_landscape.png",
+          "vertical": "tpl_everyday-minimal_07_minimal_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-minimal.frame.playful",
+          "kind": "frame",
+          "name": "Playful",
+          "frameName": "Everyday Minimal · Playful",
+          "landscape": "tpl_everyday-minimal_08_playful_landscape.png",
+          "vertical": "tpl_everyday-minimal_08_playful_vertical.png",
+          "hasWords": false
+        }
+      ],
+      "name": "Everyday Minimal"
+    },
+    {
+      "id": "everyday-paper",
+      "items": [
+        {
+          "id": "everyday-paper.frame.full-border",
+          "kind": "frame",
+          "name": "Full Border",
+          "frameName": "Everyday Paper · Full Border",
+          "landscape": "tpl_everyday-paper_01_full-border_landscape.png",
+          "vertical": "tpl_everyday-paper_01_full-border_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-paper.frame.corners",
+          "kind": "frame",
+          "name": "Corners",
+          "frameName": "Everyday Paper · Corners",
+          "landscape": "tpl_everyday-paper_02_corners_landscape.png",
+          "vertical": "tpl_everyday-paper_02_corners_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-paper.frame.top-and-bottom",
+          "kind": "frame",
+          "name": "Top and Bottom",
+          "frameName": "Everyday Paper · Top and Bottom",
+          "landscape": "tpl_everyday-paper_03_top-and-bottom_landscape.png",
+          "vertical": "tpl_everyday-paper_03_top-and-bottom_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-paper.frame.banner-words",
+          "kind": "frame",
+          "name": "Welcome Banner",
+          "frameName": "Everyday Paper · Welcome Banner",
+          "landscape": "tpl_everyday-paper_04_banner-words_landscape.png",
+          "vertical": "tpl_everyday-paper_04_banner-words_vertical.png",
+          "hasWords": true
+        },
+        {
+          "id": "everyday-paper.frame.banner-blank",
+          "kind": "frame",
+          "name": "Blank Banner",
+          "frameName": "Everyday Paper · Blank Banner",
+          "landscape": "tpl_everyday-paper_05_banner-blank_landscape.png",
+          "vertical": "tpl_everyday-paper_05_banner-blank_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-paper.frame.photo-booth",
+          "kind": "frame",
+          "name": "Photo Booth",
+          "frameName": "Everyday Paper · Photo Booth",
+          "landscape": "tpl_everyday-paper_06_photo-booth_landscape.png",
+          "vertical": "tpl_everyday-paper_06_photo-booth_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-paper.frame.minimal",
+          "kind": "frame",
+          "name": "Minimal",
+          "frameName": "Everyday Paper · Minimal",
+          "landscape": "tpl_everyday-paper_07_minimal_landscape.png",
+          "vertical": "tpl_everyday-paper_07_minimal_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "everyday-paper.frame.playful",
+          "kind": "frame",
+          "name": "Playful",
+          "frameName": "Everyday Paper · Playful",
+          "landscape": "tpl_everyday-paper_08_playful_landscape.png",
+          "vertical": "tpl_everyday-paper_08_playful_vertical.png",
+          "hasWords": false
+        }
+      ],
+      "name": "Everyday Paper"
+    },
+    {
+      "id": "birthday",
+      "items": [
+        {
+          "id": "birthday.frame.full-border",
+          "kind": "frame",
+          "name": "Full Border",
+          "frameName": "Birthday · Full Border",
+          "landscape": "tpl_birthday_01_full-border_landscape.png",
+          "vertical": "tpl_birthday_01_full-border_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "birthday.frame.top-and-bottom",
+          "kind": "frame",
+          "name": "Top and Bottom",
+          "frameName": "Birthday · Top and Bottom",
+          "landscape": "tpl_birthday_03_top-and-bottom_landscape.png",
+          "vertical": "tpl_birthday_03_top-and-bottom_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "birthday.frame.banner-words",
+          "kind": "frame",
+          "name": "Happy Birthday Banner",
+          "frameName": "Birthday · Happy Birthday Banner",
+          "landscape": "tpl_birthday_04_banner-words_landscape.png",
+          "vertical": "tpl_birthday_04_banner-words_vertical.png",
+          "hasWords": true
+        },
+        {
+          "id": "birthday.frame.banner-blank",
+          "kind": "frame",
+          "name": "Blank Banner",
+          "frameName": "Birthday · Blank Banner",
+          "landscape": "tpl_birthday_05_banner-blank_landscape.png",
+          "vertical": "tpl_birthday_05_banner-blank_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "birthday.frame.photo-booth",
+          "kind": "frame",
+          "name": "Photo Booth",
+          "frameName": "Birthday · Photo Booth",
+          "landscape": "tpl_birthday_06_photo-booth_landscape.png",
+          "vertical": "tpl_birthday_06_photo-booth_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "birthday.frame.minimal",
+          "kind": "frame",
+          "name": "Minimal",
+          "frameName": "Birthday · Minimal",
+          "landscape": "tpl_birthday_07_minimal_landscape.png",
+          "vertical": "tpl_birthday_07_minimal_vertical.png",
+          "hasWords": false
+        }
+      ],
+      "name": "Birthday"
+    },
+    {
+      "id": "live",
+      "items": [
+        {
+          "id": "live.frame.full-border",
+          "kind": "frame",
+          "name": "Full Border",
+          "frameName": "Live · Full Border",
+          "landscape": "tpl_live_01_full-border_landscape.png",
+          "vertical": "tpl_live_01_full-border_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "live.frame.top-and-bottom",
+          "kind": "frame",
+          "name": "Top and Bottom",
+          "frameName": "Live · Top and Bottom",
+          "landscape": "tpl_live_02_top-and-bottom_landscape.png",
+          "vertical": "tpl_live_02_top-and-bottom_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "live.frame.photo-booth",
+          "kind": "frame",
+          "name": "Photo Booth",
+          "frameName": "Live · Photo Booth",
+          "landscape": "tpl_live_03_photo-booth_landscape.png",
+          "vertical": "tpl_live_03_photo-booth_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "live.frame.banner-words",
+          "kind": "frame",
+          "name": "LIVE Banner",
+          "frameName": "Live · LIVE Banner",
+          "landscape": "tpl_live_04_banner-words_landscape.png",
+          "vertical": "tpl_live_04_banner-words_vertical.png",
+          "hasWords": true
+        },
+        {
+          "id": "live.frame.banner-blank",
+          "kind": "frame",
+          "name": "Blank Banner",
+          "frameName": "Live · Blank Banner",
+          "landscape": "tpl_live_05_banner-blank_landscape.png",
+          "vertical": "tpl_live_05_banner-blank_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "live.frame.minimal",
+          "kind": "frame",
+          "name": "Minimal",
+          "frameName": "Live · Minimal",
+          "landscape": "tpl_live_06_minimal_landscape.png",
+          "vertical": "tpl_live_06_minimal_vertical.png",
+          "hasWords": false
+        },
+        {
+          "id": "live.frame.badge-words",
+          "kind": "frame",
+          "name": "LIVE Badge",
+          "frameName": "Live · LIVE Badge",
+          "landscape": "tpl_live_07_badge-words_landscape.png",
+          "vertical": "tpl_live_07_badge-words_vertical.png",
+          "hasWords": true
+        },
+        {
+          "id": "live.frame.badge-blank",
+          "kind": "frame",
+          "name": "Blank Badge",
+          "frameName": "Live · Blank Badge",
+          "landscape": "tpl_live_08_badge-blank_landscape.png",
+          "vertical": "tpl_live_08_badge-blank_vertical.png",
+          "hasWords": false
+        }
+      ],
+      "name": "Live"
+    }
+  ]
+}

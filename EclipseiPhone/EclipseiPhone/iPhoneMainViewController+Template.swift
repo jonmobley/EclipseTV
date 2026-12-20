@@ -38,6 +38,27 @@ extension iPhoneMainViewController {
     }
 }
 
+// MARK: - Templates from the camera
+
+extension TemplatePickerHostingController {
+
+    /// Templates opened on Camera Frames, with no Show to add text cards to.
+    /// The caller presents it; Done closes it.
+    static func forCameraFrames() -> TemplatePickerHostingController {
+        weak var host: UIViewController?
+        let picker = TemplatePickerView(
+            showId: nil,
+            initialKind: .frame,
+            onAdded: { _ in },
+            onCancel: { host?.dismiss(animated: true) }
+        )
+        let controller = TemplatePickerHostingController(rootView: picker)
+        controller.modalPresentationStyle = .formSheet
+        host = controller
+        return controller
+    }
+}
+
 // MARK: - TemplatePickerHostingController
 
 /// Named host so a second tap on Template… does not stack another sheet.

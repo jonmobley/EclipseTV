@@ -42,10 +42,9 @@ extension CameraFrameStore {
         EclipseSyncController.shared.backend.scheduleCameraSettingsSave(orientation: mode)
     }
 
-    /// Pins a newly imported frame onto the current-mode ribbon.
-    func insertEnabled(_ id: UUID) {
-        let mode = ExternalOutputSettings.orientation
-        var ids = enabledIds
+    /// Pins a newly added frame onto its own mode's ribbon.
+    func insertEnabled(_ id: UUID, orientation mode: ExternalOutputOrientation) {
+        var ids = enabledIds(for: mode)
         guard ids.insert(id).inserted else { return }
         persistEnabledIds(ids, for: mode)
     }
