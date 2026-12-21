@@ -411,7 +411,8 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   Search is the first item on the tab row, left of Home (owner's call 2026-11-26); Settings has no icon on the paging home screen and
   is in the dropdown instead, with or without a Show open (owner's calls, 2026-11-26). Camera is a round button in the
   bottom-leading corner (`HomeCameraButton`, owner's call 2026-11-26, after a word on the tab row): it mirrors the Music
-  circle (same size and insets), is dark grey (blue means "on the TV"; a blue ring shows while the phone camera is live),
+  circle (same size and insets), is dark grey, and solid blue while the phone camera is live (blue means "on the TV"; owner's call 2026-12-19,
+  replacing a thin ring that was easy to miss; `ExternalDisplayManager.cameraLiveDidChangeNotification` updates it at once),
   and is on iPhone and iPad alike. It fades out while the music card would cover it (an upright phone; a wider screen keeps
   it), while tiles are arranged or selected, and while a search field is up (`HomeCameraButton.shouldHide`,
   `refreshHomeCameraButton`). The Show's bottom banners (iCloud, swipe hint) keep clear of it
