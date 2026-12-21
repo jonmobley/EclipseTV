@@ -110,6 +110,17 @@ struct AirPlayVideoTransportTests {
         )
     }
 
+    /// On an iPhone Duo the app's own interface sits on a screen that is not
+    /// the main one; it must never be taken for a TV.
+    @Test func appInterfaceIsNeverAnExtraScreen() {
+        #expect(ExternalDisplayManager.canBeExtraScreenRole(.windowApplication) == false)
+        let carPlay = UISceneSession.Role(rawValue: "CPTemplateApplicationSceneSessionRoleCarPlay")
+        #expect(ExternalDisplayManager.canBeExtraScreenRole(carPlay) == false)
+        #expect(
+            ExternalDisplayManager.canBeExtraScreenRole(.windowExternalDisplayNonInteractive)
+        )
+    }
+
     @Test func playbackStateZerosNonFiniteTimes() {
         let state = AirPlayVideoTransport.playbackState(
             itemId: nil,

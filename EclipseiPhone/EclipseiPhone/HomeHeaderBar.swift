@@ -874,8 +874,16 @@ final class HomeHeaderBar: UIView {
     /// Compact dropdown vs iPad destination tabs.
     private func applyLeadingNavChrome() {
         let tabs = showsDestinationTabs
-        menuPill.isHidden = tabs
-        navTabs.isHidden = !tabs
+        // Both sit in a stack view, and this runs more than once while the window
+        // changes size (an iPhone Duo unfolding, Split View). A stack view counts
+        // repeated `isHidden` writes made inside an animation, which left the tabs
+        // hidden and the dropdown squeezed to nothing. So: write only on a real
+        // change, and never as part of the resize animation.
+        UIView.performWithoutAnimation {
+            if menuPill.isHidden != tabs { menuPill.isHidden = tabs }
+            if navTabs.isHidden == tabs { navTabs.isHidden = !tabs }
+            leadingNavStack.layoutIfNeeded()
+        }
     }
 
     /// iPad full-width header shows Home / Show / Library tabs.

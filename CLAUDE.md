@@ -567,6 +567,16 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   With the app in the background the external screen goes blank in the simulator; what a real TV shows then (and whether
   iOS 26 differed) is unknown. iOS 27 audit 2026-12-20: no other guessed system calls and no iOS / tvOS 27 deprecation
   warnings in either app.
+- iPhone Duo (folding iPhone, 2026-12-20): checked in the simulator ("iPhone Duo", needs the iOS 27.3 simulator
+  software; drive the hinge with the simulator tool's `set_posture`). Closed is a phone layout (the system reserves the
+  right edge beside the clock); open is 1314×924, regular width and height, so it uses the iPad layout. Two fixes:
+  (1) on the open Duo the app's own scene is on a screen that is not `UIScreen.main`, so `extraScreenWindowScene`
+  took it for a TV and laid the TV picture over the app; `ExternalDisplayManager.canBeExtraScreenRole` now rules out
+  `.windowApplication`. (2) Unfolding while running left the header without its Home / Show / Library tabs:
+  `HomeHeaderBar.applyLeadingNavChrome` wrote `isHidden` on stack-view children several times inside the resize
+  animation; it now writes only on a change and outside the animation. Seen working: Home, New Show sheet and a Show
+  page, closed ↔ open, started in either position, and a simulated TV still gets the picture. Not looked at on the
+  Duo: Camera, the full-screen browser, PDF reader, Settings, Music, and no real Duo.
 - Templates with themes (iPhone, 2026-12-18, `Templates/`, plan `docs/plans/2026-12-18-templates-section.md`): the Templates
   sheet (`TemplatePickerView`) has kind chips: Text Cards (the old picker, with its category chips), Camera Frames and
   Backgrounds. Frames and backgrounds come from `TemplateCatalog` (themes → items; `TemplateCatalog.json` + art in

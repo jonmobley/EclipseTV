@@ -518,9 +518,17 @@ final class ExternalDisplayManager {
         UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .first { scene in
-                scene.screen !== UIScreen.main
-                    && !scene.session.role.rawValue.contains("CarPlay")
+                Self.canBeExtraScreenRole(scene.session.role)
+                    && scene.screen !== UIScreen.main
             }
+    }
+
+    /// Roles the "some other screen" fallback may treat as a TV. The app's own
+    /// interface (`.windowApplication`) never is one, whatever screen it is on:
+    /// on an iPhone Duo the open inner screen is not `UIScreen.main`, and the
+    /// fallback used to lay the TV picture over the app itself.
+    nonisolated static func canBeExtraScreenRole(_ role: UISceneSession.Role) -> Bool {
+        role != .windowApplication && !role.rawValue.contains("CarPlay")
     }
 
     // MARK: - Presentation
