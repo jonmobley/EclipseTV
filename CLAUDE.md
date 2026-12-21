@@ -583,6 +583,14 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   the picture (`TVLibraryStore.thumbnailImageKey`) so the page paints it without reading the purgeable cache back.
   To see it with a small library, shrink the cache for a test run (`ThumbnailMemoryCache(megabyteLimit: 1, countLimit: 3)`).
   Seen fixed in the simulator that way; not yet on a real phone with a big library.
+- Library page filters and sort (iPhone/iPad, 2026-12-21, `LibrarySort`): filters are All · Video · Image · PDF (the
+  Mac Library's order; its Overlay / Frames / Slideshow / Lyrics pills are left out because the phone's Library lists
+  only photos, videos and PDFs). A Sort button beside the filters offers Library Order (the stored order, default),
+  Recently Added and Title (A–Z), remembered on this phone (UserDefaults `EclipseTV.library.sort`); nothing stored is
+  reordered. Media has no added date, so Recently Added uses the local file's creation date; items with no file here
+  (Apple TV only) go last. Title puts named items first; untitled media keeps library order. Website and Web Video are
+  off the Library's + (owner's call: the Library does not list websites, same as the Mac); they are added from a Show's +.
+  Unit tests pass; the Sort button and menu have not been looked at on screen yet (the Mac was too loaded to start a simulator).
 - AirPlay on iOS 27 (2026-12-20, `ExternalDisplaySceneAccessory`): iOS 27 only gives the app the external screen after it
   registers a `UISceneAccessory` (`UISceneAccessory.externalNonInteractive(sceneConfiguration:)` +
   `registerSceneAccessory`, done in `iPhoneMainViewController.viewDidLoad`); otherwise AirPlay / HDMI mirrors the phone.

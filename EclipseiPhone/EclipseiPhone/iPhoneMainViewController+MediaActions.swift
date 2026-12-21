@@ -241,8 +241,10 @@ extension iPhoneMainViewController {
         )
     }
 
-    /// The Library page's "+": photos, videos, PDFs and websites go into the
-    /// Library only, even while a Show is open on the Show tab.
+    /// The Library page's "+": photos, videos and PDFs go into the Library only,
+    /// even while a Show is open on the Show tab. No Website / Web Video here: the
+    /// Library page does not list websites (nor does the Mac's), so they are added
+    /// from a Show's "+".
     func makeLibraryAddMenu() -> UIMenu {
         let media = UIAction(
             title: "Photos & Videos",
@@ -253,12 +255,6 @@ extension iPhoneMainViewController {
             self.pendingSlideshowShowId = nil
             self.showImportPicker()
         }
-        let website = UIAction(
-            title: "Website",
-            image: UIImage(systemName: ThumbnailTypeIcon.website.systemName)
-        ) { [weak self] _ in
-            self?.promptAddWebsite()
-        }
         let pdf = UIAction(
             title: "PDF",
             image: UIImage(systemName: ThumbnailTypeIcon.pdf.systemName)
@@ -268,10 +264,7 @@ extension iPhoneMainViewController {
             self.pendingPDFLibraryOnly = true
             self.showPDFPicker()
         }
-        return UIMenu(
-            title: "Add to Library",
-            children: [media, website, makeWebVideoAction(albumId: nil), pdf]
-        )
+        return UIMenu(title: "Add to Library", children: [media, pdf])
     }
 
     /// The Show "+" (header and the grid's "+" tile). Built each time it opens,
