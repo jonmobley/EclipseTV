@@ -17,6 +17,8 @@ final class MediaLibraryPickerViewController: UIViewController {
         case image
         case video
         case pdf
+        /// Photos and recordings Eclipse's own camera took, newest first.
+        case cameraRoll
 
         var title: String {
             switch self {
@@ -24,6 +26,7 @@ final class MediaLibraryPickerViewController: UIViewController {
             case .image: return "Image"
             case .video: return "Video"
             case .pdf: return "PDF"
+            case .cameraRoll: return "Camera Roll"
             }
         }
     }
@@ -98,6 +101,9 @@ final class MediaLibraryPickerViewController: UIViewController {
 
     var filter: Filter = .all
     var items: [Item] = []
+    /// When each camera capture in the Library was taken, by Library id. Rebuilt on
+    /// every reload; drives the Camera Roll filter and the tiles' camera mark.
+    var captureDates: [String: Date] = [:]
     var searchQuery = ""
     private var selected = Set<Item>()
     /// Item ids already on `targetShowId` (media id or PDF uuid string).
@@ -171,6 +177,8 @@ final class MediaLibraryPickerViewController: UIViewController {
         }
 
         filterControl.selectedSegmentIndex = Filter.all.rawValue
+        // "Camera Roll" is longer than the other names; equal widths would clip it.
+        filterControl.apportionsSegmentWidthsByContent = true
         filterControl.addTarget(self, action: #selector(filterChanged), for: .valueChanged)
         filterControl.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(filterControl)
@@ -480,6 +488,7 @@ final class MediaLibraryPickerViewController: UIViewController {
             else { return [] }
             return Set(album.itemIds)
         }()
+        captureDates = LibraryCameraRoll.captureDates()
         items = displayedItems(from: media, pdfs: pdfs)
         selected = selected.filter { items.contains($0) }
         emptyLabel.isHidden = !items.isEmpty
@@ -503,6 +512,9 @@ final class MediaLibraryPickerViewController: UIViewController {
             typed = media.filter(\.isVideo).map { .media($0.id) }
         case .pdf:
             typed = pdfItems
+        case .cameraRoll:
+            typed = LibraryCameraRoll.items(in: media, captureDates: captureDates)
+                .map { .media($0.id) }
         }
         return typed.filter { itemMatchesSearch($0, media: media, pdfs: pdfs) }
     }
@@ -554,6 +566,10 @@ final class MediaLibraryPickerViewController: UIViewController {
             return "No titles matching “\(needle)”"
         }
         let mode = ExternalOutputSettings.orientation.rawValue
+        if filter == .cameraRoll {
+            return "Nothing in Camera Roll for \(mode).\n"
+                + "Photos and recordings you take with the camera appear here."
+        }
         guard TVLibraryStore.shared.inactiveModeHasContent() else {
             return "No items in \(mode)"
         }
@@ -609,6 +625,8 @@ extension MediaLibraryPickerViewController {
                 if thumbnail == nil, let note = missingPictureNote(for: libraryItem) {
                     cell.setMissingPictureNote(note)
                 }
+                // In Camera Roll every tile is a capture, so the mark says nothing.
+                cell.setCameraRollMark(filter != .cameraRoll && captureDates[id] != nil)
                 if !isAddToShowMode {
                     cell.setMoreMenu(mediaLibraryMenu(for: libraryItem))
                 }
