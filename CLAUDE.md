@@ -151,6 +151,15 @@
   instant. Live changes repaint strokes + hero now and the full grid reload after the frame (`settleGridAfterLiveChange`).
   None of this has been tried on a real phone + AirPlay yet.
 
+- First-launch welcome (iPhone/iPad, 2026-12-21, `Welcome/`): three screens (Make a Show · Put it on a TV · No TV yet?
+  Practice), Skip on each, shown once by `iPhoneMainViewController.presentWelcomeIfNeeded` (from `viewDidAppear`) to
+  someone with no Shows who has never seen it (`WelcomeRule`, UserDefaults `EclipseTV.welcome.seen`; someone who already
+  has Shows is marked seen and never greeted). Never during tests (XCTest check); the UI walkthrough also passes
+  `-EclipseTV.welcome.seen YES`. The last button, "Create Your First Show", closes it and opens the New Show sheet
+  (`promptNewAlbum`). Settings → Help → Show Welcome Again replays it ending in "Done". The words are in `WelcomePage.all`.
+  VoiceOver's "screen changed" is posted only after Next's slide ends: posted mid-slide, the system scrolled one screen
+  too far. Seen in a clean iPhone 17 simulator; not yet on iPad, a real phone or with large text.
+
 ## Names (owner approved 2026-12-15)
 
 Use these in everything a person reads (UI text, alerts, help, accessibility labels, release notes,

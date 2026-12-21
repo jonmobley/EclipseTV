@@ -93,6 +93,7 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
 
     private enum HelpRow: Int, CaseIterable {
         case gettingStarted
+        case welcome
         case support
         case privacyPolicy
     }
@@ -413,6 +414,10 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
                 config.text = "Getting Started"
                 config.secondaryText = "Learn the basics"
                 config.image = UIImage(systemName: "questionmark.circle")
+            case .welcome:
+                config.text = "Show Welcome Again"
+                config.secondaryText = nil
+                config.image = UIImage(systemName: "hand.wave")
             case .support:
                 config.text = "Support"
                 config.secondaryText = "Questions and contact"
@@ -487,6 +492,8 @@ final class SettingsViewController: UITableViewController, UITextFieldDelegate {
             switch HelpRow(rawValue: indexPath.row) {
             case .gettingStarted:
                 pushGettingStarted()
+            case .welcome:
+                present(WelcomeViewController(offersFirstShow: false), animated: true)
             case .support:
                 present(SFSafariViewController(url: Self.supportURL), animated: true)
             case .privacyPolicy:
