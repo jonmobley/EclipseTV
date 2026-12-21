@@ -296,13 +296,13 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   2026-12-19, owner's call), never the blue outline, in the
   full-screen camera, the Pictures sheet and the Show camera ribbon. Background / Quick Change tiles are blue while parked on
   program, and the camera can always go live, TV or not (`canGoLiveFromCamera` is always true since 2026-11-26: opened from the
-  round Camera button on any tab it used to say "Preview only · No TV connected" and refuse, which the owner rejected). The centered hint says what the TV shows ("TV shows Quick Change · Tap for camera", "Preview only · No TV
-  connected", else "Tap screen to go LIVE").
+  round Camera button on any tab it used to say "Preview only · No TV connected" and refuse, which the owner rejected). The header hint says only what a tap does: "Tap to Go Live", or "Tap for Camera" while a
+  still holds the TV (owner's call 2026-12-21, "something more simple"; the blue card already says what the TV shows).
 - Camera's first card (2026-11-26, `CameraLiveViewController+LiveOutput`): whatever was live in the Show as the camera
   opened (`entryLiveSource`, also with no TV). Before the camera goes live it is a blue LIVE card and a tap does nothing;
   while the camera (or a parked still) holds the TV it shows that item without blue, and a tap puts it back
   (`returnToEntryLive`: websites / PDFs as the same card via `entryLiveOwnerId`) and the camera screen closes on the
-  camera's end notice. "Tap screen to go LIVE" and its other wordings sit in the camera header between Back and the gear.
+  camera's end notice. The hint ("Tap to Go Live" / "Tap for Camera") sits in the camera header between Back and the gear.
 - Camera frames order (2026-11-15): `CameraFrameStore.frames` is newest-first by `createdAt` and never reorders on a tap
   (sorting by `lastUsedAt` made a tapped frame jump in the camera ribbon). The camera header shows only the LIVE pill;
   the PRACTICE pill was removed at the owner's request. Buttons placed inside a `UIImageView` need
@@ -543,6 +543,16 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   (hidden ones dimmed) and each own frame / picture has ⋯ (Hide from Camera / Show on Camera, Rename, Rotate, Delete;
   pictures Replace… / Delete); + also has Frame from Files. The simulator has no camera, so recording (and the time pill)
   can only be seen on a real phone.
+- Camera leaving the TV never stops capture on the spot (2026-12-21, `CameraManager.stopSessionAfterHandoff`): tapping the
+  first card in the full-screen camera froze the app for several seconds before the screen closed. `stopRunning` holds the
+  session for a second or more, and binding or clearing a preview layer on the main thread meanwhile waits for it; the old
+  order was stop, then the camera screen, the TV and the Show's Camera tile each touched a preview layer, then the tile
+  started capture again. Now the stop comes 1.5 s later and is called off if a Camera tile wants the picture
+  (`keepSessionIfStopPending`), and the camera screen lets go of its preview *before* the switch
+  (`releaseCameraBeforeClosing`; `isReleasingCamera` stops anything re-binding it while it closes). Keep that order in any
+  new path that ends the camera. In landscape the frames row and the pictures row clip once they scroll
+  (`ribbonClips`); unclipped, a frame card lay over the Background card. Simulator has no camera, so the freeze fix is
+  proven only by reasoning and tests: not yet tried on a real phone.
 - Library tile pictures (2026-12-19, `TVLibraryStore`, `VideoPosterFrame`): a video that is dark all the way through gets
   its brightest sampled frame as poster instead of none (those tiles stayed on the film icon and re-ran the whole poster
   search on every redraw, holding up other tiles). A dark poster is trusted only with a `<hash>.final` marker beside its

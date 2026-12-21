@@ -77,6 +77,18 @@ extension CameraLiveViewController {
         guard canReturnToEntryLive, let source = returnLiveSource else { return }
         Haptics.impactMedium()
         let mgr = ExternalDisplayManager.shared
+        // Let go of the camera first, while nothing else is using it. Done after
+        // the switch, this screen waited on the camera stopping (a freeze of
+        // several seconds before it closed, 2026-12-21).
+        releaseCameraBeforeClosing()
+        defer {
+            // The switch did not end the camera after all: take the picture back.
+            if mgr.isCameraModeActive, !isBeingDismissed {
+                isReleasingCamera = false
+                updateLivePreviewSource(force: true)
+                hideFreezeFrame()
+            }
+        }
         switch source.content {
         case .web(let url):
             mgr.presentWeb(url, pageId: entryLiveOwnerId)
@@ -273,12 +285,25 @@ extension CameraLiveViewController {
            url.standardizedFileURL == ssURL.standardizedFileURL {
             return ScreensaverStore.poster
         }
+        // Kept: the cards are redrawn on every chrome refresh, and reading and
+        // shrinking a full-size photo each time held the main thread.
+        let key = url.path as NSString
+        if let cached = Self.programStillCache.object(forKey: key) { return cached }
         guard url.isFileURL,
               let image = UIImage(contentsOfFile: url.path) else { return nil }
         let side = Self.alternateStillThumbShortSide * 3
-        return image.preparingThumbnail(of: CGSize(width: side, height: side))
+        let small = image.preparingThumbnail(of: CGSize(width: side, height: side))
             ?? image
+        Self.programStillCache.setObject(small, forKey: key)
+        return small
     }
+
+    /// Small stills for the "what's live" card, by file path.
+    private static let programStillCache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 8
+        return cache
+    }()
 
     /// Distinguishes Background from a library still when the URL is a logo file.
     private func imageOutputTitle(for url: URL) -> String {

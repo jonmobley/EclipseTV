@@ -187,6 +187,10 @@ final class CameraLiveViewController: UIViewController {
     var stackedLayout: CameraStackedLayout?
     /// Cutaway being replaced by the active Photos picker, or nil when adding.
     var stillPickerReplaceId: UUID?
+    /// Set once this screen has let go of the camera because the camera is leaving
+    /// the output and the screen is closing. Nothing takes the preview back after
+    /// that: re-binding a preview layer while capture stops freezes the app.
+    var isReleasingCamera = false
     /// True while Back is committing a Background park so `cameraDidEnd` won't re-dismiss.
     var isCommittingParkOnClose = false
     /// Posted after Camera dismisses so the Show grid can sync live stroke / tile art.
@@ -451,7 +455,7 @@ final class CameraLiveViewController: UIViewController {
 
     /// Fades out the freeze cover once the live preview source is painting.
     func hideFreezeFrame() {
-        guard !freezeFrameView.isHidden else { return }
+        guard !freezeFrameView.isHidden, !isReleasingCamera else { return }
         UIView.animate(withDuration: 0.15, animations: {
             self.freezeFrameView.alpha = 0
         }, completion: { _ in
@@ -462,6 +466,7 @@ final class CameraLiveViewController: UIViewController {
 
     /// Starts capture for phone framing only — does not push AirPlay unless already live.
     func startCameraPreviewIfNeeded() {
+        guard !isReleasingCamera else { return }
         Task { @MainActor in
             let granted = await CameraManager.shared.checkPermissions()
             guard granted else {
@@ -530,14 +535,23 @@ final class CameraLiveViewController: UIViewController {
         if isCommittingParkOnClose || isBeingDismissed || isMovingFromParent {
             return
         }
+        releaseCameraBeforeClosing()
         finalizeRecordingIfNeeded { [weak self] in
             guard let self else { return }
-            CameraManager.shared.captureLastFrame(from: self.previewView)
-            self.teardownLivePreviewSource()
-            self.previewView.detach()
             self.refreshLiveChrome()
             self.dismiss(animated: true)
         }
+    }
+
+    /// Lets go of the camera picture ahead of closing, leaving a still in the panel
+    /// for the closing animation. Safe to call twice.
+    func releaseCameraBeforeClosing() {
+        guard !isReleasingCamera else { return }
+        showHandoffFreezeFrame()
+        CameraManager.shared.captureLastFrame(from: previewView)
+        isReleasingCamera = true
+        teardownLivePreviewSource()
+        previewView.detach()
     }
 
     @objc private func outputSettingsChanged() {

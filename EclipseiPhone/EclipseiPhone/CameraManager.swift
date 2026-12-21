@@ -103,6 +103,9 @@ final class CameraManager: NSObject {
         wantsSessionLock.unlock()
     }
 
+    /// The stop `stopSessionAfterHandoff` has scheduled, if it has not run yet (main queue).
+    var pendingHandoffStop: DispatchWorkItem?
+
     /// Shared capture session used by phone and external preview layers.
     var captureSession: AVCaptureSession {
         if _captureSession == nil {
@@ -405,6 +408,7 @@ final class CameraManager: NSObject {
 
     /// Starts the capture session if not already running.
     func startSession() {
+        keepSessionIfStopPending()
         setWantsSessionRunning(true)
         startCaptureIfPossible(attempt: 0, completion: {})
     }
@@ -414,6 +418,7 @@ final class CameraManager: NSObject {
     /// Defers `startRunning` until the app is active and retries briefly when the
     /// capture server is not ready yet (common on cold launch).
     func prepareAndStart(completion: @escaping () -> Void) {
+        keepSessionIfStopPending()
         setWantsSessionRunning(true)
         installSessionRecoveryIfNeeded()
         configureSession { [weak self] in
@@ -425,6 +430,45 @@ final class CameraManager: NSObject {
         }
     }
 
+    /// How long `stopSessionAfterHandoff` waits: longer than the TV's crossfade out
+    /// of the camera and the camera screen's own closing animation.
+    static let handoffStopDelay: TimeInterval = 1.5
+
+    /// Stops capture a moment from now, unless something asks for the camera again
+    /// first. For the camera leaving the output (main queue).
+    ///
+    /// `stopRunning` holds the session for a second or more, and anything on the main
+    /// thread that touches a preview layer meanwhile waits for it. Stopping at once
+    /// froze the app for several seconds when a card ended the camera from the
+    /// full-screen camera (2026-12-21): the stop began, then that screen, the TV and
+    /// the Show's Camera tile each let go of or took the preview layer, and the tile
+    /// started capture again. Waiting lets those finish first, and a Camera tile
+    /// that wants the picture again keeps the session with no stop at all.
+    func stopSessionAfterHandoff(delay: TimeInterval = CameraManager.handoffStopDelay) {
+        pendingHandoffStop?.cancel()
+        setWantsSessionRunning(false)
+        clearActiveStartWait()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.pendingHandoffStop = nil
+            guard !self.wantsSessionRunning else { return }
+            self.stopSession()
+        }
+        pendingHandoffStop = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    /// Calls off a stop that `stopSessionAfterHandoff` scheduled, keeping capture
+    /// running as it is. Returns false when no such stop was waiting.
+    @discardableResult
+    func keepSessionIfStopPending() -> Bool {
+        guard let pending = pendingHandoffStop else { return false }
+        pending.cancel()
+        pendingHandoffStop = nil
+        setWantsSessionRunning(true)
+        return true
+    }
+
     /// Stops the capture session if currently running.
     ///
     /// An in-flight movie is closed out first and the session stops once its file is
@@ -432,6 +476,8 @@ final class CameraManager: NSObject {
     /// from paths that never ask whether one is running — the external display tearing
     /// down camera mode, the close destination, a blackout.
     func stopSession() {
+        pendingHandoffStop?.cancel()
+        pendingHandoffStop = nil
         setWantsSessionRunning(false)
         clearActiveStartWait()
 

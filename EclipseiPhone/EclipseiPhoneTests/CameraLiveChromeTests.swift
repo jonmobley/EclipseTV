@@ -54,21 +54,40 @@ struct CameraLiveChromeTests {
         #expect(CameraLiveViewController.showsTapToGoLiveHint(isCameraLive: true) == false)
     }
 
-    @Test func hintSaysWhatTheTVShows() {
+    /// A row with more cards than room cuts them off at its edge, so the frames
+    /// row never draws over the pictures row beside it.
+    @Test func crowdedRibbonClipsItsCards() {
         typealias VC = CameraLiveViewController
-        #expect(VC.tapToGoLiveHintTitle(parked: nil, canGoLive: true) == "Tap screen to go LIVE")
+        #expect(VC.ribbonClips(contentWidth: 192, width: 142))
+        #expect(VC.ribbonClips(contentWidth: 192, width: 192) == false)
+    }
+
+    /// The camera leaving the output stops capture a moment later, and a Camera
+    /// tile asking for it again inside that moment keeps it running.
+    @Test func handoffStopWaitsAndCanBeCalledOff() {
+        let camera = CameraManager.shared
+        camera.setWantsSessionRunning(true)
+        camera.stopSessionAfterHandoff(delay: 60)
+        #expect(camera.wantsSessionRunning == false)
+        #expect(camera.pendingHandoffStop != nil)
+        #expect(camera.keepSessionIfStopPending())
+        #expect(camera.wantsSessionRunning)
+        #expect(camera.pendingHandoffStop == nil)
+        #expect(camera.keepSessionIfStopPending() == false)
+        camera.stopSessionAfterHandoff(delay: 60)
+        camera.stopSession()
+        #expect(camera.pendingHandoffStop == nil)
+        #expect(camera.wantsSessionRunning == false)
+    }
+
+    @Test func hintSaysOnlyWhatATapDoes() {
+        typealias VC = CameraLiveViewController
+        #expect(VC.tapToGoLiveHintTitle(parked: nil, canGoLive: true) == "Tap to Go Live")
+        #expect(VC.tapToGoLiveHintTitle(parked: nil, canGoLive: false) == "No TV Connected")
         #expect(
-            VC.tapToGoLiveHintTitle(parked: nil, canGoLive: false)
-            == "Preview only · No TV connected"
+            VC.tapToGoLiveHintTitle(parked: .cutaway(UUID()), canGoLive: true) == "Tap for Camera"
         )
-        #expect(
-            VC.tapToGoLiveHintTitle(parked: .cutaway(UUID()), canGoLive: true)
-            == "TV shows Quick Change · Tap for camera"
-        )
-        #expect(
-            VC.tapToGoLiveHintTitle(parked: .background, canGoLive: true)
-            == "TV shows Background · Tap for camera"
-        )
+        #expect(VC.tapToGoLiveHintTitle(parked: .background, canGoLive: true) == "Tap for Camera")
     }
 
     /// Blue means "on the TV"; a frame that is on gets the ON badge instead.

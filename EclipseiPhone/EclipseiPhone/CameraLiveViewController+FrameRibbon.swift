@@ -47,7 +47,16 @@ extension CameraLiveViewController: UICollectionViewDataSource, UICollectionView
             height: thumb.height
         )
         frameRibbonView.contentInset = .zero
+        // With more cards than room the row scrolls, and must cut its cards off at
+        // its edge: unclipped, the last frame lay over the Background card (2026-12-21).
+        frameRibbonView.clipsToBounds = Self.ribbonClips(contentWidth: contentWidth, width: width)
         view.bringSubviewToFront(frameRibbonView)
+    }
+
+    /// A ribbon draws past its edge (so a card's outline is never shaved) only
+    /// while every card fits; once it scrolls it clips.
+    static func ribbonClips(contentWidth: CGFloat, width: CGFloat) -> Bool {
+        contentWidth > width + 0.5
     }
 
     /// Matches ribbon cells to the cutaway thumb, with the same spacing.

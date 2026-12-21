@@ -76,8 +76,12 @@ final class CameraPreviewView: UIView {
         // The simulator has no camera: its stub session never registered the
         // observers the layer removes here, and clearing it throws (crash on leaving
         // a Show). Leaving the stub attached is harmless.
+        // Only when bound: clearing it takes the session's lock, which a start or
+        // stop in progress holds for a second or more.
         #if !targetEnvironment(simulator)
-        videoPreviewLayer.session = nil
+        if videoPreviewLayer.session != nil {
+            videoPreviewLayer.session = nil
+        }
         #endif
     }
 
