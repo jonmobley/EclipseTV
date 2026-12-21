@@ -151,6 +151,15 @@
   instant. Live changes repaint strokes + hero now and the full grid reload after the frame (`settleGridAfterLiveChange`).
   None of this has been tried on a real phone + AirPlay yet.
 
+- First-launch welcome (iPhone/iPad, 2026-12-21, `Welcome/`): three screens (Make a Show · Put it on a TV · No TV yet?
+  Practice), Skip on each, shown once by `iPhoneMainViewController.presentWelcomeIfNeeded` (from `viewDidAppear`) to
+  someone with no Shows who has never seen it (`WelcomeRule`, UserDefaults `EclipseTV.welcome.seen`; someone who already
+  has Shows is marked seen and never greeted). Never during tests (XCTest check); the UI walkthrough also passes
+  `-EclipseTV.welcome.seen YES`. The last button, "Create Your First Show", closes it and opens the New Show sheet
+  (`promptNewAlbum`). Settings → Help → Show Welcome Again replays it ending in "Done". The words are in `WelcomePage.all`.
+  VoiceOver's "screen changed" is posted only after Next's slide ends: posted mid-slide, the system scrolled one screen
+  too far. Seen in a clean iPhone 17 simulator; not yet on iPad, a real phone or with large text.
+
 ## Names (owner approved 2026-12-15)
 
 Use these in everything a person reads (UI text, alerts, help, accessibility labels, release notes,
@@ -296,13 +305,13 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   2026-12-19, owner's call), never the blue outline, in the
   full-screen camera, the Pictures sheet and the Show camera ribbon. Background / Quick Change tiles are blue while parked on
   program, and the camera can always go live, TV or not (`canGoLiveFromCamera` is always true since 2026-11-26: opened from the
-  round Camera button on any tab it used to say "Preview only · No TV connected" and refuse, which the owner rejected). The centered hint says what the TV shows ("TV shows Quick Change · Tap for camera", "Preview only · No TV
-  connected", else "Tap screen to go LIVE").
+  round Camera button on any tab it used to say "Preview only · No TV connected" and refuse, which the owner rejected). The header hint says only what a tap does: "Tap to Go Live", or "Tap for Camera" while a
+  still holds the TV (owner's call 2026-12-21, "something more simple"; the blue card already says what the TV shows).
 - Camera's first card (2026-11-26, `CameraLiveViewController+LiveOutput`): whatever was live in the Show as the camera
   opened (`entryLiveSource`, also with no TV). Before the camera goes live it is a blue LIVE card and a tap does nothing;
   while the camera (or a parked still) holds the TV it shows that item without blue, and a tap puts it back
   (`returnToEntryLive`: websites / PDFs as the same card via `entryLiveOwnerId`) and the camera screen closes on the
-  camera's end notice. "Tap screen to go LIVE" and its other wordings sit in the camera header between Back and the gear.
+  camera's end notice. The hint ("Tap to Go Live" / "Tap for Camera") sits in the camera header between Back and the gear.
 - Camera frames order (2026-11-15): `CameraFrameStore.frames` is newest-first by `createdAt` and never reorders on a tap
   (sorting by `lastUsedAt` made a tapped frame jump in the camera ribbon). The camera header shows only the LIVE pill;
   the PRACTICE pill was removed at the owner's request. Buttons placed inside a `UIImageView` need
@@ -544,6 +553,29 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   (hidden ones dimmed) and each own frame / picture has ⋯ (Hide from Camera / Show on Camera, Rename, Rotate, Delete;
   pictures Replace… / Delete); + also has Frame from Files. The simulator has no camera, so recording (and the time pill)
   can only be seen on a real phone.
+- Camera leaving the TV never stops capture on the spot (2026-12-21, `CameraManager.stopSessionAfterHandoff`): tapping the
+  first card in the full-screen camera froze the app for several seconds before the screen closed. `stopRunning` holds the
+  session for a second or more, and binding or clearing a preview layer on the main thread meanwhile waits for it; the old
+  order was stop, then the camera screen, the TV and the Show's Camera tile each touched a preview layer, then the tile
+  started capture again. Now the stop comes 1.5 s later and is called off if a Camera tile wants the picture
+  (`keepSessionIfStopPending`), and the camera screen lets go of its preview *before* the switch
+  (`releaseCameraBeforeClosing`; `isReleasingCamera` stops anything re-binding it while it closes). Keep that order in any
+  new path that ends the camera. In landscape the frames row and the pictures row clip once they scroll
+  (`ribbonClips`); unclipped, a frame card lay over the Background card. Simulator has no camera, so the freeze fix is
+  proven only by reasoning and tests: not yet tried on a real phone.
+- Camera grid tabs (iPhone, 2026-12-21, `CameraLiveViewController+GridTabs`, `CameraGridFilter`): the upright full-screen
+  camera (cards under the picture) has All · Frames · Pictures · Captured above the cards; the sideways layout keeps its one
+  row and has no tabs. The first card (what the TV shows) stays on every tab; + sits with Pictures and comes last on All.
+  Captured is offered only when the camera came from a Show and lists what was shot into that Show (newest first, 40 at
+  most); a tap puts it on the TV through the Show's own `presentMedia` (`onShowCapture`), which ends the camera and closes
+  the screen like the first card. The tab starts on All each time the camera opens. Seen in the simulator: All, Frames (with
+  its empty words) and Pictures; Captured needs a real camera, so it has never been seen or tapped.
+- Playlist page buttons (iPhone, 2026-12-21, `AudioPlaylistDetailViewController`, `PlaylistSongPickerViewController`): the
+  Home header's Music "+" (Add Music / New Playlist) is hidden while a playlist is open, so the playlist's own bar has a
+  "+" = Add Songs: a sheet of every song in Music, ticked when in the playlist; a tap adds or takes out at once
+  (`PlaylistSongPickRule`; a built-in song stays in the built-in playlist). Edit shows a red Remove button per song plus
+  the reorder handles, and is hidden when it would have nothing to do (empty playlist, or only the built-in song in
+  Background Music: before, Edit there changed nothing on screen). Tried in the iPhone simulator; not on a real phone or iPad.
 - Library tile pictures (2026-12-19, `TVLibraryStore`, `VideoPosterFrame`): a video that is dark all the way through gets
   its brightest sampled frame as poster instead of none (those tiles stayed on the film icon and re-ran the whole poster
   search on every redraw, holding up other tiles). A dark poster is trusted only with a `<hash>.final` marker beside its
@@ -554,6 +586,21 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   choice follows the video into every Show). Choose Thumbnail makes one frame at a time with a 0.2 s seek tolerance
   (unlimited tolerance always landed on a short clip's first frame), and shows no instruction or format text.
   The full test suite passes with it (1849, 2026-12-19, TestFlight 2026121901); a look at the screens is still owed.
+- Library tiles that stayed blank (2026-12-21, `MediaLibraryPickerViewController.configureTile`): UIKit makes a tile a
+  moment before it scrolls in, and a picture that finished loading in that gap found no tile on screen and was never
+  drawn; in a big library (more pictures than the memory cache keeps) most scrolls left blank tiles until something
+  redrew the page (a delete did). Now `willDisplay` fills a tile that is still blank, and the thumbnail notice carries
+  the picture (`TVLibraryStore.thumbnailImageKey`) so the page paints it without reading the purgeable cache back.
+  To see it with a small library, shrink the cache for a test run (`ThumbnailMemoryCache(megabyteLimit: 1, countLimit: 3)`).
+  Seen fixed in the simulator that way; not yet on a real phone with a big library.
+- Library page filters and sort (iPhone/iPad, 2026-12-21, `LibrarySort`): filters are All · Video · Image · PDF (the
+  Mac Library's order; its Overlay / Frames / Slideshow / Lyrics pills are left out because the phone's Library lists
+  only photos, videos and PDFs). A Sort button beside the filters offers Library Order (the stored order, default),
+  Recently Added and Title (A–Z), remembered on this phone (UserDefaults `EclipseTV.library.sort`); nothing stored is
+  reordered. Media has no added date, so Recently Added uses the local file's creation date; items with no file here
+  (Apple TV only) go last. Title puts named items first; untitled media keeps library order. Website and Web Video are
+  off the Library's + (owner's call: the Library does not list websites, same as the Mac); they are added from a Show's +.
+  Unit tests pass; the Sort button and menu have not been looked at on screen yet (the Mac was too loaded to start a simulator).
 - AirPlay on iOS 27 (2026-12-20, `ExternalDisplaySceneAccessory`): iOS 27 only gives the app the external screen after it
   registers a `UISceneAccessory` (`UISceneAccessory.externalNonInteractive(sceneConfiguration:)` +
   `registerSceneAccessory`, done in `iPhoneMainViewController.viewDidLoad`); otherwise AirPlay / HDMI mirrors the phone.

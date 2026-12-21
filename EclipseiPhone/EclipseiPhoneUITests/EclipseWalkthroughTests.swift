@@ -44,6 +44,8 @@ final class EclipseWalkthroughTests: XCTestCase {
         // Never come back up in Camera Mode: one tap on it would otherwise
         // trap every later relaunch on the camera screen.
         app.launchArguments += ["-EclipseTV.cameraMode.active", "NO"]
+        // The first-launch welcome would cover a fresh simulator's first screen.
+        app.launchArguments += ["-EclipseTV.welcome.seen", "YES"]
         app.launch()
         allowSystemAlerts()
         Thread.sleep(forTimeInterval: 3)

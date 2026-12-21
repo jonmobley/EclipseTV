@@ -370,6 +370,12 @@ extension iPhoneMainViewController {
         let cameraVC = CameraLiveViewController()
         // Opened from inside a Show: what you shoot becomes a card in that Show.
         cameraVC.captureDestinationShowId = libraryViewController.openShow?.id
+        // A Captured card goes live the way its card in the Show does.
+        cameraVC.onShowCapture = { [weak self] id in
+            guard let grid = self?.libraryViewController,
+                  let item = TVLibraryStore.shared.item(id: id) else { return }
+            grid.presentMedia(item)
+        }
         // Whatever is live right now is the camera's first card.
         let entry = ExternalDisplayManager.shared.currentSourceProvider?()
         cameraVC.entryLiveSource = entry

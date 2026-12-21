@@ -42,6 +42,9 @@ final class TVLibraryStore {
         Notification.Name("TVLibraryStore.thumbnailDidChange")
     /// `userInfo` key for the media id whose thumbnail changed.
     static let thumbnailIdKey = "id"
+    /// `userInfo` key for the new picture, when there is one (absent when loading gave
+    /// up). Carried so a screen can paint it without reading the purgeable cache back.
+    static let thumbnailImageKey = "image"
 
     // MARK: - State
 
@@ -382,7 +385,7 @@ final class TVLibraryStore {
         if needsPersist {
             persistThumbnail(image, forId: id, isFinal: isFinal)
         }
-        notifyThumbnailUpdated(for: id)
+        notifyThumbnailUpdated(for: id, image: image)
     }
 
     /// True once every retry for `id` has failed: there is nothing on this phone to
@@ -528,7 +531,7 @@ final class TVLibraryStore {
             let thumb = ThumbnailDecoder.downsample(thumbnail)
             thumbnails[item.id] = thumb
             persistThumbnail(thumb, forId: item.id)
-            notifyThumbnailUpdated(for: item.id)
+            notifyThumbnailUpdated(for: item.id, image: thumb)
         }
         if !items.contains(where: { $0.id == item.id }) {
             items.append(item)
@@ -715,7 +718,7 @@ final class TVLibraryStore {
             diskLoadAttempts.removeValue(forKey: id)
             failedDiskLoads.insert(id)
             // Lets the tile swap "loading" for "nothing to show".
-            notifyThumbnailUpdated(for: id)
+            notifyThumbnailUpdated(for: id, image: nil)
             return
         }
         diskLoadAttempts[id] = attempt
@@ -928,16 +931,19 @@ final class TVLibraryStore {
         let thumb = ThumbnailDecoder.downsample(image)
         thumbnails[id] = thumb
         persistThumbnail(thumb, forId: id, isFinal: isChosen)
-        notifyThumbnailUpdated(for: id)
+        notifyThumbnailUpdated(for: id, image: thumb)
     }
 
     /// Notifies the grid delegate and any other observers (e.g. Slideshow editor).
-    private func notifyThumbnailUpdated(for id: String) {
+    /// - Parameter image: The new picture; nil when loading gave up.
+    private func notifyThumbnailUpdated(for id: String, image: UIImage?) {
         delegate?.libraryStore(self, didUpdateThumbnailFor: id)
+        var info: [String: Any] = [Self.thumbnailIdKey: id]
+        if let image { info[Self.thumbnailImageKey] = image }
         NotificationCenter.default.post(
             name: Self.thumbnailDidChangeNotification,
             object: self,
-            userInfo: [Self.thumbnailIdKey: id]
+            userInfo: info
         )
     }
 
@@ -1100,7 +1106,7 @@ final class TVLibraryStore {
                 // Batch import can evict NSCache before this write finishes.
                 guard self.thumbnails[id] == nil else { return }
                 self.thumbnails[id] = image
-                self.notifyThumbnailUpdated(for: id)
+                self.notifyThumbnailUpdated(for: id, image: image)
             }
         }
     }

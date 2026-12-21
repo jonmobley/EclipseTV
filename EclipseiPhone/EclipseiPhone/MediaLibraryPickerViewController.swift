@@ -11,11 +11,11 @@ import UIKit
 /// into an open Show (multi-select + Add).
 final class MediaLibraryPickerViewController: UIViewController {
 
-    /// Filter chips for the library grid.
+    /// Filter chips for the library grid, in the Mac Library's order.
     enum Filter: Int, CaseIterable {
         case all
-        case image
         case video
+        case image
         case pdf
 
         var title: String {
@@ -97,6 +97,11 @@ final class MediaLibraryPickerViewController: UIViewController {
     var onIsEclipseTVLinked: (() -> Bool)?
 
     var filter: Filter = .all
+    /// Order of the grid (Sort button beside the filters), remembered on this phone.
+    var sort = LibrarySort.stored()
+    /// When each photo / video file arrived on this phone, read once per id.
+    private var addedDates: [String: Date?] = [:]
+    private let sortButton = UIButton(type: .system)
     var items: [Item] = []
     var searchQuery = ""
     private var selected = Set<Item>()
@@ -107,7 +112,7 @@ final class MediaLibraryPickerViewController: UIViewController {
     let emptyLabel = UILabel()
     private var thumbRetryWork: DispatchWorkItem?
     var addButton: UIBarButtonItem?
-    /// Add to Library (Photos & Videos, Website, PDF). Shown where no Home header
+    /// Add to Library (Photos & Videos, PDF). Shown where no Home header
     /// "+" covers this page: the iPad Library destination, or Home's Media Library.
     var libraryAddMenu: UIMenu? {
         didSet { if isViewLoaded { updateRightBarButtons(searchActive: navigationItem.searchController != nil) } }
@@ -175,6 +180,19 @@ final class MediaLibraryPickerViewController: UIViewController {
         filterControl.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(filterControl)
 
+        var sortConfig = UIButton.Configuration.plain()
+        sortConfig.image = UIImage(systemName: "arrow.up.arrow.down")
+        sortConfig.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(
+            pointSize: 15, weight: .semibold
+        )
+        sortConfig.baseForegroundColor = .secondaryLabel
+        sortButton.configuration = sortConfig
+        sortButton.accessibilityLabel = "Sort"
+        sortButton.showsMenuAsPrimaryAction = true
+        sortButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(sortButton)
+        refreshSortButton()
+
         let layout = UICollectionViewFlowLayout()
         layout.minimumInteritemSpacing = 12
         layout.minimumLineSpacing = 12
@@ -212,8 +230,14 @@ final class MediaLibraryPickerViewController: UIViewController {
                 equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16
             ),
             filterControl.trailingAnchor.constraint(
-                equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16
+                equalTo: sortButton.leadingAnchor, constant: -4
             ),
+            sortButton.trailingAnchor.constraint(
+                equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8
+            ),
+            sortButton.centerYAnchor.constraint(equalTo: filterControl.centerYAnchor),
+            sortButton.widthAnchor.constraint(equalToConstant: 44),
+            sortButton.heightAnchor.constraint(equalToConstant: 44),
 
             collectionView.topAnchor.constraint(
                 equalTo: filterControl.bottomAnchor, constant: 8
@@ -284,14 +308,23 @@ final class MediaLibraryPickerViewController: UIViewController {
         reload()
     }
 
-    /// Re-draws the one tile whose thumbnail just became available.
+    /// Paints the picture that just arrived onto its tile.
+    ///
+    /// Uses the picture carried by the notice, not a read-back from the store's
+    /// purgeable cache, which may already have dropped it in a big library. A tile
+    /// UIKit has made but not yet put on screen has no `cellForItem` here; it is
+    /// filled in `willDisplay` instead.
     @objc func mediaThumbnailDidChange(_ note: Notification) {
         guard let id = note.userInfo?[TVLibraryStore.thumbnailIdKey] as? String,
               let index = items.firstIndex(of: .media(id))
         else { return }
         let indexPath = IndexPath(item: index, section: 0)
-        guard collectionView.indexPathsForVisibleItems.contains(indexPath) else { return }
-        collectionView.reconfigureItems(at: [indexPath])
+        guard let cell = collectionView.cellForItem(at: indexPath) as? LibraryThumbnailCell
+        else { return }
+        let image = note.userInfo?[TVLibraryStore.thumbnailImageKey] as? UIImage
+        // No picture means loading gave up: redraw so the tile can say why.
+        guard image == nil || cell.isShowingPlaceholder else { return }
+        configureTile(cell, at: indexPath, mediaThumbnail: image)
     }
 
     deinit {
@@ -480,8 +513,67 @@ final class MediaLibraryPickerViewController: UIViewController {
         scheduleThumbnailRetry()
     }
 
-    /// Type filter, then title / filename search.
+    /// The Sort menu, with a check on the current choice, and its spoken value.
+    private func refreshSortButton() {
+        sortButton.menu = UIMenu(
+            title: "Sort",
+            children: LibrarySort.allCases.map { choice in
+                UIAction(title: choice.title, state: choice == sort ? .on : .off) {
+                    [weak self] _ in
+                    self?.applySort(choice)
+                }
+            }
+        )
+        sortButton.accessibilityValue = sort.title
+    }
+
+    private func applySort(_ choice: LibrarySort) {
+        guard choice != sort else { return }
+        sort = choice
+        LibrarySort.store(choice)
+        refreshSortButton()
+        reload()
+        if !items.isEmpty {
+            collectionView.setContentOffset(
+                CGPoint(x: 0, y: -collectionView.adjustedContentInset.top), animated: false
+            )
+        }
+    }
+
+    /// When the photo / video file for `id` arrived on this phone (its file's creation
+    /// date); nil when the file is not here, e.g. it lives only on the Apple TV.
+    private func addedDate(forMediaId id: String) -> Date? {
+        if let known = addedDates[id] { return known }
+        let date = LocalMediaStore.shared.localURL(forId: id).flatMap {
+            (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.creationDate] as? Date
+        }
+        addedDates[id] = .some(date)
+        return date
+    }
+
+    /// Type filter, then title / filename search, then the chosen sort.
     func displayedItems(from media: [LibraryItemDTO], pdfs: [SavedPDF]) -> [Item] {
+        let listed = filteredItems(from: media, pdfs: pdfs)
+        guard sort != .standard else { return listed }
+        let pdfById = Dictionary(pdfs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let needsDates = sort == .recentlyAdded
+        return sort.sorted(listed.map { item in
+            switch item {
+            case .media(let id):
+                return LibrarySort.Entry(
+                    value: item,
+                    title: MediaTitleStore.title(forId: id),
+                    addedAt: needsDates ? addedDate(forMediaId: id) : nil
+                )
+            case .pdf(let id):
+                return LibrarySort.Entry(
+                    value: item, title: pdfById[id]?.title, addedAt: pdfById[id]?.createdAt
+                )
+            }
+        })
+    }
+
+    private func filteredItems(from media: [LibraryItemDTO], pdfs: [SavedPDF]) -> [Item] {
         let mediaItems = media.map { Item.media($0.id) }
         let pdfItems = pdfs.map { Item.pdf($0.id) }
         let typed: [Item]
@@ -573,13 +665,27 @@ extension MediaLibraryPickerViewController: UICollectionViewDataSource {
         ) as? LibraryThumbnailCell else {
             return UICollectionViewCell()
         }
+        configureTile(cell, at: indexPath)
+        return cell
+    }
+}
+
+extension MediaLibraryPickerViewController {
+    /// Draws the tile at `indexPath`.
+    /// - Parameter mediaThumbnail: A picture already in hand for a media tile;
+    ///   nil reads the store (and starts a load when it has none yet).
+    func configureTile(
+        _ cell: LibraryThumbnailCell,
+        at indexPath: IndexPath,
+        mediaThumbnail: UIImage? = nil
+    ) {
         cell.namesBelow = true
-        guard items.indices.contains(indexPath.item) else { return cell }
+        guard items.indices.contains(indexPath.item) else { return }
         let item = items[indexPath.item]
         switch item {
         case .media(let id):
             if let libraryItem = TVLibraryStore.shared.items.first(where: { $0.id == id }) {
-                let thumbnail = TVLibraryStore.shared.thumbnail(for: id)
+                let thumbnail = mediaThumbnail ?? TVLibraryStore.shared.thumbnail(for: id)
                 // Keeps this tile's picture through a memory purge while it is on screen.
                 TVLibraryStore.shared.pinVisibleThumbnailId(id)
                 cell.configure(with: libraryItem, thumbnail: thumbnail, isLive: false)
@@ -609,13 +715,28 @@ extension MediaLibraryPickerViewController: UICollectionViewDataSource {
         let isSelected = selected.contains(item)
         cell.setPickerSelected(isSelected)
         cell.accessibilityTraits = isSelected ? [.selected] : []
-        return cell
     }
 }
 
 // MARK: - UICollectionViewDelegate
 
 extension MediaLibraryPickerViewController: UICollectionViewDelegate {
+    /// UIKit makes tiles a moment before they scroll in. A picture that landed in
+    /// that gap found no tile on screen, so a tile still blank here is filled now
+    /// (or its load is started again if the cache has let the picture go).
+    func collectionView(
+        _ collectionView: UICollectionView,
+        willDisplay cell: UICollectionViewCell,
+        forItemAt indexPath: IndexPath
+    ) {
+        guard let cell = cell as? LibraryThumbnailCell, cell.isShowingPlaceholder,
+              items.indices.contains(indexPath.item),
+              case .media(let id) = items[indexPath.item],
+              let image = TVLibraryStore.shared.thumbnail(for: id)
+        else { return }
+        configureTile(cell, at: indexPath, mediaThumbnail: image)
+    }
+
     func collectionView(
         _ collectionView: UICollectionView,
         didSelectItemAt indexPath: IndexPath

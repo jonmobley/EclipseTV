@@ -29,6 +29,8 @@ extension CameraLiveViewController {
     /// - Parameter force: Re-applies even when the source is unchanged (Display Mode
     ///   switches change gravity and rotation).
     func updateLivePreviewSource(force: Bool = false) {
+        // Closing because the camera left the output: the preview stays let go.
+        guard !isReleasingCamera else { return }
         let shouldMirror = isAirPlayLive && ExternalDisplayManager.shared.isConnected
         guard force || isPreviewMirrored != shouldMirror else { return }
         // Cover only a real swap — not the first bind or a force re-layout.
@@ -93,7 +95,7 @@ extension CameraLiveViewController {
     // MARK: - Private
 
     /// Covers the panel with the latest still so a source swap never flashes black.
-    private func showHandoffFreezeFrame() {
+    func showHandoffFreezeFrame() {
         let image = CameraManager.shared.latestSampleImage
             ?? CameraManager.shared.lastFrame
         guard let image, !CameraManager.isNearlyBlack(image) else { return }

@@ -32,7 +32,10 @@ extension LibraryGridViewController {
         refreshVisibleCameraTilePreview()
         // Still running (camera just left the output): nothing to configure or
         // start, and reconfiguring a running session stalls the next switch.
-        if CameraManager.shared.isSessionRunning, CameraManager.shared.wantsSessionRunning {
+        // The same when it was only about to stop: call the stop off.
+        if CameraManager.shared.isSessionRunning,
+           CameraManager.shared.wantsSessionRunning
+            || CameraManager.shared.keepSessionIfStopPending() {
             return
         }
         CameraManager.shared.prepareAndStart { [weak self] in
