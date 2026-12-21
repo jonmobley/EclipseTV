@@ -49,7 +49,9 @@ jobs:
   build-and-test:
     name: ${{ matrix.name }}
     needs: repo-checks
-    runs-on: macos-26
+    # The app uses iOS 27 SDK types (ExternalDisplaySceneAccessory), which the
+    # macos-26 image cannot compile: it only carries Xcode 26.
+    runs-on: xcode-27
     # A passing run takes about 30 minutes. Without this a hung test holds the runner
     # for GitHub's default six hours.
     timeout-minutes: 75
@@ -65,7 +67,9 @@ jobs:
             test_target: EclipseiPhoneTests
             device_platform: iOS
             simulator_platform: iOS Simulator
-            simulator_prefix: iPhone
+            # Not just "iPhone": that could pick the folding iPhone Duo, which lays
+            # out like an iPad when open.
+            simulator_prefix: iPhone 18 Pro
             needs_eclipsepro: true
             # Device builds link the licensed NDI SDK (/Library/NDI SDK for
             # Apple), which runners don't have; simulator build + tests still run.
@@ -115,8 +119,8 @@ jobs:
         run: |
           # Prefer the version the project is developed against, but keep working when
           # the runner image rotates it out rather than failing the whole run.
-          if [ -d /Applications/Xcode_26.6.app ]; then
-            sudo xcode-select -s /Applications/Xcode_26.6.app
+          if [ -d /Applications/Xcode_27.2.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.2.app
           fi
           xcodebuild -version
 
@@ -139,12 +143,14 @@ jobs:
             -quiet \
             CODE_SIGNING_ALLOWED=NO
 
+      # Newest system software first, so the choice does not depend on list order.
       - name: Pick a simulator
         id: sim
         run: |
           udid=$(xcrun simctl list devices available -j \
             | jq -r --arg prefix '^${{ matrix.simulator_prefix }}' \
-              '[.devices[][] | select(.name | test($prefix))][0].udid')
+              '[.devices | to_entries | sort_by(.key) | reverse | .[].value[]
+                | select(.name | test($prefix))][0].udid')
           if [ -z "$udid" ] || [ "$udid" = "null" ]; then
             echo "::error::No available '${{ matrix.simulator_prefix }}' simulator on this image"
             xcrun simctl list devices available
