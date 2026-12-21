@@ -13,7 +13,7 @@ import UIKit
 
 extension LiveHeaderView {
 
-    private static let ptzPreviewTag = 0x50545B
+    static let ptzPreviewTag = 0x50545B
 
     /// Shows the network PTZ camera's live picture in the hero (same stream as AirPlay).
     func showPTZPreview() {
