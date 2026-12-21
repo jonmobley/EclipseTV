@@ -19,7 +19,7 @@ enum LiveScreenshot {
 
     /// Word and icon, the Mac's (`StageScreenshotButton`). Keep them in step.
     static let title = "Screenshot"
-    static let systemImage = "camera"
+    static let systemImage = "camera.viewfinder"
     /// Shown once the new card is filed.
     static let savedMessage = "Screenshot saved"
     /// Long side of a picture drawn from the phone's own preview.

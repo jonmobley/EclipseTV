@@ -659,7 +659,7 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   higher `version`, ready for downloaded themes. Not built: downloaded themes, the Mac's Templates section, themed text
   cards. Same words on the Mac when it gets there: Templates, Text Cards, Camera Frames, Backgrounds.
 - Screenshot button (iPhone/iPad, 2026-12-21, `LiveScreenshot`, `LibraryGridViewController+Screenshot`): the Mac's
-  feature, same word and outline camera icon. It sits left of Lock / Freeze / Blackout in the header with a wider gap
+  feature, same word and icon (camera in frame corners, `camera.viewfinder`, owner's pick 2026-12-21; was the plain camera, which matched the round Camera button). It sits left of Lock / Freeze / Blackout in the header with a wider gap
   (`HomeHeaderBar.screenshotGap`), shows whenever they do, and never lights up: it changes nothing on the TV. A tap saves
   what the audience sees as a new photo card in the open Show and the Library (`CameraCaptureFiling.fileStill`), blinks
   the hero and says "Screenshot saved". Where the picture comes from is one rule, `LiveScreenshot.plan(for:)`: Blackout
