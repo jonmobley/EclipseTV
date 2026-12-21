@@ -182,6 +182,14 @@ final class CameraLiveViewController: UIViewController {
         view.isHidden = true
         return view
     }()
+    /// All · Frames · Pictures · Captured, above the stacked grid.
+    let gridTabsView = UIStackView()
+    /// The tab's own words when it has no cards.
+    let gridEmptyLabel = UILabel()
+    /// Which cards the stacked grid shows. Starts on All each time the camera opens.
+    var gridFilter: CameraGridFilter = .all
+    /// Puts a capture (library id) on the TV through the Show the camera came from.
+    var onShowCapture: ((String) -> Void)?
     /// Set while header · panel · grid are stacked in the black bands; nil means
     /// the chrome overlays the centered panel instead.
     var stackedLayout: CameraStackedLayout?
@@ -235,6 +243,7 @@ final class CameraLiveViewController: UIViewController {
         setupPreviewChrome()
         setupCaptureMocks()
         setupThumbGrid()
+        setupGridTabs()
         setupStillRibbon()
         setupLiveOutputThumb()
         setupFrameRibbon()

@@ -40,7 +40,9 @@ extension CameraLiveViewController {
         Self.thumbGridItems(
             showsProgram: showsLiveOutputCard,
             frameIds: CameraFrameStore.shared.enabledFrames.map(\.id),
-            stills: stillRibbonItems
+            stills: stillRibbonItems,
+            captureIds: capturedCardIds,
+            filter: gridFilter
         )
     }
 
@@ -55,9 +57,23 @@ extension CameraLiveViewController {
             liveOutputThumbView.isHidden = true
             stillRibbonView.isHidden = true
             frameRibbonView.isHidden = true
-            layoutThumbGrid(in: stacked.grid)
+            // Tabs are for the upright grid only; Camera Mode hides the grid.
+            guard !isOperatorMode else {
+                hideGridTabs()
+                layoutThumbGrid(in: stacked.grid)
+                return
+            }
+            let cards = layoutGridTabs(in: stacked.grid)
+            layoutThumbGrid(in: cards)
+            layoutGridEmptyLabel(
+                in: cards,
+                tile: Self.thumbGridTileSize(
+                    width: cards.width, orientation: ExternalOutputSettings.orientation
+                )
+            )
             return
         }
+        hideGridTabs()
         thumbGridView.isHidden = true
         stillRibbonView.isHidden = false
         layoutLiveOutputThumb(panel: panel)
@@ -130,6 +146,15 @@ extension CameraLiveViewController {
                 cell.setMoreMenu(nil)
             }
             return cell
+        case .capture(let id):
+            guard let cell = thumbGridView.dequeueReusableCell(
+                withReuseIdentifier: CameraStillRibbonCell.reuseId,
+                for: indexPath
+            ) as? CameraStillRibbonCell else { return UICollectionViewCell() }
+            configureCaptureCell(cell, id: id)
+            cell.applyCornerRadius(radius)
+            cell.setMoreMenu(nil)
+            return cell
         }
     }
 
@@ -145,6 +170,8 @@ extension CameraLiveViewController {
             toggleFrameOverlay(id)
         case .still(let item):
             handleStillRibbonItemTap(item)
+        case .capture(let id):
+            handleCaptureCardTap(id)
         }
     }
 

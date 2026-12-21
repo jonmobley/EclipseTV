@@ -43,7 +43,7 @@ extension CameraLiveViewController {
     private func hitTestBlocksStageLiveToggle(at location: CGPoint) -> Bool {
         let blockers: [UIView] = [
             backButton, settingsButton, savePresetButton, shutterButton, photoButton, flipButton,
-            frameButton, stillRibbonView, frameRibbonView, thumbGridView,
+            frameButton, stillRibbonView, frameRibbonView, thumbGridView, gridTabsView,
             tapToGoLiveHintView
         ]
         return blockers.contains { $0.frame.contains(location) && !$0.isHidden }

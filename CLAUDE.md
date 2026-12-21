@@ -553,6 +553,13 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   new path that ends the camera. In landscape the frames row and the pictures row clip once they scroll
   (`ribbonClips`); unclipped, a frame card lay over the Background card. Simulator has no camera, so the freeze fix is
   proven only by reasoning and tests: not yet tried on a real phone.
+- Camera grid tabs (iPhone, 2026-12-21, `CameraLiveViewController+GridTabs`, `CameraGridFilter`): the upright full-screen
+  camera (cards under the picture) has All · Frames · Pictures · Captured above the cards; the sideways layout keeps its one
+  row and has no tabs. The first card (what the TV shows) stays on every tab; + sits with Pictures and comes last on All.
+  Captured is offered only when the camera came from a Show and lists what was shot into that Show (newest first, 40 at
+  most); a tap puts it on the TV through the Show's own `presentMedia` (`onShowCapture`), which ends the camera and closes
+  the screen like the first card. The tab starts on All each time the camera opens. Seen in the simulator: All, Frames (with
+  its empty words) and Pictures; Captured needs a real camera, so it has never been seen or tapped.
 - Playlist page buttons (iPhone, 2026-12-21, `AudioPlaylistDetailViewController`, `PlaylistSongPickerViewController`): the
   Home header's Music "+" (Add Music / New Playlist) is hidden while a playlist is open, so the playlist's own bar has a
   "+" = Add Songs: a sheet of every song in Music, ticked when in the playlist; a tap adds or takes out at once
