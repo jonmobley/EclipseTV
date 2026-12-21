@@ -20,6 +20,8 @@ final class LibraryThumbnailCell: UICollectionViewCell {
 
     /// "✓ ON" for a camera frame switched on (Show camera ribbon only).
     private lazy var frameOnBadge = CameraFrameOnBadge.install(in: cardView, inset: 8)
+    /// Camera Roll mark (Library page only); built the first time a tile needs it.
+    var cameraRollMark: CameraRollMarkView?
     let imageView = UIImageView()
     let placeholderIcon = UIImageView()
     let captionLabel = UILabel()
@@ -558,6 +560,7 @@ final class LibraryThumbnailCell: UICollectionViewCell {
         isMutedBadgeShown = false
         durationLabel.isHidden = true
         unavailableBadge.isHidden = true
+        cameraRollMark?.isHidden = true
         setTypeIcon(nil)
     }
 

@@ -601,6 +601,13 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   (Apple TV only) go last. Title puts named items first; untitled media keeps library order. Website and Web Video are
   off the Library's + (owner's call: the Library does not list websites, same as the Mac); they are added from a Show's +.
   Unit tests pass; the Sort button and menu have not been looked at on screen yet (the Mac was too loaded to start a simulator).
+- Camera Roll in the Library (iPhone/iPad, 2026-12-21, `LibraryCameraRoll`): the Library's filter row is
+  All · Video · Image · PDF · Camera Roll. Camera Roll shows only what Eclipse's own camera took (anything with a
+  `CaptureStore` record), newest first; those items still appear under All / Image / Video, where a small dark camera
+  disc in the tile's top-leading corner marks them (`setCameraRollMark`, Library page only, not Show grids). Nothing new
+  is stored or synced. The page builds `captureDates` once per reload; never ask `CaptureStore.record(id:)` per tile
+  (it walks the whole list). A capture taken from a Show still lands in that Show. Not built: a shortcut from the
+  full-screen camera to Camera Roll. The name "Camera Roll" is the owner's; "Captures" was the alternative.
 - AirPlay on iOS 27 (2026-12-20, `ExternalDisplaySceneAccessory`): iOS 27 only gives the app the external screen after it
   registers a `UISceneAccessory` (`UISceneAccessory.externalNonInteractive(sceneConfiguration:)` +
   `registerSceneAccessory`, done in `iPhoneMainViewController.viewDidLoad`); otherwise AirPlay / HDMI mirrors the phone.
