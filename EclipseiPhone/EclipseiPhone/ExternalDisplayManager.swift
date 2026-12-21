@@ -1284,8 +1284,10 @@ final class ExternalDisplayManager {
         case .camera:
             // A Show with a Camera card keeps capture running between cards, so
             // Camera → photo → Camera is a cut, not stop + reconfigure + start.
+            // Otherwise it stops a moment later, not now: the screens letting go
+            // of the camera would wait on the stop (`stopSessionAfterHandoff`).
             if keepsCameraSessionWarm?() != true {
-                CameraManager.shared.stopSession()
+                CameraManager.shared.stopSessionAfterHandoff()
             }
         case .web:
             // Kept hidden so returning to the site reuses the loaded page

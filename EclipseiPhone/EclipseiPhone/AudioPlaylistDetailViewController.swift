@@ -48,7 +48,7 @@ final class AudioPlaylistDetailViewController: UITableViewController {
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: cellReuseId)
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 52
-        editButtonItem.accessibilityHint = "Reorder songs"
+        editButtonItem.accessibilityHint = "Reorder or remove songs"
         applyTitleMetrics()
         updateChrome()
         registerForTraitChanges(
@@ -114,7 +114,8 @@ final class AudioPlaylistDetailViewController: UITableViewController {
         reload()
     }
 
-    /// Playlist name and trailing Play / Edit controls.
+    /// Playlist name and trailing Add / Edit / Play controls. The Home header's
+    /// "+" is hidden while a playlist is open, so this page carries its own.
     private func updateChrome() {
         title = playlist?.name ?? "Playlist"
         let play = UIBarButtonItem(
@@ -125,14 +126,43 @@ final class AudioPlaylistDetailViewController: UITableViewController {
         )
         play.isEnabled = !tracks.isEmpty
         play.accessibilityLabel = "Play playlist"
-        if tracks.isEmpty {
+        let add = UIBarButtonItem(
+            image: UIImage(systemName: "plus"),
+            style: .plain,
+            target: self,
+            action: #selector(addSongsTapped)
+        )
+        add.accessibilityLabel = "Add Songs"
+        add.accessibilityIdentifier = "playlist.addSongs"
+        if !hasSomethingToEdit {
+            // Edit with nothing to reorder or remove (an empty playlist, or the
+            // built-in playlist's one built-in song) looked like a dead button.
             if isEditing { setEditing(false, animated: false) }
-            navigationItem.rightBarButtonItems = [play]
+            navigationItem.rightBarButtonItems = [add, play]
         } else if isEditing {
-            navigationItem.rightBarButtonItems = [editButtonItem, play]
+            // Only Done while arranging: nothing else to tap by mistake.
+            navigationItem.rightBarButtonItems = [editButtonItem]
         } else {
-            navigationItem.rightBarButtonItems = [editButtonItem, play]
+            navigationItem.rightBarButtonItems = [add, editButtonItem, play]
         }
+    }
+
+    /// Edit has a job only with two songs to reorder or one that can be removed.
+    private var hasSomethingToEdit: Bool {
+        let tracks = tracks
+        guard !tracks.isEmpty else { return false }
+        if tracks.count >= 2 { return true }
+        return !(playlist?.isProtected == true && tracks.allSatisfy(\.isProtected))
+    }
+
+    @objc private func addSongsTapped() {
+        let picker = PlaylistSongPickerViewController(playlistId: playlistId)
+        let nav = UINavigationController(rootViewController: picker)
+        if let sheet = nav.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
+        present(nav, animated: true)
     }
 
     @objc private func playAllTapped() {
@@ -166,7 +196,7 @@ final class AudioPlaylistDetailViewController: UITableViewController {
         cell.showsReorderControl = false
         if tracks.isEmpty {
             config.text = "No songs yet"
-            config.secondaryText = "Add tracks from the Music list"
+            config.secondaryText = "Tap + to add songs"
             config.textProperties.color = .secondaryLabel
             cell.selectionStyle = .none
         } else {
@@ -215,14 +245,40 @@ final class AudioPlaylistDetailViewController: UITableViewController {
         _ tableView: UITableView,
         editingStyleForRowAt indexPath: IndexPath
     ) -> UITableViewCell.EditingStyle {
-        .none
+        // Edit shows a red remove button on every song that can leave, so the
+        // button does something visible even with a single song.
+        isEditing && canRemoveRow(at: indexPath) ? .delete : .none
+    }
+
+    override func tableView(
+        _ tableView: UITableView,
+        titleForDeleteConfirmationButtonForRowAt indexPath: IndexPath
+    ) -> String? {
+        "Remove"
+    }
+
+    /// Edit's red button: takes the song out of this playlist (it stays in Music).
+    override func tableView(
+        _ tableView: UITableView,
+        commit editingStyle: UITableViewCell.EditingStyle,
+        forRowAt indexPath: IndexPath
+    ) {
+        guard editingStyle == .delete, tracks.indices.contains(indexPath.row) else { return }
+        AudioPlaylistStore.shared.remove(
+            trackId: tracks[indexPath.row].id, fromPlaylistId: playlistId
+        )
+    }
+
+    private func canRemoveRow(at indexPath: IndexPath) -> Bool {
+        guard tracks.indices.contains(indexPath.row) else { return false }
+        return !(playlist?.isProtected == true && tracks[indexPath.row].isProtected)
     }
 
     override func tableView(
         _ tableView: UITableView,
         shouldIndentWhileEditingRowAt indexPath: IndexPath
     ) -> Bool {
-        false
+        isEditing && canRemoveRow(at: indexPath)
     }
 
     override func tableView(_ tableView: UITableView,

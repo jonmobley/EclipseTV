@@ -76,6 +76,7 @@ extension CameraLiveViewController {
             height: thumb.height
         )
         stillRibbonView.contentInset = .zero
+        stillRibbonView.clipsToBounds = Self.ribbonClips(contentWidth: contentWidth, width: width)
         view.bringSubviewToFront(stillRibbonView)
     }
 

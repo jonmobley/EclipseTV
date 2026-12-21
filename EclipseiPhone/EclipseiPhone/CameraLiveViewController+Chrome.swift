@@ -411,20 +411,12 @@ extension CameraLiveViewController {
     /// Hint is shown on open (preview) and while a cutaway still is on program.
     static func showsTapToGoLiveHint(isCameraLive: Bool) -> Bool { !isCameraLive }
 
-    /// Words on the centered hint: what the TV shows now, and what a tap does.
-    ///
-    /// A plain "Tap screen to go LIVE" read the same whether a Quick Change was on
-    /// the TV or nothing was connected at all, so the operator could not tell what
-    /// the audience saw (2026-11-23).
+    /// Words on the header hint: only what a tap does (owner's call 2026-12-21,
+    /// "something more simple"). What the TV shows is the blue card below, so the
+    /// hint no longer names it ("TV shows Background · Tap for camera").
     static func tapToGoLiveHintTitle(parked: CameraParkedStill?, canGoLive: Bool) -> String {
-        switch parked {
-        case .background:
-            return "TV shows Background · Tap for camera"
-        case .cutaway:
-            return "TV shows Quick Change · Tap for camera"
-        case nil:
-            return canGoLive ? "Tap screen to go LIVE" : "Preview only · No TV connected"
-        }
+        if parked != nil { return "Tap for Camera" }
+        return canGoLive ? "Tap to Go Live" : "No TV Connected"
     }
 
     /// VoiceOver words for the hint, matching `tapToGoLiveHintTitle`.
@@ -451,7 +443,7 @@ extension CameraLiveViewController {
             top: 6, leading: 12, bottom: 6, trailing: 12
         )
         config.titleLineBreakMode = .byTruncatingTail
-        config.title = "Tap screen to go LIVE"
+        config.title = "Tap to Go Live"
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
             var attrs = $0
             attrs.font = .systemFont(ofSize: 14, weight: .semibold)

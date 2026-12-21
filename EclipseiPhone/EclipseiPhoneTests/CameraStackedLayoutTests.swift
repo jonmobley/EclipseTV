@@ -219,4 +219,35 @@ struct CameraStackedLayoutTests {
             #expect(vc.thumbGridView.isHidden)
         }
     }
+
+    /// Each tab keeps the live card and its own kind; + goes with Pictures, and
+    /// on All it comes last, after what was captured.
+    @Test func tabsFilterTheGrid() {
+        typealias VC = CameraLiveViewController
+        let frame = UUID(), cut = UUID()
+        func items(_ filter: CameraGridFilter) -> [CameraThumbGridItem] {
+            VC.thumbGridItems(
+                showsProgram: true,
+                frameIds: [frame],
+                stills: [.background, .cutaway(cut), .add],
+                captureIds: ["a.jpg"],
+                filter: filter
+            )
+        }
+        #expect(items(.all) == [
+            .program, .frame(frame), .still(.background), .still(.cutaway(cut)),
+            .capture("a.jpg"), .still(.add)
+        ])
+        #expect(items(.frames) == [.program, .frame(frame)])
+        #expect(items(.pictures) == [
+            .program, .still(.background), .still(.cutaway(cut)), .still(.add)
+        ])
+        #expect(items(.captured) == [.program, .capture("a.jpg")])
+    }
+
+    /// Captured is a tab only when the camera came from a Show.
+    @Test func capturedTabNeedsAShow() {
+        #expect(CameraGridFilter.offered(hasShow: true) == [.all, .frames, .pictures, .captured])
+        #expect(CameraGridFilter.offered(hasShow: false) == [.all, .frames, .pictures])
+    }
 }

@@ -33,6 +33,8 @@ enum CameraThumbGridItem: Equatable {
     case frame(UUID)
     /// Background, a quick-change still, or the + that adds one.
     case still(CameraStillRibbonItem)
+    /// A photo or video shot into this Show (library id); tap puts it on the TV.
+    case capture(String)
 }
 
 extension CameraLiveViewController {
@@ -99,18 +101,34 @@ extension CameraLiveViewController {
         )
     }
 
-    /// Grid order mirrors the ribbons left to right: program, frames, then stills.
+    /// Grid order mirrors the ribbons left to right: program, frames, then stills,
+    /// then what was captured, with the + last. A tab keeps the program card and
+    /// its own kind only; + belongs to Pictures (it adds one).
     static func thumbGridItems(
         showsProgram: Bool,
         frameIds: [UUID],
-        stills: [CameraStillRibbonItem]
+        stills: [CameraStillRibbonItem],
+        captureIds: [String] = [],
+        filter: CameraGridFilter = .all
     ) -> [CameraThumbGridItem] {
         var items: [CameraThumbGridItem] = []
         if showsProgram {
             items.append(.program)
         }
-        items.append(contentsOf: frameIds.map { .frame($0) })
-        items.append(contentsOf: stills.map { .still($0) })
+        let pictures = stills.filter { $0 != .add }
+        let add: [CameraThumbGridItem] = stills.contains(.add) ? [.still(.add)] : []
+        if filter == .all || filter == .frames {
+            items.append(contentsOf: frameIds.map { .frame($0) })
+        }
+        if filter == .all || filter == .pictures {
+            items.append(contentsOf: pictures.map { .still($0) })
+        }
+        if filter == .all || filter == .captured {
+            items.append(contentsOf: captureIds.map { .capture($0) })
+        }
+        if filter == .all || filter == .pictures {
+            items.append(contentsOf: add)
+        }
         return items
     }
 
