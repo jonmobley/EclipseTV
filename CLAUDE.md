@@ -553,6 +553,13 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   choice follows the video into every Show). Choose Thumbnail makes one frame at a time with a 0.2 s seek tolerance
   (unlimited tolerance always landed on a short clip's first frame), and shows no instruction or format text.
   The full test suite passes with it (1849, 2026-12-19, TestFlight 2026121901); a look at the screens is still owed.
+- Library tiles that stayed blank (2026-12-21, `MediaLibraryPickerViewController.configureTile`): UIKit makes a tile a
+  moment before it scrolls in, and a picture that finished loading in that gap found no tile on screen and was never
+  drawn; in a big library (more pictures than the memory cache keeps) most scrolls left blank tiles until something
+  redrew the page (a delete did). Now `willDisplay` fills a tile that is still blank, and the thumbnail notice carries
+  the picture (`TVLibraryStore.thumbnailImageKey`) so the page paints it without reading the purgeable cache back.
+  To see it with a small library, shrink the cache for a test run (`ThumbnailMemoryCache(megabyteLimit: 1, countLimit: 3)`).
+  Seen fixed in the simulator that way; not yet on a real phone with a big library.
 - AirPlay on iOS 27 (2026-12-20, `ExternalDisplaySceneAccessory`): iOS 27 only gives the app the external screen after it
   registers a `UISceneAccessory` (`UISceneAccessory.externalNonInteractive(sceneConfiguration:)` +
   `registerSceneAccessory`, done in `iPhoneMainViewController.viewDidLoad`); otherwise AirPlay / HDMI mirrors the phone.

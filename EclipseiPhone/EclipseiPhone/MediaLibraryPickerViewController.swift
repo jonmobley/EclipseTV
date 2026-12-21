@@ -284,14 +284,23 @@ final class MediaLibraryPickerViewController: UIViewController {
         reload()
     }
 
-    /// Re-draws the one tile whose thumbnail just became available.
+    /// Paints the picture that just arrived onto its tile.
+    ///
+    /// Uses the picture carried by the notice, not a read-back from the store's
+    /// purgeable cache, which may already have dropped it in a big library. A tile
+    /// UIKit has made but not yet put on screen has no `cellForItem` here; it is
+    /// filled in `willDisplay` instead.
     @objc func mediaThumbnailDidChange(_ note: Notification) {
         guard let id = note.userInfo?[TVLibraryStore.thumbnailIdKey] as? String,
               let index = items.firstIndex(of: .media(id))
         else { return }
         let indexPath = IndexPath(item: index, section: 0)
-        guard collectionView.indexPathsForVisibleItems.contains(indexPath) else { return }
-        collectionView.reconfigureItems(at: [indexPath])
+        guard let cell = collectionView.cellForItem(at: indexPath) as? LibraryThumbnailCell
+        else { return }
+        let image = note.userInfo?[TVLibraryStore.thumbnailImageKey] as? UIImage
+        // No picture means loading gave up: redraw so the tile can say why.
+        guard image == nil || cell.isShowingPlaceholder else { return }
+        configureTile(cell, at: indexPath, mediaThumbnail: image)
     }
 
     deinit {
@@ -573,13 +582,27 @@ extension MediaLibraryPickerViewController: UICollectionViewDataSource {
         ) as? LibraryThumbnailCell else {
             return UICollectionViewCell()
         }
+        configureTile(cell, at: indexPath)
+        return cell
+    }
+}
+
+extension MediaLibraryPickerViewController {
+    /// Draws the tile at `indexPath`.
+    /// - Parameter mediaThumbnail: A picture already in hand for a media tile;
+    ///   nil reads the store (and starts a load when it has none yet).
+    func configureTile(
+        _ cell: LibraryThumbnailCell,
+        at indexPath: IndexPath,
+        mediaThumbnail: UIImage? = nil
+    ) {
         cell.namesBelow = true
-        guard items.indices.contains(indexPath.item) else { return cell }
+        guard items.indices.contains(indexPath.item) else { return }
         let item = items[indexPath.item]
         switch item {
         case .media(let id):
             if let libraryItem = TVLibraryStore.shared.items.first(where: { $0.id == id }) {
-                let thumbnail = TVLibraryStore.shared.thumbnail(for: id)
+                let thumbnail = mediaThumbnail ?? TVLibraryStore.shared.thumbnail(for: id)
                 // Keeps this tile's picture through a memory purge while it is on screen.
                 TVLibraryStore.shared.pinVisibleThumbnailId(id)
                 cell.configure(with: libraryItem, thumbnail: thumbnail, isLive: false)
@@ -609,13 +632,28 @@ extension MediaLibraryPickerViewController: UICollectionViewDataSource {
         let isSelected = selected.contains(item)
         cell.setPickerSelected(isSelected)
         cell.accessibilityTraits = isSelected ? [.selected] : []
-        return cell
     }
 }
 
 // MARK: - UICollectionViewDelegate
 
 extension MediaLibraryPickerViewController: UICollectionViewDelegate {
+    /// UIKit makes tiles a moment before they scroll in. A picture that landed in
+    /// that gap found no tile on screen, so a tile still blank here is filled now
+    /// (or its load is started again if the cache has let the picture go).
+    func collectionView(
+        _ collectionView: UICollectionView,
+        willDisplay cell: UICollectionViewCell,
+        forItemAt indexPath: IndexPath
+    ) {
+        guard let cell = cell as? LibraryThumbnailCell, cell.isShowingPlaceholder,
+              items.indices.contains(indexPath.item),
+              case .media(let id) = items[indexPath.item],
+              let image = TVLibraryStore.shared.thumbnail(for: id)
+        else { return }
+        configureTile(cell, at: indexPath, mediaThumbnail: image)
+    }
+
     func collectionView(
         _ collectionView: UICollectionView,
         didSelectItemAt indexPath: IndexPath
