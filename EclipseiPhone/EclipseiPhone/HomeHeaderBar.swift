@@ -38,6 +38,8 @@ final class HomeHeaderBar: UIView {
     /// Library page "+": imports photos, videos and PDFs into the Library only.
     private let addLibraryButton = MinimumHitTargetButton(type: .system)
     private let trailingStack = UIStackView()
+    /// Saves the audience picture as a new card; left of Lock, set apart by a gap.
+    private let screenshotButton = MinimumHitTargetButton(type: .system)
     private let lockButton = MinimumHitTargetButton(type: .system)
     private let freezeButton = MinimumHitTargetButton(type: .system)
     private let blackButton = MinimumHitTargetButton(type: .system)
@@ -57,6 +59,8 @@ final class HomeHeaderBar: UIView {
     var onPresentBlack: (() -> Void)?
     /// Header snowflake: hold the audience screen still.
     var onToggleFreeze: (() -> Void)?
+    /// Header camera: save what the audience sees as a new card.
+    var onTakeScreenshot: (() -> Void)?
     /// Blackout's long-press menu: Black or White.
     var onSelectBlankKind: ((OutputBlankKind) -> Void)?
     /// Invoked when New Show is tapped on Home.
@@ -80,6 +84,8 @@ final class HomeHeaderBar: UIView {
     /// Invoked by Cancel beside the search field.
     var onCancelSearch: (() -> Void)?
 
+    /// Space between Screenshot and Lock (the other buttons sit 6 apart).
+    static let screenshotGap: CGFloat = 14
     /// Height of the row of controls, without the text tabs.
     static let rowHeight: CGFloat = 52
     /// Search button's left edge. Its 36-point tap area is wider than the glass
@@ -234,6 +240,21 @@ final class HomeHeaderBar: UIView {
             .defaultLow, for: .horizontal
         )
         menuPill.addSubview(libraryButton)
+
+        // The Mac's outline camera and word (`LiveScreenshot`). It changes
+        // nothing on the audience screen, so it never lights up.
+        screenshotButton.configuration = Self.barIconConfig(
+            systemName: LiveScreenshot.systemImage,
+            symbolConfig: UIImage.SymbolConfiguration(pointSize: 20, weight: .regular)
+        )
+        screenshotButton.translatesAutoresizingMaskIntoConstraints = false
+        screenshotButton.accessibilityLabel = LiveScreenshot.title
+        screenshotButton.accessibilityHint =
+            "Saves what the audience is seeing as a new photo card in this Show"
+        screenshotButton.accessibilityIdentifier = "home.screenshot.button"
+        screenshotButton.addAction(UIAction { [weak self] _ in
+            self?.onTakeScreenshot?()
+        }, for: .touchUpInside)
 
         lockButton.translatesAutoresizingMaskIntoConstraints = false
         lockButton.accessibilityLabel = "Lock live output"
@@ -398,12 +419,15 @@ final class HomeHeaderBar: UIView {
         trailingStack.translatesAutoresizingMaskIntoConstraints = false
         // Search is on the tab row; Camera is the round button bottom-left.
         for button in [
-            lockButton, freezeButton, blackButton, settingsButton,
+            screenshotButton, lockButton, freezeButton, blackButton, settingsButton,
             addButton, addMusicButton, addLibraryButton,
             newShowButton, selectActionsButton, doneButton
         ] {
             trailingStack.addArrangedSubview(button)
         }
+        // Screenshot saves a picture; the three after it hold the screen. The
+        // wider gap keeps it from reading as a fourth hold control.
+        trailingStack.setCustomSpacing(Self.screenshotGap, after: screenshotButton)
         addSubview(trailingStack)
 
         let leadingSafe = leadingNavStack.leadingAnchor.constraint(
@@ -518,6 +542,8 @@ final class HomeHeaderBar: UIView {
             addButton.heightAnchor.constraint(equalToConstant: 36),
             settingsButton.widthAnchor.constraint(equalToConstant: 36),
             settingsButton.heightAnchor.constraint(equalToConstant: 36),
+            screenshotButton.widthAnchor.constraint(equalToConstant: 36),
+            screenshotButton.heightAnchor.constraint(equalToConstant: 36),
             lockButton.widthAnchor.constraint(equalToConstant: 36),
             lockButton.heightAnchor.constraint(equalToConstant: 36),
             freezeButton.widthAnchor.constraint(equalToConstant: 36),
@@ -533,12 +559,13 @@ final class HomeHeaderBar: UIView {
             )
         ])
         for button in [
-            backButton, lockButton, freezeButton, blackButton, settingsButton,
+            backButton, screenshotButton, lockButton, freezeButton, blackButton, settingsButton,
             addButton, addMusicButton, addLibraryButton, newShowButton
         ] {
             button.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
         backButton.setContentHuggingPriority(.required, for: .horizontal)
+        screenshotButton.setContentHuggingPriority(.required, for: .horizontal)
         lockButton.setContentHuggingPriority(.required, for: .horizontal)
         freezeButton.setContentHuggingPriority(.required, for: .horizontal)
         blackButton.setContentHuggingPriority(.required, for: .horizontal)
@@ -920,6 +947,7 @@ final class HomeHeaderBar: UIView {
         ))
         addMusicButton.isHidden = !visible.addMusic
         addLibraryButton.isHidden = !visible.addLibrary
+        screenshotButton.isHidden = !visible.liveOutput
         lockButton.isHidden = !visible.liveOutput
         freezeButton.isHidden = !visible.liveOutput
         blackButton.isHidden = !visible.liveOutput
@@ -927,6 +955,9 @@ final class HomeHeaderBar: UIView {
         addButton.isHidden = !visible.add
         newShowButton.isHidden = !visible.newShow
     }
+
+    /// Testing only: Screenshot shows with Lock, Freeze and Blackout.
+    var isScreenshotButtonVisible: Bool { !screenshotButton.isHidden }
 
     /// Testing only: the trailing buttons currently showing.
     var visibleTrailingControls: HomeHeaderTrailingControls {

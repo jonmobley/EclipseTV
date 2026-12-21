@@ -651,6 +651,18 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   while additions go to the Mac's Camera Kit). The catalog skips items of a kind it does not know and ignores a list with a
   higher `version`, ready for downloaded themes. Not built: downloaded themes, the Mac's Templates section, themed text
   cards. Same words on the Mac when it gets there: Templates, Text Cards, Camera Frames, Backgrounds.
+- Screenshot button (iPhone/iPad, 2026-12-21, `LiveScreenshot`, `LibraryGridViewController+Screenshot`): the Mac's
+  feature, same word and outline camera icon. It sits left of Lock / Freeze / Blackout in the header with a wider gap
+  (`HomeHeaderBar.screenshotGap`), shows whenever they do, and never lights up: it changes nothing on the TV. A tap saves
+  what the audience sees as a new photo card in the open Show and the Library (`CameraCaptureFiling.fileStill`), blinks
+  the hero and says "Screenshot saved". Where the picture comes from is one rule, `LiveScreenshot.plan(for:)`: Blackout
+  gives a plain black / white picture; the live phone camera takes a real photo (the hero's Take Photo); a library
+  video gives the file's frame at the current position (the frame alone, no overlays, not Fit / Fill shaped); an
+  attached AirPlay / HDMI screen is drawn from its own window; otherwise the hero is drawn without its badges and
+  buttons (`LiveHeaderView.audienceStill`, 1920 on the long side). New hero views that are part of the audience
+  picture must be added to `audiencePictureViews`, or they are left out of screenshots. Not offered to a second-phone
+  remote, or while a phone Preview has the hero and no screen is attached. The card has no name (photo cards have
+  none; the Mac's is called "Screenshot"). YouTube / Vimeo in the hero may come out black.
 - Apple TV audit (2026-12-14, `docs/audit-2026-12-14-appletv.md`). Lessons: (1) never save a full file path on the
   Apple TV: the app's own folder and its data folder both get a new address on every update. Bundled files are
   re-found by name (`ShippedVideo.bundledPath(forFileName:)`), per-video settings are keyed by file name

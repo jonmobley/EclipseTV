@@ -334,6 +334,15 @@ final class PlaybackControlsView: UIView {
 
     // MARK: - State Updates
 
+    /// Where the video is now: the last reported position, moved on by the time
+    /// since while it plays (the Screenshot button reads it).
+    var currentPosition: Double {
+        guard isPlaying else { return anchorPosition }
+        let elapsed = CACurrentMediaTime() - anchorTimestamp
+        let moved = anchorPosition + max(0, elapsed)
+        return duration > 0 ? min(moved, duration) : moved
+    }
+
     /// Applies playback state pushed from the Apple TV and re-anchors local interpolation.
     func update(isPlaying: Bool, currentTime: Double, duration: Double) {
         self.duration = duration
