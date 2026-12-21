@@ -553,6 +553,12 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   new path that ends the camera. In landscape the frames row and the pictures row clip once they scroll
   (`ribbonClips`); unclipped, a frame card lay over the Background card. Simulator has no camera, so the freeze fix is
   proven only by reasoning and tests: not yet tried on a real phone.
+- Playlist page buttons (iPhone, 2026-12-21, `AudioPlaylistDetailViewController`, `PlaylistSongPickerViewController`): the
+  Home header's Music "+" (Add Music / New Playlist) is hidden while a playlist is open, so the playlist's own bar has a
+  "+" = Add Songs: a sheet of every song in Music, ticked when in the playlist; a tap adds or takes out at once
+  (`PlaylistSongPickRule`; a built-in song stays in the built-in playlist). Edit shows a red Remove button per song plus
+  the reorder handles, and is hidden when it would have nothing to do (empty playlist, or only the built-in song in
+  Background Music: before, Edit there changed nothing on screen). Tried in the iPhone simulator; not on a real phone or iPad.
 - Library tile pictures (2026-12-19, `TVLibraryStore`, `VideoPosterFrame`): a video that is dark all the way through gets
   its brightest sampled frame as poster instead of none (those tiles stayed on the film icon and re-ran the whole poster
   search on every redraw, holding up other tiles). A dark poster is trusted only with a `<hash>.final` marker beside its
