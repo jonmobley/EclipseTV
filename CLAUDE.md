@@ -575,8 +575,15 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   `.windowApplication`. (2) Unfolding while running left the header without its Home / Show / Library tabs:
   `HomeHeaderBar.applyLeadingNavChrome` wrote `isHidden` on stack-view children several times inside the resize
   animation; it now writes only on a change and outside the animation. Seen working: Home, New Show sheet and a Show
-  page, closed ↔ open, started in either position, and a simulated TV still gets the picture. Not looked at on the
-  Duo: Camera, the full-screen browser, PDF reader, Settings, Music, and no real Duo.
+  page, closed ↔ open, started in either position, and a simulated TV still gets the picture. (3) (2026-12-21) on the closed Duo the Music list stopped a second strip short of the clock: UIKit works a
+  pager page's safe area out only when the page is laid out, and Library / Music are laid out past the trailing edge, so
+  they kept the whole trailing inset after sliding into view. `refreshPagerPageSafeAreas` (rule `PagerPageSafeArea`)
+  re-asks as the pager moves; it does nothing where no side edge is reserved (an upright iPhone). Negative
+  `additionalSafeAreaInsets` do not cancel that inset. Also looked at 2026-12-21, closed and open, all fine: Settings,
+  Library, Music (pager and drawer), Camera (no picture in the simulator), Add Website, the full-screen browser (turns
+  the closed screen sideways, like any phone), the PDF reader, Files picker. Buttons sitting in the strip under the
+  clock (Settings Done, the reader's Close, the drawer's +) are the system's own placement; Apple's Files picker does
+  the same. Never run on a real Duo.
 - Templates with themes (iPhone, 2026-12-18, `Templates/`, plan `docs/plans/2026-12-18-templates-section.md`): the Templates
   sheet (`TemplatePickerView`) has kind chips: Text Cards (the old picker, with its category chips), Camera Frames and
   Backgrounds. Frames and backgrounds come from `TemplateCatalog` (themes → items; `TemplateCatalog.json` + art in

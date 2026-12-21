@@ -16,6 +16,30 @@ struct HomeTabPagingTests {
         #expect(HomeTab.allCases.map(\.title) == ["Home", "Library", "Show", "Music"])
     }
 
+    /// A closed iPhone Duo reserves the trailing edge (466 wide, 84 reserved).
+    @Test func pagerPageSafeAreaFollowsWhereThePageSits() {
+        // At rest inside the pager: no reserved room needed.
+        var insets = PagerPageSafeArea.sideInsets(
+            pageMinX: 0, pageMaxX: 382, containerWidth: 466, containerLeft: 0, containerRight: 84
+        )
+        #expect(insets.left == 0 && insets.right == 0)
+        // One page along, off the trailing edge: the whole strip, never more.
+        insets = PagerPageSafeArea.sideInsets(
+            pageMinX: 382, pageMaxX: 764, containerWidth: 466, containerLeft: 0, containerRight: 84
+        )
+        #expect(insets.right == 84)
+        // Sliding in, 30 points still to go.
+        insets = PagerPageSafeArea.sideInsets(
+            pageMinX: 30, pageMaxX: 412, containerWidth: 466, containerLeft: 0, containerRight: 84
+        )
+        #expect(insets.right == 30)
+        // Off the leading edge of a screen with a leading strip.
+        insets = PagerPageSafeArea.sideInsets(
+            pageMinX: -300, pageMaxX: 82, containerWidth: 466, containerLeft: 50, containerRight: 0
+        )
+        #expect(insets.left == 50 && insets.right == 0)
+    }
+
     @Test func gridSlotInViewFollowsThePagerPosition() {
         // Anywhere left of Library shows the Home slot.
         #expect(HomeTabPaging.visibleGridSlot(atPosition: 0) == .home)

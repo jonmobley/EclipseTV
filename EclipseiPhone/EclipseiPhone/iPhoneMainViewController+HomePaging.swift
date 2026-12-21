@@ -290,6 +290,7 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
             scrollView.contentOffset.y = 0
         }
         guard isHomeTabPaging else { return }
+        refreshPagerPageSafeAreas()
         // Only a swipe or a tab's slide moves things. Layout also sets the offset
         // (a turn of the phone passes through in-between widths), and that must
         // never be read as a swipe towards Home that closes the Show.
@@ -801,11 +802,28 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
     func homeTabDidSettle(animated: Bool = false) {
         headerBar.tabStrip.setSelected(homeTab, animated: animated)
         headerBar.setTabPage(homeTab)
+        refreshPagerPageSafeAreas()
         refreshHomePagerScrollEnabled()
         // A search belongs to the search page, or to the one page a tapped result
         // is filtering; resting anywhere else closes it.
         if headerBar.isSearching || searchingTab != nil, searchingTab != homeTab {
             endPageSearch()
+        }
+    }
+
+    /// Keeps the Library and Music pages' side safe areas in step with the pager
+    /// (see `HomeTabPageNavigationController.refreshSideSafeArea`). Does nothing
+    /// on a screen with no reserved side edge, which is every upright iPhone.
+    func refreshPagerPageSafeAreas() {
+        let insets = view.safeAreaInsets
+        guard isHomeTabPaging, insets.left > 0 || insets.right > 0 else { return }
+        for nav in [libraryPageNavController, audioLibraryNavController] {
+            guard let nav, nav.isViewLoaded, nav.view.window != nil else { continue }
+            nav.refreshSideSafeArea(
+                frameInContainer: nav.view.convert(nav.view.bounds, to: view),
+                containerWidth: view.bounds.width,
+                containerInsets: insets
+            )
         }
     }
 

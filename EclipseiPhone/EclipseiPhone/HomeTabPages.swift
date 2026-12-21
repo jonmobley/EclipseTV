@@ -23,6 +23,36 @@ final class HomeTabPageNavigationController: UINavigationController,
         }
     }
 
+    /// Brings the page's side safe area up to date with where it now sits.
+    ///
+    /// UIKit works a page's safe area out from its place on screen, but only when
+    /// the page is laid out, never as the pager slides. A page further along the
+    /// pager is laid out past the trailing edge, so it kept the whole trailing
+    /// inset after sliding into view: on a closed iPhone Duo (the system reserves
+    /// the edge beside the clock) the Music list stopped a second strip short.
+    /// `frameInContainer` is the page's frame in the view that owns the pager.
+    func refreshSideSafeArea(
+        frameInContainer: CGRect,
+        containerWidth: CGFloat,
+        containerInsets: UIEdgeInsets
+    ) {
+        guard isViewLoaded else { return }
+        let wanted = PagerPageSafeArea.sideInsets(
+            pageMinX: frameInContainer.minX,
+            pageMaxX: frameInContainer.maxX,
+            containerWidth: containerWidth,
+            containerLeft: containerInsets.left,
+            containerRight: containerInsets.right
+        )
+        let current = view.safeAreaInsets
+        guard abs(current.left - wanted.left) > 0.5
+            || abs(current.right - wanted.right) > 0.5 else { return }
+        // Any change to the extra insets makes UIKit work the whole thing out again.
+        let bottom = additionalSafeAreaInsets.bottom
+        additionalSafeAreaInsets.bottom = bottom + 1
+        additionalSafeAreaInsets.bottom = bottom
+    }
+
     /// Asked for the root page: true keeps its bar (search field, Done).
     var rootNeedsBar: (() -> Bool)?
     /// Called when the stack goes between its root and a pushed page.
@@ -61,6 +91,23 @@ final class HomeTabPageNavigationController: UINavigationController,
     ) {
         // A cancelled swipe-back ends on the page it started from.
         onDepthChanged?(isAtRoot)
+    }
+}
+
+/// The side safe area a pager page should have for where it sits on screen.
+enum PagerPageSafeArea {
+    /// How far the page reaches into each reserved side strip of its container
+    /// (never more than the strip itself, never less than nothing).
+    static func sideInsets(
+        pageMinX: CGFloat,
+        pageMaxX: CGFloat,
+        containerWidth: CGFloat,
+        containerLeft: CGFloat,
+        containerRight: CGFloat
+    ) -> (left: CGFloat, right: CGFloat) {
+        let left = min(max(containerLeft - pageMinX, 0), containerLeft)
+        let right = min(max(pageMaxX - (containerWidth - containerRight), 0), containerRight)
+        return (left, right)
     }
 }
 
