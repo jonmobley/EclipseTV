@@ -311,9 +311,9 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   opened (`entryLiveSource`, also with no TV). Before the camera goes live it is a blue LIVE card and a tap does nothing;
   while the camera (or a parked still) holds the TV it shows that item without blue, and a tap puts it back
   (`returnToEntryLive`: websites / PDFs as the same card via `entryLiveOwnerId`). Since 2026-12-22 (owner's call) the
-  camera screen then stays open on the preview (`isReturningToEntryLive` stops `cameraEndedExternally` closing it; the
+  camera screen then stays open on the preview (`keepsOpenWhenCameraEnds` stops `cameraEndedExternally` closing it; the
   restart cancels the pending handoff stop, so capture never stops); a movie from Always Record When Live ends, a
-  hand-started one keeps rolling. Captured cards still close the screen. The hint ("Tap to Go Live" / "Tap for Camera")
+  hand-started one keeps rolling. Captured cards follow the same rule (they used to close the screen too). The hint ("Tap to Go Live" / "Tap for Camera")
   is a dark pill over the top of the camera picture (2026-12-22; it was in the header between Back and the gear), and
   the white photo button sits right of Record (Flip's side). Seen in the simulator; not yet on a real phone + TV.
 - Camera frames order (2026-11-15): `CameraFrameStore.frames` is newest-first by `createdAt` and never reorders on a tap
@@ -571,8 +571,8 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   camera (cards under the picture) has All · Frames · Pictures · Captured above the cards; the sideways layout keeps its one
   row and has no tabs. The first card (what the TV shows) stays on every tab; + sits with Pictures and comes last on All.
   Captured is offered only when the camera came from a Show and lists what was shot into that Show (newest first, 40 at
-  most); a tap puts it on the TV through the Show's own `presentMedia` (`onShowCapture`), which ends the camera and closes
-  the screen like the first card. The tab starts on All each time the camera opens. Seen in the simulator: All, Frames (with
+  most); a tap puts it on the TV through the Show's own `presentMedia` (`onShowCapture`), which ends the camera; the screen
+  stays open on the preview, like the first card (2026-12-22). The tab starts on All each time the camera opens. Seen in the simulator: All, Frames (with
   its empty words) and Pictures; Captured needs a real camera, so it has never been seen or tapped.
 - Playlist page buttons (iPhone, 2026-12-21, `AudioPlaylistDetailViewController`, `PlaylistSongPickerViewController`): the
   Home header's Music "+" (Add Music / New Playlist) is hidden while a playlist is open, so the playlist's own bar has a

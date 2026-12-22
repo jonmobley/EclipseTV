@@ -80,9 +80,9 @@ extension CameraLiveViewController {
         let mgr = ExternalDisplayManager.shared
         // The camera's end notice comes while the switch below runs; it must not
         // close this screen.
-        isReturningToEntryLive = true
+        keepsOpenWhenCameraEnds = true
         defer {
-            isReturningToEntryLive = false
+            keepsOpenWhenCameraEnds = false
             refreshLiveChrome()
         }
         switch source.content {

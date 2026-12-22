@@ -222,29 +222,19 @@ extension CameraLiveViewController {
             accessibilityLabel: isVideo ? "Captured video" : "Captured photo",
             accessibilityHint: live
                 ? "On the TV now."
-                : (ExternalDisplayManager.shared.isCameraModeActive
-                    ? "Puts it on the TV and closes the camera"
-                    : "Puts it on the TV")
+                : "Puts it on the TV. The camera stays open."
         )
     }
 
     /// Puts a capture on the TV through the Show, so its card there is the live
-    /// one. While the camera holds the TV this ends the camera, and the screen
-    /// closes (the first card, unlike this, keeps the camera open).
+    /// one. Like the first card, this screen stays open on the camera preview
+    /// (owner's call 2026-12-22; it used to close).
     func handleCaptureCardTap(_ id: String) {
         guard !isCaptureOnProgram(id), let show = onShowCapture else { return }
         Haptics.impactMedium()
-        let mgr = ExternalDisplayManager.shared
-        let cameraHeldTV = mgr.isCameraModeActive
-        if cameraHeldTV { releaseCameraBeforeClosing() }
+        keepsOpenWhenCameraEnds = true
+        defer { keepsOpenWhenCameraEnds = false }
         show(id)
-        if cameraHeldTV, mgr.isCameraModeActive, !isBeingDismissed {
-            // Not shown at once (locked output, or the file is still downloading):
-            // the camera keeps the TV, so take the picture back.
-            isReleasingCamera = false
-            updateLivePreviewSource(force: true)
-            hideFreezeFrame()
-        }
         refreshLiveChrome()
     }
 }

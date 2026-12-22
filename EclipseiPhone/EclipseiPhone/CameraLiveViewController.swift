@@ -201,7 +201,7 @@ final class CameraLiveViewController: UIViewController {
     var isReleasingCamera = false
     /// True while the first card is putting the earlier item back on the TV: the
     /// camera's end notice then keeps this screen open on the preview.
-    var isReturningToEntryLive = false
+    var keepsOpenWhenCameraEnds = false
     /// True while Back is committing a Background park so `cameraDidEnd` won't re-dismiss.
     var isCommittingParkOnClose = false
     /// Posted after Camera dismisses so the Show grid can sync live stroke / tile art.
@@ -547,7 +547,7 @@ final class CameraLiveViewController: UIViewController {
         if isCommittingParkOnClose || isBeingDismissed || isMovingFromParent {
             return
         }
-        if isReturningToEntryLive {
+        if keepsOpenWhenCameraEnds {
             // First card: the TV goes back to the earlier item and the camera stays
             // here as a preview. The end scheduled a stop; restarting calls it off
             // (`keepSessionIfStopPending`), so capture never actually stops.
