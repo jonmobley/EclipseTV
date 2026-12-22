@@ -11,9 +11,9 @@ import UIKit
 enum WelcomeArt: Equatable {
     /// A Show: a fanned stack of cards with photos, videos, websites, polls.
     case show
-    /// A phone sending its blue (live) card to a TV.
-    case tv
-    /// A phone playing the Show on its own, no TV needed.
+    /// A phone sending its blue (live) card to a screen (TV, projector, display).
+    case screen
+    /// A phone playing the Show on its own, no screen needed.
     case practice
 }
 
@@ -25,8 +25,15 @@ final class WelcomeArtView: UIView {
 
     private let art: WelcomeArt
     private let tint: UIColor
-    /// Pieces that drop in, in order, when the screen arrives.
-    private var pieces: [UIView] = []
+    /// The scene's parts, back to front, each with its resting transform and
+    /// how far it drifts while the page slides (bigger = nearer the viewer).
+    private var pieces: [(view: UIView, resting: CGAffineTransform, depth: CGFloat)] = []
+    /// Sideways drift, in points, of a depth-1 piece one whole page away.
+    private static let parallaxDistance: CGFloat = 64
+    /// Last value given to `setScrollPosition`, so the entrance ends where the page is.
+    private var scrollPosition: CGFloat = 0
+    /// Hidden and waiting for `playEntrance`: layout passes must not show the parts early.
+    private var isEntranceReady = false
     private let glow = CAGradientLayer()
 
     init(art: WelcomeArt, tint: UIColor) {
@@ -40,7 +47,7 @@ final class WelcomeArtView: UIView {
         layer.addSublayer(glow)
         switch art {
         case .show: drawShow()
-        case .tv: drawTV()
+        case .screen: drawScreen()
         case .practice: drawPractice()
         }
     }
@@ -65,25 +72,69 @@ final class WelcomeArtView: UIView {
         setNeedsLayout()
     }
 
-    // MARK: - Entrance
+    // MARK: - Motion
 
-    /// Pieces rise in one after another. Instant with Reduce Motion.
-    func playEntrance() {
+    /// Where this page sits while the pager moves: 0 when centred, -1 one page
+    /// to the left, 1 one page to the right. The parts drift at different speeds
+    /// (nearer ones further) and the picture fades towards the edges, so the
+    /// scene assembles as it slides in and comes apart as it leaves, following
+    /// the finger both ways. Still with Reduce Motion.
+    func setScrollPosition(_ position: CGFloat) {
+        let clamped = UIAccessibility.isReduceMotionEnabled ? 0 : min(max(position, -1), 1)
+        let moved = abs(clamped - scrollPosition) > 0.0005
+        scrollPosition = clamped
+        // Layout passes report the same position again: leave a waiting or
+        // running entrance alone. A real slide takes over from it.
+        let entranceRunning = pieces.contains { $0.view.layer.animationKeys() != nil }
+        guard !isEntranceReady, moved || !entranceRunning else { return }
+        for piece in pieces {
+            // A swipe that starts mid-entrance takes over from it.
+            piece.view.layer.removeAllAnimations()
+            piece.view.alpha = 1
+            piece.view.transform = transform(for: piece, position: clamped, rise: 0)
+        }
+        alpha = 1 - abs(clamped) * 0.7
+    }
+
+    /// Hides the parts just below where they rest, ready for `playEntrance`.
+    /// Called before the welcome slides up, so nothing is seen and then snatched away.
+    func prepareEntrance() {
         guard !UIAccessibility.isReduceMotionEnabled else { return }
+        isEntranceReady = true
+        for piece in pieces {
+            piece.view.layer.removeAllAnimations()
+            piece.view.alpha = 0
+            piece.view.transform = transform(for: piece, position: scrollPosition, rise: Self.entranceRise)
+        }
+    }
+
+    /// The parts rise into place one after another, easing to a stop with no
+    /// bounce. Does nothing unless `prepareEntrance` hid them first.
+    func playEntrance() {
+        guard isEntranceReady else { return }
+        isEntranceReady = false
         for (index, piece) in pieces.enumerated() {
-            piece.layer.removeAllAnimations()
-            let resting = piece.transform
-            piece.alpha = 0
-            piece.transform = resting.translatedBy(x: 0, y: 18).scaledBy(x: 0.94, y: 0.94)
             UIView.animate(
-                withDuration: 0.55, delay: 0.06 * Double(index),
-                usingSpringWithDamping: 0.78, initialSpringVelocity: 0.4,
-                options: [.allowUserInteraction, .beginFromCurrentState]
+                withDuration: 0.7, delay: 0.08 * Double(index),
+                usingSpringWithDamping: 1, initialSpringVelocity: 0,
+                options: [.allowUserInteraction, .curveEaseOut]
             ) {
-                piece.alpha = 1
-                piece.transform = resting
+                piece.view.alpha = 1
+                piece.view.transform = self.transform(for: piece, position: self.scrollPosition, rise: 0)
             }
         }
+    }
+
+    private static let entranceRise: CGFloat = 16
+
+    /// Resting transform, then a move in the canvas's own directions (so a tilted
+    /// card still drifts straight across, not along its tilt).
+    private func transform(
+        for piece: (view: UIView, resting: CGAffineTransform, depth: CGFloat),
+        position: CGFloat, rise: CGFloat
+    ) -> CGAffineTransform {
+        let drift = position * piece.depth * Self.parallaxDistance
+        return piece.resting.concatenating(CGAffineTransform(translationX: drift, y: rise * (0.6 + piece.depth * 0.4)))
     }
 
     // MARK: - Scenes
@@ -94,12 +145,12 @@ final class WelcomeArtView: UIView {
         for (angle, alpha) in [(-0.13, 0.35), (0.09, 0.6)] as [(CGFloat, CGFloat)] {
             let back = roundedBox(panel, radius: 24, color: tint.withAlphaComponent(alpha))
             back.transform = CGAffineTransform(rotationAngle: angle)
-            add(back)
+            add(back, depth: angle < 0 ? 0.15 : 0.4)
         }
         let front = roundedBox(panel, radius: 24, color: .tertiarySystemBackground)
         front.layer.borderWidth = 1
         front.layer.borderColor = UIColor.separator.cgColor
-        add(front)
+        add(front, depth: 0.75)
 
         let title = UILabel(frame: CGRect(x: 16, y: 12, width: 160, height: 20))
         title.text = String(localized: "My Show")
@@ -131,8 +182,8 @@ final class WelcomeArtView: UIView {
         }
     }
 
-    private func drawTV() {
-        // TV with the live picture.
+    private func drawScreen() {
+        // The screen (TV, projector, display) with the live picture.
         let tvFrame = CGRect(x: 70, y: 18, width: 214, height: 132)
         let tv = roundedBox(tvFrame, radius: 14, color: UIColor(white: 0.08, alpha: 1))
         tv.layer.borderWidth = 1
@@ -144,11 +195,12 @@ final class WelcomeArtView: UIView {
         tv.addSubview(screen)
         let stand = roundedBox(CGRect(x: 167, y: 150, width: 20, height: 12), radius: 2, color: .systemGray3)
         let foot = roundedBox(CGRect(x: 147, y: 160, width: 60, height: 6), radius: 3, color: .systemGray3)
-        add(tv)
-        add(stand)
-        add(foot)
+        // The stand moves with the screen it holds up.
+        add(tv, depth: 0.25)
+        add(stand, depth: 0.25)
+        add(foot, depth: 0.25)
 
-        // Phone with the same card outlined in blue (blue = on the TV).
+        // Phone with the same card outlined in blue (blue = on the screen).
         let phoneFrame = CGRect(x: 18, y: 86, width: 84, height: 144)
         let phone = phoneBody(phoneFrame)
         let tileWidth: CGFloat = 30, tileHeight: CGFloat = 24
@@ -168,7 +220,7 @@ final class WelcomeArtView: UIView {
             }
             phone.addSubview(card)
         }
-        add(phone)
+        add(phone, depth: 0.8)
 
         // AirPlay badge between them.
         let badge = UIView(frame: CGRect(x: 94, y: 150, width: 46, height: 46))
@@ -179,11 +231,11 @@ final class WelcomeArtView: UIView {
         let airplay = symbol("airplayvideo", size: 20, color: .white)
         airplay.frame = badge.bounds
         badge.addSubview(airplay)
-        add(badge)
+        add(badge, depth: 1.15)
     }
 
     private func drawPractice() {
-        // A TV waiting, dashed and dim: there is no TV yet.
+        // A screen waiting, dashed and dim: there is none yet.
         let tvFrame = CGRect(x: 168, y: 34, width: 118, height: 74)
         let waiting = UIView(frame: tvFrame)
         let dash = CAShapeLayer()
@@ -194,12 +246,12 @@ final class WelcomeArtView: UIView {
         dash.lineDashPattern = [6, 5]
         waiting.layer.addSublayer(dash)
         let later = UILabel(frame: waiting.bounds)
-        later.text = String(localized: "TV later")
+        later.text = String(localized: "Screen later")
         later.font = .systemFont(ofSize: 13, weight: .semibold)
         later.textColor = .tertiaryLabel
         later.textAlignment = .center
         waiting.addSubview(later)
-        add(waiting)
+        add(waiting, depth: 0.25)
 
         // The phone, playing the Show by itself.
         let phone = phoneBody(CGRect(x: 40, y: 19, width: 126, height: 198))
@@ -222,10 +274,14 @@ final class WelcomeArtView: UIView {
             }
             phone.addSubview(card)
         }
-        add(phone)
+        add(phone, depth: 0.75)
 
-        // "Works right here" pill.
-        let pill = UIView(frame: CGRect(x: 138, y: 150, width: 148, height: 40))
+        // "Works right here" pill, sized to its words, right edge at 286.
+        let pillWords = String(localized: "No screen needed")
+        let pillFont = UIFont.systemFont(ofSize: 14, weight: .bold)
+        let wordsWidth = ceil((pillWords as NSString).size(withAttributes: [.font: pillFont]).width)
+        let pillWidth = 36 + wordsWidth + 16
+        let pill = UIView(frame: CGRect(x: 286 - pillWidth, y: 150, width: pillWidth, height: 40))
         pill.backgroundColor = .systemGreen
         pill.layer.cornerRadius = 20
         pill.layer.borderWidth = 3
@@ -233,19 +289,19 @@ final class WelcomeArtView: UIView {
         let check = symbol("checkmark", size: 14, color: .white)
         check.frame = CGRect(x: 14, y: 0, width: 18, height: pill.bounds.height)
         pill.addSubview(check)
-        let words = UILabel(frame: CGRect(x: 36, y: 0, width: 106, height: pill.bounds.height))
-        words.text = String(localized: "No TV needed")
-        words.font = .systemFont(ofSize: 14, weight: .bold)
+        let words = UILabel(frame: CGRect(x: 36, y: 0, width: wordsWidth, height: pill.bounds.height))
+        words.text = pillWords
+        words.font = pillFont
         words.textColor = .white
         pill.addSubview(words)
-        add(pill)
+        add(pill, depth: 1.15)
     }
 
     // MARK: - Pieces
 
-    private func add(_ piece: UIView) {
+    private func add(_ piece: UIView, depth: CGFloat) {
         addSubview(piece)
-        pieces.append(piece)
+        pieces.append((piece, piece.transform, depth))
     }
 
     private func roundedBox(_ frame: CGRect, radius: CGFloat, color: UIColor) -> UIView {

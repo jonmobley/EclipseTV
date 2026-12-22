@@ -159,6 +159,11 @@
   (`promptNewAlbum`). Settings → Help → Show Welcome Again replays it ending in "Done". The words are in `WelcomePage.all`.
   VoiceOver's "screen changed" is posted only after Next's slide ends: posted mid-slide, the system scrolled one screen
   too far. Seen in a clean iPhone 17 simulator; not yet on iPad, a real phone or with large text.
+  Words (2026-12-22, owner): say "screen", not "TV", and name the device (`WelcomePage.all(deviceName:)`, iPad / iPhone).
+  Motion: the pictures follow the pager frame by frame (`WelcomeArtView.setScrollPosition`, layered drift + fade), and
+  only the first picture rises in, hidden before the sheet slides up. Before, the next picture was visible mid-swipe,
+  then vanished and bounced back in once the swipe ended, which looked awkward. Seen on the iPad simulator (words, each
+  screen at rest); the swipe itself could not be filmed there.
 
 ## Names (owner approved 2026-12-15)
 
