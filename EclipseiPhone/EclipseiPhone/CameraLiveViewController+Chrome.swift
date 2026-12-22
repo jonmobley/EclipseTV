@@ -160,7 +160,7 @@ extension CameraLiveViewController {
         updateShutterAccessibilityHint()
     }
 
-    /// Frame · photo · record · Flip in a row in the bottom dock under the panel.
+    /// Frame · record · photo · Flip in a row in the bottom dock under the panel.
     private func layoutVerticalCaptureChrome(panel: CGRect) {
         let inset: CGFloat = 20
         let controlSize = Self.chromeControlSize
@@ -236,15 +236,16 @@ extension CameraLiveViewController {
         flipButton.transform = .identity
     }
 
-    /// Photo shutter sits beside record on Frame's side: left of it in the bottom
-    /// row, above it in a left column, below it in a right column.
+    /// Photo shutter sits beside record on Flip's side (owner's call 2026-12-22,
+    /// was Frame's side): right of it in the bottom row, below it in a left column,
+    /// above it in a right column (the same row turned with the phone).
     static func photoButtonFrame(shutterFrame: CGRect, dockEdge: CaptureDockEdge) -> CGRect {
         let size = photoSize
         let gap = shutterPairGap
         switch dockEdge {
         case .bottom:
             return CGRect(
-                x: shutterFrame.minX - gap - size,
+                x: shutterFrame.maxX + gap,
                 y: shutterFrame.midY - size / 2,
                 width: size,
                 height: size
@@ -252,14 +253,14 @@ extension CameraLiveViewController {
         case .left:
             return CGRect(
                 x: shutterFrame.midX - size / 2,
-                y: shutterFrame.minY - gap - size,
+                y: shutterFrame.maxY + gap,
                 width: size,
                 height: size
             )
         case .right:
             return CGRect(
                 x: shutterFrame.midX - size / 2,
-                y: shutterFrame.maxY + gap,
+                y: shutterFrame.minY - gap - size,
                 width: size,
                 height: size
             )
@@ -432,8 +433,8 @@ extension CameraLiveViewController {
             : ("Preview only", "Connect a TV to go live")
     }
 
-    /// Builds the "Tap screen to go LIVE" hint. It sits in the header row, where
-    /// the LIVE pill goes once the camera is live, so it never covers the picture.
+    /// Builds the "Tap to Go Live" hint, a dark pill over the top of the picture
+    /// (`layoutTapToGoLiveHint`).
     private func configureTapToGoLiveHint() {
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .capsule
@@ -479,7 +480,7 @@ extension CameraLiveViewController {
         recordingTimerPillView.layer.cornerRadius = height / 2
         recordingTimerPillView.clipsToBounds = true
         let y: CGFloat
-        if !tapToGoLiveHintView.isHidden {
+        if !tapToGoLiveHintView.isHidden, stackedLayout == nil {
             y = tapToGoLiveHintView.frame.maxY + 4
         } else if goLiveButton.isHidden {
             y = goLiveButton.frame.minY
@@ -508,8 +509,11 @@ extension CameraLiveViewController {
         tapToGoLiveHintView.accessibilityHint = words.hint
     }
 
-    /// Puts the go-live hint in the header row, between Back and the buttons on
-    /// the right (owner's call 2026-11-26: not over the preview).
+    /// Puts the go-live hint over the top of the camera picture, centred (owner's
+    /// call 2026-12-22: an overlay on the preview, not words in the header band;
+    /// reverses 2026-11-26). Stacked, the header sits above the picture, so the
+    /// hint goes just inside the panel's top edge; otherwise the header row
+    /// already lies over the picture and the hint sits centred in that row.
     private func layoutTapToGoLiveHint(in panel: CGRect) {
         let show = Self.showsTapToGoLiveHint(
             isCameraLive: ExternalDisplayManager.shared.isCameraLive
@@ -523,20 +527,35 @@ extension CameraLiveViewController {
                 CGSize(width: panel.width - 32, height: 44)
             )
         }
-        let gap: CGFloat = 8
-        let rightEdge = savePresetButton.isHidden
-            ? settingsButton.frame.minX
-            : savePresetButton.frame.minX
-        // Centered on the panel, like the LIVE pill, as wide as both sides allow.
-        let room = 2 * min(panel.midX - backButton.frame.maxX, rightEdge - panel.midX)
-            - 2 * gap
-        let width = max(min(size.width, room), 0)
         let height = max(size.height, 30)
-        tapToGoLiveHintView.frame = CGRect(
-            x: panel.midX - width / 2,
-            y: backButton.frame.midY - height / 2,
-            width: width,
-            height: height
-        )
+        let frame: CGRect
+        if stackedLayout != nil {
+            let width = max(min(size.width, panel.width - 32), 0)
+            frame = CGRect(
+                x: panel.midX - width / 2,
+                y: panel.minY + Self.tapToGoLiveHintTopInset,
+                width: width,
+                height: height
+            )
+        } else {
+            let gap: CGFloat = 8
+            let rightEdge = savePresetButton.isHidden
+                ? settingsButton.frame.minX
+                : savePresetButton.frame.minX
+            // Centred on the panel, like the LIVE pill, as wide as both sides allow.
+            let room = 2 * min(panel.midX - backButton.frame.maxX, rightEdge - panel.midX)
+                - 2 * gap
+            let width = max(min(size.width, room), 0)
+            frame = CGRect(
+                x: panel.midX - width / 2,
+                y: backButton.frame.midY - height / 2,
+                width: width,
+                height: height
+            )
+        }
+        tapToGoLiveHintView.frame = frame
     }
+
+    /// Gap between the top of the camera picture and the go-live hint (stacked).
+    static let tapToGoLiveHintTopInset: CGFloat = 12
 }

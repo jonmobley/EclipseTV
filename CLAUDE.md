@@ -310,8 +310,12 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
 - Camera's first card (2026-11-26, `CameraLiveViewController+LiveOutput`): whatever was live in the Show as the camera
   opened (`entryLiveSource`, also with no TV). Before the camera goes live it is a blue LIVE card and a tap does nothing;
   while the camera (or a parked still) holds the TV it shows that item without blue, and a tap puts it back
-  (`returnToEntryLive`: websites / PDFs as the same card via `entryLiveOwnerId`) and the camera screen closes on the
-  camera's end notice. The hint ("Tap to Go Live" / "Tap for Camera") sits in the camera header between Back and the gear.
+  (`returnToEntryLive`: websites / PDFs as the same card via `entryLiveOwnerId`). Since 2026-12-22 (owner's call) the
+  camera screen then stays open on the preview (`isReturningToEntryLive` stops `cameraEndedExternally` closing it; the
+  restart cancels the pending handoff stop, so capture never stops); a movie from Always Record When Live ends, a
+  hand-started one keeps rolling. Captured cards still close the screen. The hint ("Tap to Go Live" / "Tap for Camera")
+  is a dark pill over the top of the camera picture (2026-12-22; it was in the header between Back and the gear), and
+  the white photo button sits right of Record (Flip's side). Seen in the simulator; not yet on a real phone + TV.
 - Camera frames order (2026-11-15): `CameraFrameStore.frames` is newest-first by `createdAt` and never reorders on a tap
   (sorting by `lastUsedAt` made a tapped frame jump in the camera ribbon). The camera header shows only the LIVE pill;
   the PRACTICE pill was removed at the owner's request. Buttons placed inside a `UIImageView` need

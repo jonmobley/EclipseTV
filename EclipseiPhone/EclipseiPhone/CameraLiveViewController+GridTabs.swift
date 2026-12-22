@@ -230,7 +230,7 @@ extension CameraLiveViewController {
 
     /// Puts a capture on the TV through the Show, so its card there is the live
     /// one. While the camera holds the TV this ends the camera, and the screen
-    /// closes like the first card's tap.
+    /// closes (the first card, unlike this, keeps the camera open).
     func handleCaptureCardTap(_ id: String) {
         guard !isCaptureOnProgram(id), let show = onShowCapture else { return }
         Haptics.impactMedium()

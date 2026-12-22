@@ -160,10 +160,19 @@ struct CameraLiveChromeTests {
         #expect(panel.width > 1)
         #expect(vc.tapToGoLiveHintView.bounds.width > 1)
         #expect(abs(vc.tapToGoLiveHintView.center.x - panel.midX) < 1)
-        // In the header row beside Back, never over the picture.
-        #expect(abs(vc.tapToGoLiveHintView.center.y - vc.backButton.frame.midY) < 1)
-        #expect(vc.tapToGoLiveHintView.frame.minX >= vc.backButton.frame.maxX)
-        #expect(vc.tapToGoLiveHintView.frame.maxX <= vc.settingsButton.frame.minX)
+        let hint = vc.tapToGoLiveHintView.frame
+        if vc.stackedLayout != nil {
+            // Over the top of the picture, not in the header band (2026-12-22).
+            #expect(
+                abs(hint.minY - panel.minY - CameraLiveViewController.tapToGoLiveHintTopInset) < 1
+            )
+            #expect(panel.contains(hint))
+        } else {
+            // The header row already lies over the picture: centred in it.
+            #expect(abs(vc.tapToGoLiveHintView.center.y - vc.backButton.frame.midY) < 1)
+            #expect(hint.minX >= vc.backButton.frame.maxX)
+            #expect(hint.maxX <= vc.settingsButton.frame.minX)
+        }
     }
 
     @Test func cutawayParkHidesLiveBadgeAndShowsHint() {
@@ -233,14 +242,15 @@ struct CameraLiveChromeTests {
         #expect(photo.intersects(shutter) == false)
         #expect(
             abs(
-                photo.maxX + CameraLiveViewController.shutterPairGap - shutter.minX
+                shutter.maxX + CameraLiveViewController.shutterPairGap - photo.minX
             ) < 0.5
         )
         #expect(abs(photo.midY - shutter.midY) < 0.5)
     }
 
-    /// Clockwise turn: the row's leading end lands at the top, so Photo is above.
-    @Test func photoShutterSitsAboveRecordInLeftDock() {
+    /// Clockwise turn: the row's trailing end lands at the bottom, so Photo
+    /// (right of record upright) is below.
+    @Test func photoShutterSitsBelowRecordInLeftDock() {
         let shutter = CGRect(x: 12, y: 159, width: 72, height: 72)
         let photo = CameraLiveViewController.photoButtonFrame(
             shutterFrame: shutter,
@@ -249,15 +259,15 @@ struct CameraLiveChromeTests {
         #expect(photo.intersects(shutter) == false)
         #expect(
             abs(
-                photo.maxY + CameraLiveViewController.shutterPairGap - shutter.minY
+                shutter.maxY + CameraLiveViewController.shutterPairGap - photo.minY
             ) < 0.5
         )
         #expect(abs(photo.midX - shutter.midX) < 0.5)
     }
 
-    /// Counterclockwise turn: the row's leading end lands at the bottom, so Photo
-    /// is below — the same side of the thumb it was on in portrait.
-    @Test func photoShutterSitsBelowRecordInRightDock() {
+    /// Counterclockwise turn: the row's trailing end lands at the top, so Photo
+    /// is above.
+    @Test func photoShutterSitsAboveRecordInRightDock() {
         let shutter = CGRect(x: 760, y: 159, width: 72, height: 72)
         let photo = CameraLiveViewController.photoButtonFrame(
             shutterFrame: shutter,
@@ -266,7 +276,7 @@ struct CameraLiveChromeTests {
         #expect(photo.intersects(shutter) == false)
         #expect(
             abs(
-                shutter.maxY + CameraLiveViewController.shutterPairGap - photo.minY
+                photo.maxY + CameraLiveViewController.shutterPairGap - shutter.minY
             ) < 0.5
         )
         #expect(abs(photo.midX - shutter.midX) < 0.5)
@@ -405,14 +415,15 @@ struct CameraLiveChromeTests {
             #expect(vc.isPhoneCameraPortraitLayout)
             #expect(vc.shutterButton.frame.minY >= panel.maxY - 0.5)
             #expect(abs(vc.shutterButton.center.x - panel.midX) < 1)
-            #expect(vc.frameButton.frame.maxX <= vc.photoButton.frame.minX)
-            #expect(vc.photoButton.frame.maxX <= vc.shutterButton.frame.minX)
-            #expect(vc.shutterButton.frame.maxX <= vc.flipButton.frame.minX)
+            #expect(vc.frameButton.frame.maxX <= vc.shutterButton.frame.minX)
+            #expect(vc.shutterButton.frame.maxX <= vc.photoButton.frame.minX)
+            #expect(vc.photoButton.frame.maxX <= vc.flipButton.frame.minX)
         }
     }
 
     /// Landscape docks beside the panel with Flip and Frame traded from the
-    /// turned portrait row (owner's call, 2026-11-22); Photo stays by record.
+    /// turned portrait row (owner's call, 2026-11-22); Photo sits by record on
+    /// Flip's side (2026-12-22).
     @Test func landscapeDockSwapsFlipAndFrame() {
         ExternalOutputOrientationFixture.with(.landscape) {
             let vc = CameraLiveViewController()
@@ -431,14 +442,14 @@ struct CameraLiveChromeTests {
             switch vc.captureDockEdge {
             case .right:
                 #expect(shutter.minX >= panel.maxX - 0.5)
-                #expect(vc.frameButton.frame.maxY <= shutter.minY)
-                #expect(vc.photoButton.frame.minY >= shutter.maxY)
-                #expect(vc.flipButton.frame.minY >= vc.photoButton.frame.maxY)
+                #expect(vc.frameButton.frame.maxY <= vc.photoButton.frame.minY)
+                #expect(vc.photoButton.frame.maxY <= shutter.minY)
+                #expect(vc.flipButton.frame.minY >= shutter.maxY)
             case .left:
                 #expect(shutter.maxX <= panel.minX + 0.5)
-                #expect(vc.flipButton.frame.maxY <= vc.photoButton.frame.minY)
-                #expect(vc.photoButton.frame.maxY <= shutter.minY)
-                #expect(vc.frameButton.frame.minY >= shutter.maxY)
+                #expect(vc.flipButton.frame.maxY <= shutter.minY)
+                #expect(vc.photoButton.frame.minY >= shutter.maxY)
+                #expect(vc.frameButton.frame.minY >= vc.photoButton.frame.maxY)
             case .bottom:
                 Issue.record("landscape layout must not dock at the bottom")
             }

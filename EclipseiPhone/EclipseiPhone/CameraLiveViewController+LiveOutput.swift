@@ -71,23 +71,19 @@ extension CameraLiveViewController {
         }
     }
 
-    /// Puts what was live as the camera opened back on the TV. The camera's end
-    /// closes this screen (`cameraEndedExternally`), back to the Show.
+    /// Puts what was live as the camera opened back on the TV. This screen stays
+    /// open on the camera preview (owner's call 2026-12-22; it used to close), so
+    /// a tap on the picture puts the camera live again.
     func returnToEntryLive() {
         guard canReturnToEntryLive, let source = returnLiveSource else { return }
         Haptics.impactMedium()
         let mgr = ExternalDisplayManager.shared
-        // Let go of the camera first, while nothing else is using it. Done after
-        // the switch, this screen waited on the camera stopping (a freeze of
-        // several seconds before it closed, 2026-12-21).
-        releaseCameraBeforeClosing()
+        // The camera's end notice comes while the switch below runs; it must not
+        // close this screen.
+        isReturningToEntryLive = true
         defer {
-            // The switch did not end the camera after all: take the picture back.
-            if mgr.isCameraModeActive, !isBeingDismissed {
-                isReleasingCamera = false
-                updateLivePreviewSource(force: true)
-                hideFreezeFrame()
-            }
+            isReturningToEntryLive = false
+            refreshLiveChrome()
         }
         switch source.content {
         case .web(let url):

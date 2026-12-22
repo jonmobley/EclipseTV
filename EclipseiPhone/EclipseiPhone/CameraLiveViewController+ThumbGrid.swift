@@ -228,7 +228,7 @@ final class CameraProgramGridCell: UICollectionViewCell {
         accessibilityValue = acts ? nil : thumbView.accessibilityValue
         accessibilityTraits = acts ? .button : .image
         accessibilityHint = isReturn
-            ? "Puts it back on the TV and closes the camera"
+            ? "Puts it back on the TV. The camera stays open."
             : (isBackToCamera ? "Puts the camera back on the TV" : nil)
     }
 }
