@@ -615,7 +615,7 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   off the Library's + (owner's call: the Library does not list websites, same as the Mac); they are added from a Show's +.
   Unit tests pass; the Sort button and menu have not been looked at on screen yet (the Mac was too loaded to start a simulator).
   (2026-12-22, owner) On the home pager's Library page, Sort sits in the header left of the Library "+"
-  (`HomeHeaderBar.setLibrarySortMenu`, shown exactly when that "+" is), and the filter row has the full width; the page
+  (`HomeHeaderBar.setLibrarySortMenu`, shown exactly when that "+" is), and the filters stretch across the whole row; the page
   hands its menu up through `MediaLibraryPickerViewController.onSortMenuChange`. The pushed Library page (Show's "+",
   full iPad) keeps Sort beside the filters. Seen working in the iPhone simulator.
 - Camera Roll in the Library (iPhone/iPad, 2026-12-21, `LibraryCameraRoll`): the Library's filter row is
