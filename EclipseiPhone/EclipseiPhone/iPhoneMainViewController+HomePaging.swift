@@ -627,6 +627,7 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
     private func embedLibraryTabPage() {
         let picker = makeMediaLibraryPicker()
         picker.isHomeTabPage = true
+        picker.miniPlayerBottomInset = audioLibraryViewController.miniPlayerBottomInset
         let nav = HomeTabPageNavigationController(rootViewController: picker)
         libraryPagePicker = picker
         libraryPageNavController = nav

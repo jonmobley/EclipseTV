@@ -43,6 +43,10 @@ final class AudioMiniPlayerView: UIView, UIGestureRecognizerDelegate {
     static let controlChromeInset: CGFloat = 10
     /// Round controls; same size, filling the button row.
     static let controlSide: CGFloat = controlRowHeight - controlChromeInset * 2
+    /// Height of the progress line under the song name.
+    static let progressHeight: CGFloat = 3
+    /// Gap between the progress line and the tops of the buttons.
+    static let progressGap: CGFloat = 8
     /// Smallest gap between the round controls; spare width is shared between them.
     static let controlGap: CGFloat = 6
 
@@ -142,6 +146,44 @@ final class AudioMiniPlayerView: UIView, UIGestureRecognizerDelegate {
         return button
     }()
 
+    /// Time left in the song ("−1:12"), beside the open chevron.
+    private let timeLeftLabel: UILabel = {
+        let label = UILabel()
+        label.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+        label.textColor = .secondaryLabel
+        label.textAlignment = .right
+        // VoiceOver hears the time left with the song name instead.
+        label.isAccessibilityElement = false
+        label.setContentHuggingPriority(.required, for: .horizontal)
+        label.setContentCompressionResistancePriority(.required, for: .horizontal)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        return label
+    }()
+
+    /// Thin line under the song name showing how far the song has played.
+    private let progressTrack: UIView = {
+        let view = UIView()
+        view.backgroundColor = UIColor.white.withAlphaComponent(0.12)
+        view.layer.cornerRadius = AudioMiniPlayerView.progressHeight / 2
+        view.clipsToBounds = true
+        view.isUserInteractionEnabled = false
+        view.translatesAutoresizingMaskIntoConstraints = false
+        return view
+    }()
+
+    private let progressFill: UIView = {
+        let view = UIView()
+        view.backgroundColor = .accent
+        view.isUserInteractionEnabled = false
+        return view
+    }()
+
+    /// How far the song has played, `0…1` (layout and tests).
+    private(set) var progressFraction: CGFloat = 0
+
+    /// What VoiceOver hears for the track, before the time left is added.
+    private var spokenTrackBase = ""
+
     /// Hints that a tap on the song name opens Now Playing.
     private let openChevron: UIImageView = {
         let view = UIImageView(image: UIImage(
@@ -214,14 +256,37 @@ final class AudioMiniPlayerView: UIView, UIGestureRecognizerDelegate {
             details = track.subtitle
         }
         showTrack(title: track.title, details: details)
+        applyProgress(current: player.currentTime, duration: player.duration)
     }
+
+    /// Moves the progress line and the time left. Both hide while the song's
+    /// length is unknown (still loading).
+    func applyProgress(current: TimeInterval, duration: TimeInterval) {
+        let progress = AudioMiniPlayerProgress(current: current, duration: duration)
+        progressTrack.isHidden = progress == nil
+        timeLeftLabel.isHidden = progress == nil
+        let fraction = CGFloat(progress?.fraction ?? 0)
+        if fraction != progressFraction {
+            progressFraction = fraction
+            setNeedsLayout()
+        }
+        let text = progress?.remainingText
+        if timeLeftLabel.text != text { timeLeftLabel.text = text }
+        let spoken = progress.map { "\(spokenTrackBase), \($0.spokenRemaining)" }
+            ?? spokenTrackBase
+        if titleLabel.accessibilityValue != spoken { titleLabel.accessibilityValue = spoken }
+    }
+
+    /// Time left as shown on the card (tests).
+    var timeLeftText: String? { timeLeftLabel.isHidden ? nil : timeLeftLabel.text }
 
     /// Song name on one line; artist and playlist only for VoiceOver.
     func showTrack(title: String, details: String) {
         titleLabel.text = title
         // The bar itself is not an accessibility element (its buttons are), so
         // the title label is what VoiceOver reads: song, then artist and playlist.
-        titleLabel.accessibilityValue = details.isEmpty ? title : "\(title), \(details)"
+        spokenTrackBase = details.isEmpty ? title : "\(title), \(details)"
+        titleLabel.accessibilityValue = spokenTrackBase
     }
 
     /// What VoiceOver reads for the track (song, then artist and playlist).
@@ -281,6 +346,11 @@ final class AudioMiniPlayerView: UIView, UIGestureRecognizerDelegate {
         addSubview(fillView)
         addSubview(titleLabel)
         addSubview(openChevron)
+        addSubview(timeLeftLabel)
+        progressTrack.addSubview(progressFill)
+        addSubview(progressTrack)
+        progressTrack.isHidden = true
+        timeLeftLabel.isHidden = true
         addSubview(controlStack)
         pinChrome()
         applyFloatingChrome()
@@ -311,11 +381,25 @@ final class AudioMiniPlayerView: UIView, UIGestureRecognizerDelegate {
             fillView.bottomAnchor.constraint(equalTo: bottomAnchor),
 
             titleRow.topAnchor.constraint(equalTo: topAnchor, constant: 6),
-            titleRow.bottomAnchor.constraint(equalTo: controlStack.topAnchor),
+            titleRow.bottomAnchor.constraint(equalTo: progressTrack.topAnchor),
             titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
             titleLabel.centerYAnchor.constraint(equalTo: titleRow.centerYAnchor),
             titleLabel.trailingAnchor.constraint(
+                lessThanOrEqualTo: timeLeftLabel.leadingAnchor, constant: -8
+            ),
+            timeLeftLabel.trailingAnchor.constraint(
                 equalTo: openChevron.leadingAnchor, constant: -8
+            ),
+            timeLeftLabel.firstBaselineAnchor.constraint(
+                equalTo: titleLabel.firstBaselineAnchor
+            ),
+
+            progressTrack.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
+            // Ends with the Next button, clear of the Music circle in the corner.
+            progressTrack.trailingAnchor.constraint(equalTo: nextButton.trailingAnchor),
+            progressTrack.heightAnchor.constraint(equalToConstant: Self.progressHeight),
+            progressTrack.bottomAnchor.constraint(
+                equalTo: controlStack.topAnchor, constant: -Self.progressGap
             ),
             openChevron.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
             openChevron.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
@@ -365,6 +449,12 @@ final class AudioMiniPlayerView: UIView, UIGestureRecognizerDelegate {
         )
         fillMask.frame = bounds
         fillMask.path = path.cgPath
+        progressTrack.layoutIfNeeded()
+        progressFill.frame = CGRect(
+            x: 0, y: 0,
+            width: progressTrack.bounds.width * progressFraction,
+            height: progressTrack.bounds.height
+        )
         layer.shadowPath = path.cgPath
     }
 
