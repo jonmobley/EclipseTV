@@ -628,6 +628,9 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         let picker = makeMediaLibraryPicker()
         picker.isHomeTabPage = true
         picker.miniPlayerBottomInset = audioLibraryViewController.miniPlayerBottomInset
+        picker.onSortMenuChange = { [weak self] menu, value in
+            self?.headerBar.setLibrarySortMenu(menu, value: value)
+        }
         let nav = HomeTabPageNavigationController(rootViewController: picker)
         libraryPagePicker = picker
         libraryPageNavController = nav

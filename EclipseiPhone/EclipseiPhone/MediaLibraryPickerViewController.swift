@@ -119,6 +119,12 @@ final class MediaLibraryPickerViewController: UIViewController {
     /// When each photo / video file arrived on this phone, read once per id.
     private var addedDates: [String: Date?] = [:]
     private let sortButton = UIButton(type: .system)
+    /// Home pager page only: the header shows Sort beside its "+" (2026-12-22, to
+    /// give the filter row the full width), so this page hands it the menu.
+    /// Called with the menu and the current choice's name whenever either changes.
+    var onSortMenuChange: ((UIMenu, String) -> Void)? {
+        didSet { onSortMenuChange?(makeSortMenu(), sort.title) }
+    }
     var items: [Item] = []
     /// When each camera capture in the Library was taken, by Library id. Rebuilt on
     /// every reload; drives the Camera Roll filter and the tiles' camera mark.
@@ -212,7 +218,8 @@ final class MediaLibraryPickerViewController: UIViewController {
         sortButton.accessibilityLabel = "Sort"
         sortButton.showsMenuAsPrimaryAction = true
         sortButton.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(sortButton)
+        // On the home pager Sort lives in the header beside "+".
+        if !isHomeTabPage { view.addSubview(sortButton) }
         refreshSortButton()
 
         let layout = UICollectionViewFlowLayout()
@@ -242,6 +249,25 @@ final class MediaLibraryPickerViewController: UIViewController {
         emptyLabel.isHidden = true
         view.addSubview(emptyLabel)
 
+        if isHomeTabPage {
+            NSLayoutConstraint.activate([
+                filterControl.trailingAnchor.constraint(
+                    lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16
+                )
+            ])
+        } else {
+            NSLayoutConstraint.activate([
+                filterControl.trailingAnchor.constraint(
+                    equalTo: sortButton.leadingAnchor, constant: -4
+                ),
+                sortButton.trailingAnchor.constraint(
+                    equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8
+                ),
+                sortButton.centerYAnchor.constraint(equalTo: filterControl.centerYAnchor),
+                sortButton.widthAnchor.constraint(equalToConstant: 44),
+                sortButton.heightAnchor.constraint(equalToConstant: 44)
+            ])
+        }
         NSLayoutConstraint.activate([
             // Safe area, not the view: in landscape the view runs under the notch.
             // The extra top gap clears the glass bar buttons, which hang below a
@@ -252,15 +278,6 @@ final class MediaLibraryPickerViewController: UIViewController {
             filterControl.leadingAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16
             ),
-            filterControl.trailingAnchor.constraint(
-                equalTo: sortButton.leadingAnchor, constant: -4
-            ),
-            sortButton.trailingAnchor.constraint(
-                equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8
-            ),
-            sortButton.centerYAnchor.constraint(equalTo: filterControl.centerYAnchor),
-            sortButton.widthAnchor.constraint(equalToConstant: 44),
-            sortButton.heightAnchor.constraint(equalToConstant: 44),
 
             collectionView.topAnchor.constraint(
                 equalTo: filterControl.bottomAnchor, constant: 8
@@ -539,7 +556,15 @@ final class MediaLibraryPickerViewController: UIViewController {
 
     /// The Sort menu, with a check on the current choice, and its spoken value.
     private func refreshSortButton() {
-        sortButton.menu = UIMenu(
+        let menu = makeSortMenu()
+        sortButton.menu = menu
+        sortButton.accessibilityValue = sort.title
+        onSortMenuChange?(menu, sort.title)
+    }
+
+    /// The Sort menu, with a check on the current choice.
+    func makeSortMenu() -> UIMenu {
+        UIMenu(
             title: "Sort",
             children: LibrarySort.allCases.map { choice in
                 UIAction(title: choice.title, state: choice == sort ? .on : .off) {
@@ -548,7 +573,6 @@ final class MediaLibraryPickerViewController: UIViewController {
                 }
             }
         )
-        sortButton.accessibilityValue = sort.title
     }
 
     private func applySort(_ choice: LibrarySort) {
