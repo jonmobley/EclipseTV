@@ -16,30 +16,38 @@ struct WelcomePage: Equatable {
     let art: WelcomeArt
     let tint: UIColor
 
-    /// The three screens, in order. Words are the owner's to change.
-    static let all: [WelcomePage] = [
-        WelcomePage(
-            kicker: "BUILD",
-            title: "Make a Show",
-            body: "A Show is the set of photos, videos and websites you present together.",
-            art: .show,
-            tint: .systemIndigo
-        ),
-        WelcomePage(
-            kicker: "PRESENT",
-            title: "Put it on a TV",
-            body: "Turn on AirPlay or plug in HDMI, then tap a card to show it.",
-            art: .tv,
-            tint: .systemTeal
-        ),
-        WelcomePage(
-            kicker: "REHEARSE",
-            title: "No TV yet? Practice",
-            body: "Everything works on your iPhone first. Connect a TV when you are ready.",
-            art: .practice,
-            tint: .systemOrange
-        )
-    ]
+    /// The three screens, in order, naming this device. Words are the owner's to change.
+    static var all: [WelcomePage] {
+        all(deviceName: UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")
+    }
+
+    /// The three screens, in order. "Screen" means any TV, projector or
+    /// display the Show is put on (AirPlay, HDMI or an Apple TV).
+    static func all(deviceName: String) -> [WelcomePage] {
+        [
+            WelcomePage(
+                kicker: "BUILD",
+                title: "Make a Show",
+                body: "A Show is the set of photos, videos and websites you present together.",
+                art: .show,
+                tint: .systemIndigo
+            ),
+            WelcomePage(
+                kicker: "PRESENT",
+                title: "Put it on a screen",
+                body: "Turn on AirPlay or plug in HDMI, then tap a card to show it.",
+                art: .screen,
+                tint: .systemTeal
+            ),
+            WelcomePage(
+                kicker: "REHEARSE",
+                title: "No screen yet? Practice",
+                body: "Everything works right here on your \(deviceName). Connect a screen when you are ready.",
+                art: .practice,
+                tint: .systemOrange
+            )
+        ]
+    }
 }
 
 /// When the welcome is shown, and what its last button says.

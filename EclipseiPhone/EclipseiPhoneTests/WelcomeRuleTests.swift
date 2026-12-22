@@ -38,6 +38,17 @@ struct WelcomeRuleTests {
         }
     }
 
+    @Test func theWordsNameThisDeviceAndSayScreenNotTV() {
+        let iPad = WelcomePage.all(deviceName: "iPad")
+        let words = iPad.map { "\($0.title) \($0.body)" }.joined(separator: " ")
+        #expect(words.contains("iPad"))
+        #expect(!words.contains("iPhone"))
+        #expect(!words.contains("TV"))
+        #expect(words.contains("screen"))
+        let iPhone = WelcomePage.all(deviceName: "iPhone").map(\.body).joined(separator: " ")
+        #expect(iPhone.contains("iPhone") && !iPhone.contains("iPad"))
+    }
+
     @Test func eachScreenHasItsOwnPictureAndColour() {
         let pages = WelcomePage.all
         #expect(Set(pages.map { "\($0.art)" }).count == pages.count)

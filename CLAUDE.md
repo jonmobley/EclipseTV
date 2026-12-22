@@ -159,6 +159,11 @@
   (`promptNewAlbum`). Settings → Help → Show Welcome Again replays it ending in "Done". The words are in `WelcomePage.all`.
   VoiceOver's "screen changed" is posted only after Next's slide ends: posted mid-slide, the system scrolled one screen
   too far. Seen in a clean iPhone 17 simulator; not yet on iPad, a real phone or with large text.
+  Words (2026-12-22, owner): say "screen", not "TV", and name the device (`WelcomePage.all(deviceName:)`, iPad / iPhone).
+  Motion: the pictures follow the pager frame by frame (`WelcomeArtView.setScrollPosition`, layered drift + fade), and
+  only the first picture rises in, hidden before the sheet slides up. Before, the next picture was visible mid-swipe,
+  then vanished and bounced back in once the swipe ended, which looked awkward. Seen on the iPad simulator (words, each
+  screen at rest); the swipe itself could not be filmed there.
 
 ## Names (owner approved 2026-12-15)
 
@@ -493,6 +498,10 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   card's bottom trailing corner, level with the buttons (`controlRowHeight` = `AudioMiniPlayerBubbleView.side`; the card
   is `preferredHeight` = button row + title row). Next dims when there is nowhere to go (`AudioPlayerController.hasNextSong`:
   one song, nothing in Up Next). A very narrow window shrinks the four buttons evenly instead of clipping one.
+  (2026-12-22) Buttons sit 10pt from the card's leading and bottom edges (`controlChromeInset`, 44pt buttons), and the
+  title row has the time left ("−1:12", `AudioMiniPlayerProgress`) and a thin progress line that ends at the Next button,
+  clear of the Music circle; both hide while the song's length is unknown. The pager's Library page leaves room under its
+  last row for the card (`MediaLibraryPickerViewController.miniPlayerBottomInset`), like the grid and Music list.
 - Second-phone remote ("Show Live", `ShowLive*`, 2026-11-25): a second iPhone on the same iCloud account with the same Show
   open becomes a remote of the phone that owns the TV, only while `ShowLiveRouting.directorAppliesSelects` is true. That flag
   was false from 2026-09-07 to 2026-11-25, so in every build of that period the remote never engaged and all
@@ -567,6 +576,10 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   new path that ends the camera. In landscape the frames row and the pictures row clip once they scroll
   (`ribbonClips`); unclipped, a frame card lay over the Background card. Simulator has no camera, so the freeze fix is
   proven only by reasoning and tests: not yet tried on a real phone.
+- Camera capture buttons when the phone is sideways (`CaptureDockEdge`, since 2026-09-11): Frame · photo · record · Flip stay
+  on the phone's upright bottom edge, so they are on the right when the phone is turned counterclockwise and on the left
+  when it is turned clockwise (like Apple's Camera). The owner asked about it on 2026-12-22 and chose to keep it this way: do
+  not pin them to the right.
 - Camera grid tabs (iPhone, 2026-12-21, `CameraLiveViewController+GridTabs`, `CameraGridFilter`): the upright full-screen
   camera (cards under the picture) has All · Frames · Pictures · Captured above the cards; the sideways layout keeps its one
   row and has no tabs. The first card (what the TV shows) stays on every tab; + sits with Pictures and comes last on All.
@@ -663,8 +676,8 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   higher `version`, ready for downloaded themes. Not built: downloaded themes, the Mac's Templates section, themed text
   cards. Same words on the Mac when it gets there: Templates, Text Cards, Camera Frames, Backgrounds.
 - Screenshot button (iPhone/iPad, 2026-12-21, `LiveScreenshot`, `LibraryGridViewController+Screenshot`): the Mac's
-  feature, same word and icon (camera in frame corners, `camera.viewfinder`, owner's pick 2026-12-21; was the plain camera, which matched the round Camera button). It sits left of Lock / Freeze / Blackout in the header with a wider gap
-  (`HomeHeaderBar.screenshotGap`), shows whenever they do, and never lights up: it changes nothing on the TV. A tap saves
+  feature, same word and icon (camera in frame corners, `camera.viewfinder`, owner's pick 2026-12-21; was the plain camera, which matched the round Camera button). It sits left of Lock / Freeze / Blackout in the header at the same 6 pt
+  spacing and 1 pt lower (a wider 14 pt gap looked detached, owner 2026-12-22), shows whenever they do, and never lights up: it changes nothing on the TV. A tap saves
   what the audience sees as a new photo card in the open Show and the Library (`CameraCaptureFiling.fileStill`), blinks
   the hero and says "Screenshot saved". Where the picture comes from is one rule, `LiveScreenshot.plan(for:)`: Blackout
   gives a plain black / white picture; the live phone camera takes a real photo (the hero's Take Photo); a library
@@ -686,3 +699,12 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   `-parallel-testing-enabled NO` leaves "Clone N of …" simulators behind, delete them afterwards.
   (5) Both 1.0 versions were rejected by App Review on 2026-12-01; Apple's email has no reason, only the App Review
   page in App Store Connect does (not readable through the API key).
+- One main window on iPad (2026-12-22, `SingleMainWindow`): `UIApplicationSupportsMultipleScenes` must stay on, because
+  the TV picture is its own scene (with the key off UIKit makes no second scene at all). So `SceneDelegate` turns away a
+  second *main* window: it closes at once, the first is brought forward, and a link it was opened with goes to the first.
+  Main windows can't shrink below 375×500 (`sizeRestrictions`). Rule unit-tested; the refusal and the minimum have not
+  been tried by hand (the simulator offers no easy New Window / window drag).
+- Home's Continue card (2026-12-22): a Show with no cover (a new Show leads with tool tiles, which have no picture) shows
+  its own `ShowCoverGradient` colours and a Show icon, like its Recent tile; a cover that loads late is repainted through
+  the thumbnail pin path (`thumbnailPinId` answers for `.hero` on Home). Before, the big card was a blank grey panel.
+  Seen on the iPad simulator.

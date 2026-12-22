@@ -305,6 +305,7 @@ extension iPhoneMainViewController {
         libraryViewController.sideBySideMiniPlayerHeight = 0
         libraryViewController.miniPlayerBottomInset = height
         audioLibraryViewController.miniPlayerBottomInset = height
+        libraryPagePicker?.miniPlayerBottomInset = height
     }
 
     /// Resizes the floating card for the current width and safe area.

@@ -15,6 +15,20 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = (scene as? UIWindowScene) else { return }
 
+        // One main window only (see `SingleMainWindow`): a second one is closed and the
+        // first brought forward, carrying any link the new window was opened with.
+        let others = SingleMainWindow.otherMainScenes(than: scene)
+        if SingleMainWindow.shouldRefuse(newRole: session.role, otherMainWindowCount: others.count),
+           let existing = others.first {
+            if let url = connectionOptions.urlContexts.first?.url
+                ?? connectionOptions.userActivities.first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb })?.webpageURL {
+                (existing.delegate as? SceneDelegate)?.handleIncomingURL(url)
+            }
+            SingleMainWindow.refuse(session, bringingForward: existing)
+            return
+        }
+        SingleMainWindow.applySizeRestrictions(to: windowScene)
+
         // Library / AirPlay chrome start in Landscape; Vertical is opt-in via Settings.
         ExternalOutputSettings.applyLaunchDefault()
         ExternalOutputSettings.restoreLandscapeIfNoVerticalShows(

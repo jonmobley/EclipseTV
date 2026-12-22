@@ -137,6 +137,8 @@ extension LibraryGridViewController {
             thumbCell.applyLoadedThumbnail(image)
         } else if let showCell = cell as? HomeShowTileCell, showCell.isShowingPlaceholder {
             showCell.applyLoadedCover(image)
+        } else if let continueCell = cell as? HomeContinueCell, continueCell.isShowingPlaceholder {
+            continueCell.applyLoadedCover(image)
         }
     }
 
@@ -165,6 +167,10 @@ extension LibraryGridViewController {
             guard showRibbonItems.indices.contains(path.item),
                   case .show(let show) = showRibbonItems[path.item] else { return nil }
             return show.resolvedCoverId
+        case .hero where !isShowMode:
+            // Home's Continue card: the last opened Show's cover, which often lands
+            // after the card is drawn (it used to stay blank until the next reload).
+            return LocalAlbumStore.shared.albums.first?.resolvedCoverId
         case .hero, .tools, .none:
             return nil
         }
