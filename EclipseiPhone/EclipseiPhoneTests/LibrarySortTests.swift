@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import UIKit
 import Testing
 @testable import EclipseiPhone
 
@@ -56,5 +57,23 @@ struct LibrarySortTests {
         #expect(LibrarySort.stored(in: defaults) == .standard)
         LibrarySort.store(.title, in: defaults)
         #expect(LibrarySort.stored(in: defaults) == .title)
+    }
+}
+
+/// The home pager's Library page hands Sort to the header (2026-12-22).
+@MainActor
+struct LibrarySortHeaderTests {
+    @Test func homePageHandsItsSortMenuToTheHeader() {
+        let picker = MediaLibraryPickerViewController()
+        picker.isHomeTabPage = true
+        var received: (UIMenu, String)?
+        picker.onSortMenuChange = { received = ($0, $1) }
+        #expect(received?.1 == picker.sort.title)
+        #expect(received?.0.children.count == LibrarySort.allCases.count)
+        let checked = received?.0.children
+            .compactMap { $0 as? UIAction }
+            .filter { $0.state == .on }
+            .map(\.title)
+        #expect(checked == [picker.sort.title])
     }
 }

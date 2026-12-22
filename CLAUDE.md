@@ -618,6 +618,10 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   (Apple TV only) go last. Title puts named items first; untitled media keeps library order. Website and Web Video are
   off the Library's + (owner's call: the Library does not list websites, same as the Mac); they are added from a Show's +.
   Unit tests pass; the Sort button and menu have not been looked at on screen yet (the Mac was too loaded to start a simulator).
+  (2026-12-22, owner) On the home pager's Library page, Sort sits in the header left of the Library "+"
+  (`HomeHeaderBar.setLibrarySortMenu`, shown exactly when that "+" is), and the filter row has the full width; the page
+  hands its menu up through `MediaLibraryPickerViewController.onSortMenuChange`. The pushed Library page (Show's "+",
+  full iPad) keeps Sort beside the filters. Seen working in the iPhone simulator.
 - Camera Roll in the Library (iPhone/iPad, 2026-12-21, `LibraryCameraRoll`): the Library's filter row is
   All · Video · Image · PDF · Camera Roll (Camera Roll last, after the Library sort work's Mac order). Camera Roll shows only what Eclipse's own camera took (anything with a
   `CaptureStore` record), newest first; those items still appear under All / Image / Video, where a small dark camera

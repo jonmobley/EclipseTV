@@ -235,11 +235,14 @@ struct HomeHeaderBarTabStripTests {
         #expect(searchOn())
         #expect(addMusic?.isHidden == true)
         #expect(newShow?.isHidden == true)
-        // Library has its own "+", which imports into the Library only.
+        // Library has its own "+", which imports into the Library only, and
+        // Sort beside it (moved up from the filter row).
         #expect(addLibrary?.isHidden == false)
+        #expect(bar.isLibrarySortVisible)
 
         bar.setTabPage(.music)
         #expect(addLibrary?.isHidden == true)
+        #expect(!bar.isLibrarySortVisible)
         #expect(searchOn())
         #expect(addMusic?.isHidden == false)
         // Inside a playlist the playlist's own bar takes over.
