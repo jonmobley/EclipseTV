@@ -563,6 +563,10 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   new path that ends the camera. In landscape the frames row and the pictures row clip once they scroll
   (`ribbonClips`); unclipped, a frame card lay over the Background card. Simulator has no camera, so the freeze fix is
   proven only by reasoning and tests: not yet tried on a real phone.
+- Camera capture buttons when the phone is sideways (`CaptureDockEdge`, since 2026-09-11): Frame · photo · record · Flip stay
+  on the phone's upright bottom edge, so they are on the right when the phone is turned counterclockwise and on the left
+  when it is turned clockwise (like Apple's Camera). The owner asked about it on 2026-12-22 and chose to keep it this way: do
+  not pin them to the right.
 - Camera grid tabs (iPhone, 2026-12-21, `CameraLiveViewController+GridTabs`, `CameraGridFilter`): the upright full-screen
   camera (cards under the picture) has All · Frames · Pictures · Captured above the cards; the sideways layout keeps its one
   row and has no tabs. The first card (what the TV shows) stays on every tab; + sits with Pictures and comes last on All.
