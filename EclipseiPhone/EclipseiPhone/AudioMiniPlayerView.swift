@@ -36,8 +36,11 @@ final class AudioMiniPlayerView: UIView, UIGestureRecognizerDelegate {
     static let compactBottomInset: CGFloat = 10
     /// The card runs under the whole Music circle, which sits in its corner.
     static var connectedOverlap: CGFloat { controlRowHeight }
-    /// Padding around the round mic and stop controls inside the bar.
-    static let controlChromeInset: CGFloat = 4
+    /// Padding between the round controls and the card's leading and bottom edges.
+    /// Any value keeps the buttons concentric with the card's rounded bottom
+    /// corner (radius `controlRowHeight / 2`). Was 4 until 2026-12-22, which
+    /// left the buttons touching the edge.
+    static let controlChromeInset: CGFloat = 10
     /// Round controls; same size, filling the button row.
     static let controlSide: CGFloat = controlRowHeight - controlChromeInset * 2
     /// Smallest gap between the round controls; spare width is shared between them.
@@ -63,7 +66,7 @@ final class AudioMiniPlayerView: UIView, UIGestureRecognizerDelegate {
         // Capsule, not a fixed radius: stays round if a narrow window squeezes the buttons.
         config.cornerStyle = .capsule
         config.contentInsets = NSDirectionalEdgeInsets(
-            top: 16, leading: 16, bottom: 16, trailing: 16
+            top: 12, leading: 12, bottom: 12, trailing: 12
         )
         return config
     }
