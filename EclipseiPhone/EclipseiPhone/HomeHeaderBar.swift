@@ -84,8 +84,6 @@ final class HomeHeaderBar: UIView {
     /// Invoked by Cancel beside the search field.
     var onCancelSearch: (() -> Void)?
 
-    /// Space between Screenshot and Lock (the other buttons sit 6 apart).
-    static let screenshotGap: CGFloat = 14
     /// Height of the row of controls, without the text tabs.
     static let rowHeight: CGFloat = 52
     /// Search button's left edge. Its 36-point tap area is wider than the glass
@@ -243,10 +241,17 @@ final class HomeHeaderBar: UIView {
 
         // The Mac's outline camera and word (`LiveScreenshot`). It changes
         // nothing on the audience screen, so it never lights up.
-        screenshotButton.configuration = Self.barIconConfig(
+        var screenshotConfig = Self.barIconConfig(
             systemName: LiveScreenshot.systemImage,
             symbolConfig: UIImage.SymbolConfiguration(pointSize: 20, weight: .regular)
         )
+        // The frame corners are heavy at the top, so the glyph reads high next
+        // to Lock / Freeze / Blackout even when its box is level; 1 pt lower
+        // looks level (owner's note, 2026-12-22).
+        screenshotConfig.contentInsets = NSDirectionalEdgeInsets(
+            top: 7, leading: 6, bottom: 5, trailing: 6
+        )
+        screenshotButton.configuration = screenshotConfig
         screenshotButton.translatesAutoresizingMaskIntoConstraints = false
         screenshotButton.accessibilityLabel = LiveScreenshot.title
         screenshotButton.accessibilityHint =
@@ -425,9 +430,6 @@ final class HomeHeaderBar: UIView {
         ] {
             trailingStack.addArrangedSubview(button)
         }
-        // Screenshot saves a picture; the three after it hold the screen. The
-        // wider gap keeps it from reading as a fourth hold control.
-        trailingStack.setCustomSpacing(Self.screenshotGap, after: screenshotButton)
         addSubview(trailingStack)
 
         let leadingSafe = leadingNavStack.leadingAnchor.constraint(
