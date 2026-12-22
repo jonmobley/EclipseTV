@@ -120,6 +120,10 @@ class iPhoneMainViewController: UIViewController {
     var searchingTab: HomeTab?
     /// Whole-app search results: the search page, one swipe left of Home.
     let appSearchResultsView = AppSearchResultsView()
+    /// Whole-app search results on a full iPad canvas: a layer under the header.
+    let canvasSearchResultsView = AppSearchResultsView()
+    /// Views VoiceOver skips while those results cover them (restored after).
+    var canvasSearchCoveredViews: [UIView] = []
     /// True while the pager rests on (or is heading for) the search page.
     /// `homeTab` keeps the page search was opened from, which Cancel returns to.
     /// The header follows it, so the search page never shows the "+" (or Lock /

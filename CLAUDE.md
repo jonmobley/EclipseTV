@@ -528,6 +528,13 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   `MediaFitSettings` under the page id, this phone only; the hero poster follows it. The YouTube shell loads as
   `https://<bundle id>` (`WebVideoLink.appIdentityURL`), YouTube's rule for apps, never as youtube.com. Player errors
   show as a toast (`WebVideoFailure`). Fill assumes YouTube videos are 16:9.
+- Search on a full iPad canvas (2026-12-22, `iPhoneMainViewController+CanvasSearch`): a magnifier left of the
+  Home / Show / Library tabs (`HomeHeaderBar.canvasSearchButton`, `hasSearch`). The field takes the tabs' place and the
+  same `AppSearch` list covers the page under the header (`canvasSearchResultsView`; VoiceOver skips the page beneath).
+  A Show opens it; a card filters the open Show and a song filters the Music drawer (opened), both keeping the field
+  up until Cancel; Library opens the Library page with its own search field holding the words (`showSearch`), since
+  that page covers the header. Seen in the iPad simulator (Show, card, Music, Cancel); the Library result was not
+  tried (empty library there). The pushed Library page keeps its own Library-only search.
 - Search is a pager page of its own, one swipe left of Home (owner's call 2026-12-11: swipe from Home to search and back,
   like the other tabs). `HomeTab` is unchanged (no tab for it): positions still count from Home = 0, search is -1, and every
   pager offset goes through `HomeTabPaging.offset(of:pageWidth:)` / `position(forOffset:pageWidth:)`, never `rawValue * width`.

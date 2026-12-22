@@ -229,7 +229,8 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         if wasTabPaging != isHomeTabPaging {
             // The menu's title and entries depend on whether the tabs show.
             refreshLibraryMenu()
-            if !isHomeTabPaging { endPageSearch(animated: false) }
+            // The header's search lives in a different place in each layout.
+            endPageSearch(animated: false)
         }
         if mode != .paging {
             homePagerScrollView.contentOffset = .zero

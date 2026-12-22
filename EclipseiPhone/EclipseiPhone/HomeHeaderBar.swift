@@ -30,6 +30,8 @@ final class HomeHeaderBar: UIView {
     /// Fills the status-bar area above the bar so nothing scrolls through it.
     private let topBackdrop = UIView()
     private let searchButton = MinimumHitTargetButton(type: .system)
+    /// Full iPad canvas: the same search, left of the Home / Show / Library tabs.
+    private let canvasSearchButton = MinimumHitTargetButton(type: .system)
     /// The search field and Cancel, under the tabs while a page is being searched.
     private let searchRow = UIView()
     let searchField = UISearchTextField()
@@ -136,6 +138,7 @@ final class HomeHeaderBar: UIView {
     /// under the controls (upright) or inside that row (phone landscape).
     private var tabStripBelowConstraints: [NSLayoutConstraint] = []
     private var tabStripInlineConstraints: [NSLayoutConstraint] = []
+    private var searchRowCanvasConstraints: [NSLayoutConstraint] = []
     private var menuPillLeadingToBack: NSLayoutConstraint?
     private var menuPillLeadingToSafe: NSLayoutConstraint?
 
@@ -189,6 +192,8 @@ final class HomeHeaderBar: UIView {
         leadingNavStack.spacing = 0
         leadingNavStack.translatesAutoresizingMaskIntoConstraints = false
         leadingNavStack.addArrangedSubview(menuPill)
+        leadingNavStack.addArrangedSubview(canvasSearchButton)
+        leadingNavStack.setCustomSpacing(6, after: canvasSearchButton)
         leadingNavStack.addArrangedSubview(navTabs)
         addSubview(leadingNavStack)
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
@@ -323,6 +328,22 @@ final class HomeHeaderBar: UIView {
         // First on the tab row, left of Home (owner's call 2026-11-26).
         addSubview(searchButton)
         searchButton.addAction(UIAction { [weak self] _ in
+            self?.onBeginSearch?()
+        }, for: .touchUpInside)
+
+        canvasSearchButton.configuration = Self.barIconConfig(
+            systemName: "magnifyingglass",
+            symbolConfig: UIImage.SymbolConfiguration(
+                font: HomeTabStripView.tabFont, scale: .medium
+            ),
+            foreground: .secondaryLabel
+        )
+        canvasSearchButton.translatesAutoresizingMaskIntoConstraints = false
+        canvasSearchButton.accessibilityLabel = "Search"
+        canvasSearchButton.accessibilityHint = searchButton.accessibilityHint
+        canvasSearchButton.accessibilityIdentifier = "home.search.canvasButton"
+        canvasSearchButton.isHidden = true
+        canvasSearchButton.addAction(UIAction { [weak self] _ in
             self?.onBeginSearch?()
         }, for: .touchUpInside)
 
@@ -500,6 +521,18 @@ final class HomeHeaderBar: UIView {
             ),
             searchRow.centerYAnchor.constraint(equalTo: rowGuide.centerYAnchor)
         ]
+        // Full iPad canvas: the field takes the tabs' place, top left, at a
+        // comfortable width (narrower when the trailing buttons need the room).
+        let canvasWidth = searchRow.widthAnchor.constraint(equalToConstant: 440)
+        canvasWidth.priority = .defaultHigh
+        searchRowCanvasConstraints = [
+            searchRow.leadingAnchor.constraint(equalTo: leadingNavStack.leadingAnchor),
+            searchRow.trailingAnchor.constraint(
+                lessThanOrEqualTo: trailingStack.leadingAnchor, constant: -12
+            ),
+            canvasWidth,
+            searchRow.centerYAnchor.constraint(equalTo: rowGuide.centerYAnchor)
+        ]
         tabStrip.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         NSLayoutConstraint.activate([
@@ -517,6 +550,8 @@ final class HomeHeaderBar: UIView {
 
             searchButton.widthAnchor.constraint(equalToConstant: 36),
             searchButton.heightAnchor.constraint(equalToConstant: 36),
+            canvasSearchButton.widthAnchor.constraint(equalToConstant: 36),
+            canvasSearchButton.heightAnchor.constraint(equalToConstant: 36),
 
             searchRow.heightAnchor.constraint(equalToConstant: 36),
             searchField.leadingAnchor.constraint(equalTo: searchRow.leadingAnchor),
@@ -724,17 +759,22 @@ final class HomeHeaderBar: UIView {
 
     /// Tabs and search icon, or the search field, in the tab row.
     private func applyTabRowContent(animated: Bool) {
-        let searching = isSearching && showsTabStrip
+        let searching = isSearching && hasSearch
         let tabsShown = showsTabStrip && !searching
+        // On the full iPad canvas the field covers the tab cluster instead.
+        let canvasSearching = searching && !showsTabStrip
         if searching { searchRow.isHidden = false }
         if tabsShown { tabStrip.isHidden = false }
+        leadingNavStack.isUserInteractionEnabled = !canvasSearching
+        leadingNavStack.accessibilityElementsHidden = canvasSearching
         let apply = {
             self.searchRow.alpha = searching ? 1 : 0
             self.tabStrip.alpha = tabsShown ? 1 : 0
+            self.leadingNavStack.alpha = canvasSearching ? 0 : 1
             self.applySearchButtonAppearance()
         }
         let finish = { (_: Bool) in
-            self.searchRow.isHidden = !(self.isSearching && self.showsTabStrip)
+            self.searchRow.isHidden = !(self.isSearching && self.hasSearch)
             self.tabStrip.isHidden = !self.showsTabStrip || self.isSearching
         }
         if animated, window != nil, !UIAccessibility.isReduceMotionEnabled {
@@ -917,8 +957,13 @@ final class HomeHeaderBar: UIView {
         topBackdrop.isHidden = !showsTabStrip
         backgroundColor = showsTabStrip ? .systemBackground : .clear
         let inline = traitCollection.verticalSizeClass == .compact
-        NSLayoutConstraint.deactivate(tabStripBelowConstraints + tabStripInlineConstraints)
-        guard showsTabStrip else { return }
+        NSLayoutConstraint.deactivate(
+            tabStripBelowConstraints + tabStripInlineConstraints + searchRowCanvasConstraints
+        )
+        guard showsTabStrip else {
+            if showsDestinationTabs { NSLayoutConstraint.activate(searchRowCanvasConstraints) }
+            return
+        }
         NSLayoutConstraint.activate(
             inline ? tabStripInlineConstraints : tabStripBelowConstraints
         )
@@ -935,6 +980,7 @@ final class HomeHeaderBar: UIView {
         UIView.performWithoutAnimation {
             if menuPill.isHidden != tabs { menuPill.isHidden = tabs }
             if navTabs.isHidden == tabs { navTabs.isHidden = !tabs }
+            if canvasSearchButton.isHidden == tabs { canvasSearchButton.isHidden = !tabs }
             leadingNavStack.layoutIfNeeded()
         }
     }
@@ -1001,8 +1047,17 @@ final class HomeHeaderBar: UIView {
     /// Search covers the whole app, so it works from every page (owner's call
     /// 2026-11-26); only arranging or selecting cards turns it off.
     var isSearchAvailable: Bool {
-        showsTabStrip && !isArranging && !isSelecting
+        hasSearch && !isArranging && !isSelecting
     }
+
+    /// The header offers search: the tab row (iPhone, narrow iPad windows) or
+    /// the Home / Show / Library tabs on a full iPad canvas.
+    var hasSearch: Bool {
+        showsTabStrip || showsDestinationTabs
+    }
+
+    /// Testing only: the full-canvas search icon is showing.
+    var isCanvasSearchButtonVisible: Bool { !canvasSearchButton.isHidden }
 
     /// The search icon keeps its place left of Home on every page, so the tabs
     /// never shift sideways: dimmed while cards are being arranged or selected,
@@ -1014,6 +1069,8 @@ final class HomeHeaderBar: UIView {
         searchButton.alpha = isSearching ? 0 : (available ? 1 : 0.3)
         applySearchButtonTint()
         searchButton.accessibilityElementsHidden = isSearching
+        canvasSearchButton.isEnabled = available
+        canvasSearchButton.alpha = available ? 1 : 0.3
     }
 
     /// Reflects EclipseTV (Multipeer) state. Combined with `setPresenting` for AirPlay.
