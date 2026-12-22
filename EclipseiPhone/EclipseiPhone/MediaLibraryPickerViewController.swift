@@ -251,8 +251,9 @@ final class MediaLibraryPickerViewController: UIViewController {
 
         if isHomeTabPage {
             NSLayoutConstraint.activate([
+                // With Sort up in the header the filters span the whole row.
                 filterControl.trailingAnchor.constraint(
-                    lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16
+                    equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16
                 )
             ])
         } else {
