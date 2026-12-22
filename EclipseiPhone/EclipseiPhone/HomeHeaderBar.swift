@@ -37,6 +37,8 @@ final class HomeHeaderBar: UIView {
     private let addMusicButton = MinimumHitTargetButton(type: .system)
     /// Library page "+": imports photos, videos and PDFs into the Library only.
     private let addLibraryButton = MinimumHitTargetButton(type: .system)
+    /// Library page's Sort, left of its "+" (moved up from the filter row, 2026-12-22).
+    private let sortLibraryButton = MinimumHitTargetButton(type: .system)
     private let trailingStack = UIStackView()
     /// Saves the audience picture as a new card; left of Lock, set apart by a gap.
     private let screenshotButton = MinimumHitTargetButton(type: .system)
@@ -375,6 +377,17 @@ final class HomeHeaderBar: UIView {
         addLibraryButton.showsMenuAsPrimaryAction = true
         addLibraryButton.isHidden = true
 
+        sortLibraryButton.configuration = Self.barIconConfig(
+            systemName: "arrow.up.arrow.down",
+            symbolConfig: symbolConfig,
+            foreground: .label
+        )
+        sortLibraryButton.translatesAutoresizingMaskIntoConstraints = false
+        sortLibraryButton.accessibilityLabel = "Sort"
+        sortLibraryButton.accessibilityIdentifier = "home.library.sort"
+        sortLibraryButton.showsMenuAsPrimaryAction = true
+        sortLibraryButton.isHidden = true
+
         tabStrip.translatesAutoresizingMaskIntoConstraints = false
         tabStrip.isHidden = true
         tabStrip.onSelect = { [weak self] tab in
@@ -425,7 +438,7 @@ final class HomeHeaderBar: UIView {
         // Search is on the tab row; Camera is the round button bottom-left.
         for button in [
             screenshotButton, lockButton, freezeButton, blackButton, settingsButton,
-            addButton, addMusicButton, addLibraryButton,
+            addButton, addMusicButton, sortLibraryButton, addLibraryButton,
             newShowButton, selectActionsButton, doneButton
         ] {
             trailingStack.addArrangedSubview(button)
@@ -520,6 +533,8 @@ final class HomeHeaderBar: UIView {
             // "+" in from the right edge on the Library page.
             addLibraryButton.widthAnchor.constraint(equalToConstant: 36),
             addLibraryButton.heightAnchor.constraint(equalToConstant: 36),
+            sortLibraryButton.widthAnchor.constraint(equalToConstant: 36),
+            sortLibraryButton.heightAnchor.constraint(equalToConstant: 36),
 
             backButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
             backButton.centerYAnchor.constraint(equalTo: rowGuide.centerYAnchor),
@@ -562,7 +577,7 @@ final class HomeHeaderBar: UIView {
         ])
         for button in [
             backButton, screenshotButton, lockButton, freezeButton, blackButton, settingsButton,
-            addButton, addMusicButton, addLibraryButton, newShowButton
+            addButton, addMusicButton, sortLibraryButton, addLibraryButton, newShowButton
         ] {
             button.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
@@ -750,6 +765,15 @@ final class HomeHeaderBar: UIView {
     func setLibraryAddMenu(_ menu: UIMenu) {
         addLibraryButton.menu = menu
     }
+
+    /// Attaches the Library page's Sort menu; `value` is the current choice, for VoiceOver.
+    func setLibrarySortMenu(_ menu: UIMenu, value: String) {
+        sortLibraryButton.menu = menu
+        sortLibraryButton.accessibilityValue = value
+    }
+
+    /// Testing only: the Library page's Sort shows (always with its "+").
+    var isLibrarySortVisible: Bool { !sortLibraryButton.isHidden }
 
     // MARK: - Actions
 
@@ -949,6 +973,7 @@ final class HomeHeaderBar: UIView {
         ))
         addMusicButton.isHidden = !visible.addMusic
         addLibraryButton.isHidden = !visible.addLibrary
+        sortLibraryButton.isHidden = !visible.addLibrary
         screenshotButton.isHidden = !visible.liveOutput
         lockButton.isHidden = !visible.liveOutput
         freezeButton.isHidden = !visible.liveOutput
