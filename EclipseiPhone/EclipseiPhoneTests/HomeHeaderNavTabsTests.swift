@@ -181,6 +181,18 @@ struct HomeHeaderBarDestinationTabTests {
         #expect(destination == .library)
     }
 
+    @Test func padTabsUseThePhoneOrderAndUnderline() {
+        #expect(HomeHeaderDestination.tabBarCases == [.home, .library, .show])
+        let tabs = HomeHeaderNavTabs()
+        #expect(tabs.underlinedDestination == .home)
+        tabs.apply(HomeHeaderNavSelection(isShowMode: true, isMusicPinned: false, showTitle: "Sunday"))
+        #expect(tabs.underlinedDestination == .show)
+        var library = HomeHeaderNavSelection.home
+        library.isLibrary = true
+        tabs.apply(library)
+        #expect(tabs.underlinedDestination == .library)
+    }
+
     @Test func padCanvasOffersWholeAppSearch() throws {
         let bar = configuredPadBar()
         #expect(bar.hasSearch)

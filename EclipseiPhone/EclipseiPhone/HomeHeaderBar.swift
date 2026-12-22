@@ -193,7 +193,7 @@ final class HomeHeaderBar: UIView {
         leadingNavStack.translatesAutoresizingMaskIntoConstraints = false
         leadingNavStack.addArrangedSubview(menuPill)
         leadingNavStack.addArrangedSubview(canvasSearchButton)
-        leadingNavStack.setCustomSpacing(6, after: canvasSearchButton)
+        leadingNavStack.setCustomSpacing(Self.searchToTabsGap, after: canvasSearchButton)
         leadingNavStack.addArrangedSubview(navTabs)
         addSubview(leadingNavStack)
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
