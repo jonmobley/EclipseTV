@@ -682,3 +682,12 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   `-parallel-testing-enabled NO` leaves "Clone N of …" simulators behind, delete them afterwards.
   (5) Both 1.0 versions were rejected by App Review on 2026-12-01; Apple's email has no reason, only the App Review
   page in App Store Connect does (not readable through the API key).
+- One main window on iPad (2026-12-22, `SingleMainWindow`): `UIApplicationSupportsMultipleScenes` must stay on, because
+  the TV picture is its own scene (with the key off UIKit makes no second scene at all). So `SceneDelegate` turns away a
+  second *main* window: it closes at once, the first is brought forward, and a link it was opened with goes to the first.
+  Main windows can't shrink below 375×500 (`sizeRestrictions`). Rule unit-tested; the refusal and the minimum have not
+  been tried by hand (the simulator offers no easy New Window / window drag).
+- Home's Continue card (2026-12-22): a Show with no cover (a new Show leads with tool tiles, which have no picture) shows
+  its own `ShowCoverGradient` colours and a Show icon, like its Recent tile; a cover that loads late is repainted through
+  the thumbnail pin path (`thumbnailPinId` answers for `.hero` on Home). Before, the big card was a blank grey panel.
+  Seen on the iPad simulator.

@@ -31,6 +31,12 @@ final class HomeContinueCell: UICollectionViewCell {
 
     private let card = UIView()
     private let coverView = UIImageView()
+    /// The Show's own colours (same as its Recent tile) while it has no cover, so a new
+    /// or empty Show is never a big blank panel.
+    private let placeholderGradient = CAGradientLayer()
+    private let placeholderIcon = UIImageView(
+        image: UIImage(systemName: "rectangle.stack.fill")
+    )
     private let scrim = CAGradientLayer()
     private let kickerLabel = UILabel()
     private let titleLabel = UILabel()
@@ -57,6 +63,17 @@ final class HomeContinueCell: UICollectionViewCell {
         coverView.image = nil
     }
 
+    /// True while the card shows a Show on its colours, waiting for a cover.
+    var isShowingPlaceholder: Bool {
+        !placeholderGradient.isHidden && coverView.image == nil
+    }
+
+    /// Paints a cover that finished loading after the card was drawn.
+    func applyLoadedCover(_ image: UIImage) {
+        guard isShowingPlaceholder else { return }
+        setCover(image, showId: nil)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         let size = HomeHeroCarouselCell.cardSize(
@@ -69,18 +86,21 @@ final class HomeContinueCell: UICollectionViewCell {
             cardHeight?.constant = size.height
             contentView.layoutIfNeeded()
         }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        placeholderGradient.frame = card.bounds
         scrim.frame = card.bounds
+        CATransaction.commit()
     }
 
     func configure(_ content: Content) {
         var button = actionButton.configuration ?? .filled()
         switch content {
-        case let .show(_, name, detail, cover):
+        case let .show(id, name, detail, cover):
             kickerLabel.text = "CONTINUE"
             titleLabel.text = name
             detailLabel.text = detail
-            coverView.image = cover
-            coverView.isHidden = cover == nil
+            setCover(cover, showId: id)
             // No button: the whole card opens the Show (owner found the big
             // white "Open" pill heavy, 2026-11-23), so the text gets the width.
             actionButton.isHidden = true
@@ -92,8 +112,7 @@ final class HomeContinueCell: UICollectionViewCell {
             kickerLabel.text = "GET STARTED"
             titleLabel.text = "Create your first Show"
             detailLabel.text = "Put photos, videos, websites and polls in order, then present them."
-            coverView.image = nil
-            coverView.isHidden = true
+            setCover(nil, showId: nil)
             actionButton.isHidden = false
             button.title = "New Show"
             button.image = UIImage(systemName: "plus")
@@ -109,6 +128,18 @@ final class HomeContinueCell: UICollectionViewCell {
 
     // MARK: - Private
 
+    /// A cover, else (for a Show) its colours and a Show icon, else plain dark grey.
+    private func setCover(_ cover: UIImage?, showId: UUID?) {
+        coverView.image = cover
+        coverView.isHidden = cover == nil
+        let showsPlaceholder = cover == nil && showId != nil
+        if showsPlaceholder, let showId {
+            placeholderGradient.colors = ShowCoverGradient.colors(for: showId).map(\.cgColor)
+        }
+        placeholderGradient.isHidden = !showsPlaceholder
+        placeholderIcon.isHidden = !showsPlaceholder
+    }
+
     private func setButtonBelowText(_ below: Bool) {
         contentStack.axis = below ? .vertical : .horizontal
         contentStack.alignment = below ? .leading : .bottom
@@ -123,6 +154,16 @@ final class HomeContinueCell: UICollectionViewCell {
         card.clipsToBounds = true
         card.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(card)
+
+        placeholderGradient.isHidden = true
+        card.layer.addSublayer(placeholderGradient)
+
+        placeholderIcon.tintColor = UIColor.white.withAlphaComponent(0.55)
+        placeholderIcon.contentMode = .scaleAspectFit
+        placeholderIcon.isHidden = true
+        placeholderIcon.isAccessibilityElement = false
+        placeholderIcon.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(placeholderIcon)
 
         coverView.contentMode = .scaleAspectFill
         coverView.clipsToBounds = true
@@ -186,7 +227,12 @@ final class HomeContinueCell: UICollectionViewCell {
             bottom.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 18),
             bottom.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -18),
             bottom.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -16),
-            bottom.topAnchor.constraint(greaterThanOrEqualTo: card.topAnchor, constant: 12)
+            bottom.topAnchor.constraint(greaterThanOrEqualTo: card.topAnchor, constant: 12),
+            // Centred a little above the middle, clear of the words at the bottom.
+            placeholderIcon.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            placeholderIcon.centerYAnchor.constraint(equalTo: card.centerYAnchor, constant: -24),
+            placeholderIcon.heightAnchor.constraint(equalTo: card.heightAnchor, multiplier: 0.22),
+            placeholderIcon.widthAnchor.constraint(equalTo: placeholderIcon.heightAnchor, multiplier: 1.2)
         ])
 
         isAccessibilityElement = true
