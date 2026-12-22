@@ -79,7 +79,7 @@ struct LiveScreenshotTests {
 
     @Test func matchesTheMacsWordAndIcon() {
         #expect(LiveScreenshot.title == "Screenshot")
-        #expect(LiveScreenshot.systemImage == "camera")
+        #expect(LiveScreenshot.systemImage == "camera.viewfinder")
     }
 
     // MARK: Header
