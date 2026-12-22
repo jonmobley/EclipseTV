@@ -14,8 +14,9 @@ enum HomeHeaderDestination: Int, CaseIterable {
     case library
     case music
 
-    /// Tabs shown in the iPad header cluster (Music uses the blue circle instead).
-    static let tabBarCases: [HomeHeaderDestination] = [.home, .show, .library]
+    /// Tabs shown in the iPad header, in the iPhone's order (Home · Library ·
+    /// Show); Music is the blue circle and its side panel instead.
+    static let tabBarCases: [HomeHeaderDestination] = [.home, .library, .show]
 
     /// Visible tab title. Show may be replaced with the open album name.
     var title: String {
@@ -84,7 +85,9 @@ struct HomeHeaderNavSelection: Equatable {
     )
 }
 
-/// Bordered cluster of Home, Show, and Library (Music is the blue circle).
+/// Home · Library · Show as text tabs with a line under the current one, the
+/// iPhone's tab look (`HomeTabStripView`, 2026-12-22; was a bordered cluster with
+/// a grey pill). Music is the blue circle.
 final class HomeHeaderNavTabs: UIView {
 
     /// Invoked when a destination tab is tapped.
@@ -93,6 +96,7 @@ final class HomeHeaderNavTabs: UIView {
     private let stack = UIStackView()
     private var buttons: [HomeHeaderDestination: UIButton] = [:]
     private var selection = HomeHeaderNavSelection.home
+    private let indicator = UIView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -111,22 +115,48 @@ final class HomeHeaderNavTabs: UIView {
             guard let button = buttons[destination] else { continue }
             style(button, destination: destination, selection: selection)
         }
+        setNeedsLayout()
+        guard window != nil, !UIAccessibility.isReduceMotionEnabled else { return }
+        UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseInOut, .beginFromCurrentState]) {
+            self.layoutIfNeeded()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        indicator.frame = indicatorFrame()
+    }
+
+    /// Under the current tab's words (not its wider tap target); none when no
+    /// tab is current.
+    private func indicatorFrame() -> CGRect {
+        guard let current = HomeHeaderDestination.tabBarCases.first(where: {
+            isSelected($0, selection: selection)
+        }), let button = buttons[current] else { return .zero }
+        stack.layoutIfNeeded()
+        let words: CGRect
+        if let label = button.titleLabel, label.bounds.width > 0 {
+            words = label.convert(label.bounds, to: self)
+        } else {
+            words = stack.convert(button.frame, to: self)
+        }
+        // Same distance below the words as on the iPhone's tab row.
+        return CGRect(x: words.minX, y: bounds.midY + 14, width: words.width, height: 2)
+    }
+
+    /// Testing only: the line sits under this tab.
+    var underlinedDestination: HomeHeaderDestination? {
+        HomeHeaderDestination.tabBarCases.first { isSelected($0, selection: selection) }
     }
 
     // MARK: - Setup
 
     private func setup() {
         backgroundColor = .clear
-        layer.cornerRadius = 18
-        layer.cornerCurve = .continuous
-        layer.borderWidth = 1
-        layer.borderColor = UIColor.separator.cgColor
-        clipsToBounds = true
-
         stack.axis = .horizontal
         stack.alignment = .fill
         stack.distribution = .fill
-        stack.spacing = 0
+        stack.spacing = 22
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
 
@@ -136,18 +166,18 @@ final class HomeHeaderNavTabs: UIView {
             stack.addArrangedSubview(button)
         }
 
+        indicator.backgroundColor = .label
+        indicator.layer.cornerRadius = 1
+        indicator.isUserInteractionEnabled = false
+        addSubview(indicator)
+
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
             stack.topAnchor.constraint(equalTo: topAnchor),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor),
             heightAnchor.constraint(equalToConstant: 44)
         ])
-
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
-            (view: Self, _: UITraitCollection) in
-            view.layer.borderColor = UIColor.separator.cgColor
-        }
     }
 
     private func makeTabButton(_ destination: HomeHeaderDestination) -> UIButton {
@@ -172,21 +202,15 @@ final class HomeHeaderNavTabs: UIView {
         var config = UIButton.Configuration.plain()
         config.title = title
         config.baseForegroundColor = selected ? .label : .secondaryLabel
-        config.contentInsets = NSDirectionalEdgeInsets(
-            top: 6, leading: 10, bottom: 6, trailing: 10
-        )
+        config.contentInsets = .zero
         config.titleLineBreakMode = .byTruncatingTail
-        let weight: UIFont.Weight = selected ? .semibold : .medium
+        // The iPhone tab row's type, one weight for every tab.
         config.titleTextAttributesTransformer =
             UIConfigurationTextAttributesTransformer { incoming in
                 var outgoing = incoming
-                outgoing.font = .systemFont(ofSize: 15, weight: weight)
+                outgoing.font = HomeTabStripView.tabFont
                 return outgoing
             }
-        if selected {
-            config.background.backgroundColor = .secondarySystemFill
-            config.cornerStyle = .capsule
-        }
         button.configuration = config
         button.accessibilityLabel = destination.title
         button.accessibilityValue = selected ? "Selected" : nil

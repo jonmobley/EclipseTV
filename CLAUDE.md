@@ -528,6 +528,11 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   `MediaFitSettings` under the page id, this phone only; the hero poster follows it. The YouTube shell loads as
   `https://<bundle id>` (`WebVideoLink.appIdentityURL`), YouTube's rule for apps, never as youtube.com. Player errors
   show as a toast (`WebVideoFailure`). Fill assumes YouTube videos are 16:9.
+- iPad header tabs look like the iPhone's (2026-12-22, owner's call, `HomeHeaderNavTabs`): text tabs in
+  `HomeTabStripView.tabFont` with a 2 pt line under the current one, order Home · Library · Show (was a bordered box
+  with a grey pill, order Home · Show · Library). The Show tab still shows the open Show's name. Music stays the blue
+  circle and side panel (no tab). The Library page's copy sits 8 pt in so "Home" lines up with the page margin.
+  Seen in the iPad simulator (Show, Library page); not on a real iPad.
 - Search on a full iPad canvas (2026-12-22, `iPhoneMainViewController+CanvasSearch`): a magnifier left of the
   Home / Show / Library tabs (`HomeHeaderBar.canvasSearchButton`, `hasSearch`). The field takes the tabs' place and the
   same `AppSearch` list covers the page under the header (`canvasSearchResultsView`; VoiceOver skips the page beneath).

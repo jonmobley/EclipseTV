@@ -64,7 +64,18 @@ final class MediaLibraryPickerViewController: UIViewController {
         return tabs
     }()
     private lazy var headerTabsItem: UIBarButtonItem = {
-        let item = UIBarButtonItem(customView: headerTabs)
+        // The text tabs have no box of their own any more, so they get room
+        // from the screen edge here: "Home" lines up with the page margin.
+        let inset = UIView()
+        headerTabs.translatesAutoresizingMaskIntoConstraints = false
+        inset.addSubview(headerTabs)
+        NSLayoutConstraint.activate([
+            headerTabs.leadingAnchor.constraint(equalTo: inset.leadingAnchor, constant: 8),
+            headerTabs.trailingAnchor.constraint(equalTo: inset.trailingAnchor),
+            headerTabs.topAnchor.constraint(equalTo: inset.topAnchor),
+            headerTabs.bottomAnchor.constraint(equalTo: inset.bottomAnchor),
+        ])
+        let item = UIBarButtonItem(customView: inset)
         if #available(iOS 26.0, *) { item.hidesSharedBackground = true }
         return item
     }()
