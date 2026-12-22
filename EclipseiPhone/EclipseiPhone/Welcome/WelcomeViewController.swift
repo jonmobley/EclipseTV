@@ -26,8 +26,9 @@ final class WelcomeViewController: UIViewController, UIScrollViewDelegate {
     /// True while Next / the dots slide the pager, so a layout pass does not
     /// cut the slide short.
     private var isSlidingToPage = false
-    /// The screen whose picture last played its entrance, so it plays once per arrival.
-    private var lastEntrancePage: Int?
+    /// The first picture rises in once, as the welcome opens; after that the
+    /// pictures move with the pager (`updatePictureMotion`).
+    private var hasPlayedEntrance = false
 
     init(
         pages: [WelcomePage] = WelcomePage.all,
@@ -56,9 +57,17 @@ final class WelcomeViewController: UIViewController, UIScrollViewDelegate {
         refreshChrome()
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // Hidden before the sheet slides up, so the picture is never seen and then snatched away.
+        if !hasPlayedEntrance { pageView(at: pageIndex)?.art.prepareEntrance() }
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        playEntranceForCurrentPage()
+        guard !hasPlayedEntrance else { return }
+        hasPlayedEntrance = true
+        pageView(at: pageIndex)?.art.playEntrance()
     }
 
     override func viewDidLayoutSubviews() {
@@ -69,6 +78,7 @@ final class WelcomeViewController: UIViewController, UIScrollViewDelegate {
            abs(pager.contentOffset.x - target) > 0.5 {
             pager.contentOffset.x = target
         }
+        updatePictureMotion()
     }
 
     // MARK: - Setup
@@ -179,7 +189,6 @@ final class WelcomeViewController: UIViewController, UIScrollViewDelegate {
         guard moves, abs(pager.contentOffset.x - target.x) > 0.5 else {
             pager.setContentOffset(target, animated: false)
             announceCurrentPage()
-            playEntranceForCurrentPage()
             return
         }
         isSlidingToPage = true
@@ -193,25 +202,29 @@ final class WelcomeViewController: UIViewController, UIScrollViewDelegate {
         UIAccessibility.post(notification: .screenChanged, argument: page)
     }
 
-    /// The picture of the screen now in front drops in. Called once a screen settles.
-    private func playEntranceForCurrentPage() {
-        guard pageIndex != lastEntrancePage,
-              let page = pagerContent.arrangedSubviews[pageIndex] as? WelcomePageView else { return }
-        lastEntrancePage = pageIndex
-        page.art.playEntrance()
+    private func pageView(at index: Int) -> WelcomePageView? {
+        guard pagerContent.arrangedSubviews.indices.contains(index) else { return nil }
+        return pagerContent.arrangedSubviews[index] as? WelcomePageView
     }
 
-    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
-        playEntranceForCurrentPage()
+    /// Each picture follows the pager frame by frame (a finger, Next or the
+    /// dots alike), so it assembles as its screen slides in and never pops.
+    private func updatePictureMotion() {
+        let width = pager.bounds.width
+        guard width > 0 else { return }
+        for index in pagerContent.arrangedSubviews.indices {
+            let position = (CGFloat(index) * width - pager.contentOffset.x) / width
+            pageView(at: index)?.art.setScrollPosition(position)
+        }
     }
 
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
         isSlidingToPage = false
         announceCurrentPage()
-        playEntranceForCurrentPage()
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        updatePictureMotion()
         guard scrollView.bounds.width > 0, scrollView.isDragging || scrollView.isDecelerating else { return }
         let index = Int((scrollView.contentOffset.x / scrollView.bounds.width).rounded())
         let clamped = min(max(index, 0), pages.count - 1)
