@@ -29,6 +29,19 @@ extension MediaLibraryPickerViewController: UISearchResultsUpdating, UISearchCon
         navigationItem.rightBarButtonItems = items.isEmpty ? nil : items
     }
 
+    /// Opens the page with its search field already holding `text` and the
+    /// page filtered by it, keyboard down (a whole-app search result on a full
+    /// iPad canvas, so the match is on screen). Clearing the field shows all.
+    func showSearch(_ text: String) {
+        let search = installedSearchController()
+        search.searchBar.text = text
+        navigationItem.searchController = search
+        navigationItem.hidesSearchBarWhenScrolling = false
+        updateRightBarButtons(searchActive: true)
+        searchQuery = text
+        if isViewLoaded { reload() }
+    }
+
     /// Reveals the nav-bar search field and focuses it.
     @objc func searchTapped() {
         let search = installedSearchController()

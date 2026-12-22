@@ -180,6 +180,27 @@ struct HomeHeaderBarDestinationTabTests {
         tabButton(.library, in: bar)?.sendActions(for: .touchUpInside)
         #expect(destination == .library)
     }
+
+    @Test func padCanvasOffersWholeAppSearch() throws {
+        let bar = configuredPadBar()
+        #expect(bar.hasSearch)
+        #expect(bar.isCanvasSearchButtonVisible)
+        var began = false
+        bar.onBeginSearch = { began = true }
+        let search = try #require(firstButton(in: bar, identifier: "home.search.canvasButton"))
+        search.sendActions(for: .touchUpInside)
+        #expect(began)
+        bar.beginSearch(placeholder: "Search Eclipse")
+        #expect(bar.isSearching)
+        bar.endSearch()
+        #expect(!bar.isSearching)
+    }
+
+    @Test func dropdownLayoutHasNoCanvasSearch() {
+        let bar = HomeHeaderBar(frame: CGRect(x: 0, y: 0, width: 390, height: 52))
+        bar.destinationTabsOverride = false
+        #expect(!bar.isCanvasSearchButtonVisible)
+    }
 }
 
 @MainActor

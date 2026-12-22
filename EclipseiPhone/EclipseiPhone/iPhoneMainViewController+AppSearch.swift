@@ -51,7 +51,11 @@ extension iPhoneMainViewController {
     /// The search icon was tapped: goes to the search page and opens its field,
     /// whichever page is in front.
     func beginPageSearch() {
-        guard isHomeTabPaging, !headerBar.isSearching else { return }
+        guard isHomeTabPaging else {
+            beginCanvasSearch()
+            return
+        }
+        guard !headerBar.isSearching else { return }
         finishHomePagerSlide()
         showSearchPage(animated: true)
         openSearchFieldIfNeeded()
@@ -72,8 +76,10 @@ extension iPhoneMainViewController {
             searchingTab = nil
             clearPageSearchFilters()
         }
-        // Typed on a page a result was filtering: the list is on the search page.
-        if !isSearchPageInFront {
+        if !isHomeTabPaging {
+            showCanvasSearchResults()
+        } else if !isSearchPageInFront {
+            // Typed on a page a result was filtering: the list is on the search page.
             finishHomePagerSlide()
             showSearchPage(animated: true)
         }
@@ -94,6 +100,7 @@ extension iPhoneMainViewController {
         clearPageSearchFilters()
         headerBar.endSearch()
         appSearchResultsView.showPrompt()
+        hideCanvasSearchResults()
         guard isSearchPageInFront else { return }
         if !isHomeTabPaging {
             isSearchPageInFront = false
@@ -111,19 +118,24 @@ extension iPhoneMainViewController {
     }
 
     /// Lists what matches the typed text; nothing typed says what search covers.
-    private func refreshAppSearchResults() {
+    func refreshAppSearchResults() {
+        let results = isHomeTabPaging ? appSearchResultsView : canvasSearchResultsView
         let query = headerBar.searchText
         let hasQuery = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         guard headerBar.isSearching, searchingTab == nil, hasQuery else {
-            appSearchResultsView.showPrompt()
+            results.showPrompt()
             return
         }
         let catalog = appSearchCatalog()
-        appSearchResultsView.thisShowName = catalog.thisShowName
-        appSearchResultsView.show(AppSearch.results(for: query, in: catalog.catalog), query: query)
+        results.thisShowName = catalog.thisShowName
+        results.show(AppSearch.results(for: query, in: catalog.catalog), query: query)
     }
 
-    private func selectAppSearchResult(_ result: AppSearchResult) {
+    func selectAppSearchResult(_ result: AppSearchResult) {
+        guard isHomeTabPaging else {
+            selectCanvasSearchResult(result)
+            return
+        }
         switch result.target {
         case .show(let id):
             endPageSearch(returnsToPage: false)
