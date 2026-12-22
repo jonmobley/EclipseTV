@@ -71,6 +71,20 @@ final class MediaLibraryPickerViewController: UIViewController {
     /// True for the Library page of the home pager: the Home header and its text
     /// tabs stand above it, so it has no Back, no title and no bar of its own.
     var isHomeTabPage = false
+    /// Room under the last row for the home screen's floating music card, so no
+    /// tile stays hidden under it (Library tab page only; 0 when no card shows).
+    var miniPlayerBottomInset: CGFloat = 0 {
+        didSet {
+            guard miniPlayerBottomInset != oldValue else { return }
+            applyMiniPlayerBottomInset()
+        }
+    }
+
+    func applyMiniPlayerBottomInset() {
+        guard let collectionView else { return }
+        collectionView.contentInset.bottom = miniPlayerBottomInset
+        collectionView.verticalScrollIndicatorInsets.bottom = miniPlayerBottomInset
+    }
     /// Home pager page: filters by the home screen's search field (in the header).
     func setHomeTabSearchQuery(_ query: String) {
         guard query != searchQuery else { return }
@@ -217,6 +231,7 @@ final class MediaLibraryPickerViewController: UIViewController {
             forCellWithReuseIdentifier: LibraryThumbnailCell.reuseIdentifier
         )
         view.addSubview(collectionView)
+        applyMiniPlayerBottomInset()
 
         emptyLabel.text = "No items"
         emptyLabel.textColor = .secondaryLabel

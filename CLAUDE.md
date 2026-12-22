@@ -489,6 +489,10 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   card's bottom trailing corner, level with the buttons (`controlRowHeight` = `AudioMiniPlayerBubbleView.side`; the card
   is `preferredHeight` = button row + title row). Next dims when there is nowhere to go (`AudioPlayerController.hasNextSong`:
   one song, nothing in Up Next). A very narrow window shrinks the four buttons evenly instead of clipping one.
+  (2026-12-22) Buttons sit 10pt from the card's leading and bottom edges (`controlChromeInset`, 44pt buttons), and the
+  title row has the time left ("−1:12", `AudioMiniPlayerProgress`) and a thin progress line that ends at the Next button,
+  clear of the Music circle; both hide while the song's length is unknown. The pager's Library page leaves room under its
+  last row for the card (`MediaLibraryPickerViewController.miniPlayerBottomInset`), like the grid and Music list.
 - Second-phone remote ("Show Live", `ShowLive*`, 2026-11-25): a second iPhone on the same iCloud account with the same Show
   open becomes a remote of the phone that owns the TV, only while `ShowLiveRouting.directorAppliesSelects` is true. That flag
   was false from 2026-09-07 to 2026-11-25, so in every build of that period the remote never engaged and all
