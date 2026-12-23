@@ -732,3 +732,7 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   its own `ShowCoverGradient` colours and a Show icon, like its Recent tile; a cover that loads late is repainted through
   the thumbnail pin path (`thumbnailPinId` answers for `.hero` on Home). Before, the big card was a blank grey panel.
   Seen on the iPad simulator.
+- Prompter card tap (2026-12-23, `PrompterCardTap`): like website and PDF cards, a tap puts the script live and the hero
+  shows it; the hero's expand arrows or ⋯ Open open the full-screen Prompter. The tap only opens that screen (never
+  touching output) when there is no script yet, output is locked, nothing can show it (only the Apple TV app), or this
+  phone is a second-phone remote. Re-tapping the live card changes nothing. Built; tests not run and not seen on screen.

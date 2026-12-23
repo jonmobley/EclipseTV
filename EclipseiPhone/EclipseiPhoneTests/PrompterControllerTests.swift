@@ -228,3 +228,25 @@ struct PrompterControllerTests {
         #expect(controller.script == "First")
     }
 }
+
+@MainActor
+final class PrompterCardTapTests: XCTestCase {
+    private func tap(
+        remote: Bool = false, preview: Bool = false, destination: Bool = true,
+        script: Bool = true, live: Bool = false
+    ) -> PrompterCardTap {
+        .action(
+            isRemoteOperator: remote, prefersPhonePreview: preview,
+            hasDestination: destination, hasScript: script, isAlreadyLive: live
+        )
+    }
+
+    func testTapGoesLive() { XCTAssertEqual(tap(), .goLive) }
+    func testTapOnLiveCardLeavesItAlone() { XCTAssertEqual(tap(live: true), .stay) }
+    func testTapOpensWhenItCannotGoLive() {
+        XCTAssertEqual(tap(preview: true), .open)
+        XCTAssertEqual(tap(destination: false), .open)
+        XCTAssertEqual(tap(script: false), .open)
+        XCTAssertEqual(tap(remote: true, live: true), .open)
+    }
+}
