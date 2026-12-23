@@ -16,6 +16,23 @@ enum WebVideoPlayerBridge {
 
     static let messageName = "eclipseWebVideo"
 
+    /// Configuration for any web view that shows a video shell.
+    @MainActor
+    static func makeConfiguration(
+        handler: WKScriptMessageHandler
+    ) -> WKWebViewConfiguration {
+        let config = EclipseWebKit.makeConfiguration()
+        config.userContentController.add(
+            WeakScriptMessageHandler(delegate: handler), name: messageName
+        )
+        config.userContentController.addUserScript(WKUserScript(
+            source: WebVideoShellHTML.hidePlayerChromeJavaScript,
+            injectionTime: .atDocumentEnd,
+            forMainFrameOnly: false
+        ))
+        return config
+    }
+
     /// Play / pause / seek payload posted by the shell's reporter.
     struct Event: Equatable {
         var action: String

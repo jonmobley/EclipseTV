@@ -732,3 +732,11 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   its own `ShowCoverGradient` colours and a Show icon, like its Recent tile; a cover that loads late is repainted through
   the thumbnail pin path (`thumbnailPinId` answers for `.hero` on Home). Before, the big card was a blank grey panel.
   Seen on the iPad simulator.
+- YouTube playback (2026-12-23): YouTube's newer player ignores `controls: 0` and draws title, logo, centre play/pause
+  and a dark shade (pausing looked almost black). `WebVideoShellHTML.hidePlayerChromeJavaScript` hides them with a user
+  script in every frame (`WebVideoPlayerBridge.makeConfiguration`, used by all three video web views). It depends on
+  YouTube's class names, so if the chrome returns, check those first. Hiding it goes against YouTube's player terms
+  (told the owner). The transition's web view is already loaded and playing: `showWebVideo` must not load it again
+  (`incomingWebVideoLink`), which stopped autoplay. After a scrub the shell restarts a player that stops by itself
+  unless Eclipse paused it (`wantsPlay`). The simulator's external screen can't capture video frames (black).
+  A light way to see the real player: load the shell in a macOS `WKWebView` script and `takeSnapshot`.

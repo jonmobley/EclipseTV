@@ -333,12 +333,8 @@ extension PresentationViewController {
             return
         }
 
-        let config = EclipseWebKit.makeConfiguration()
         // Same bridge as the primary surface so adopt keeps transport working.
-        let proxy = WeakScriptMessageHandler(delegate: self)
-        config.userContentController.add(
-            proxy, name: WebVideoPlayerBridge.messageName
-        )
+        let config = WebVideoPlayerBridge.makeConfiguration(handler: self)
         let view = WKWebView(frame: .zero, configuration: config)
         EclipseWebKit.applyDesktopSite(to: view)
         view.scrollView.showsVerticalScrollIndicator = false
@@ -357,6 +353,7 @@ extension PresentationViewController {
         view.navigationDelegate = nav
         incomingWebNavigation = nav
         incomingWebView = view
+        incomingWebVideoLink = link
         transitionOverlayContainer.addSubview(view)
         layoutIncomingWeb()
         view.loadHTMLString(html, baseURL: base)

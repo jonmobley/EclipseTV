@@ -153,6 +153,8 @@ final class PresentationViewController: UIViewController {
     var webBackgroundTint: WebBackgroundTint?
     /// Active YouTube / Vimeo shell, if the web view is hosting an embed.
     var webVideoLink: WebVideoLink?
+    /// The video the transition overlay's web view was loaded with.
+    var incomingWebVideoLink: WebVideoLink?
     /// Latest embed playback snapshot for the phone hero scrubber.
     var webVideoPlaybackState = PlaybackState()
 
