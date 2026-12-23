@@ -42,6 +42,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.rootViewController = UINavigationController(rootViewController: mainViewController)
         window?.makeKeyAndVisible()
 
+        // iOS 27+: AirPlay / HDMI shows the app's picture only once this is
+        // registered. No-op on iOS 18–26.
+        ExternalDisplaySceneAccessory.register(in: windowScene)
+
         // Dark appearance is declared via UIUserInterfaceStyle in Info.plist.
 
         // Bridge the static launch storyboard into the live UI with a short fade.
