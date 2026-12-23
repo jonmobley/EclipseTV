@@ -229,6 +229,7 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         if wasTabPaging != isHomeTabPaging {
             // The menu's title and entries depend on whether the tabs show.
             refreshLibraryMenu()
+            libraryPagePicker?.endSelecting()
             // The header's search lives in a different place in each layout.
             endPageSearch(animated: false)
         }
@@ -362,7 +363,8 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         let allowPaging: Bool
         if !isHomeTabPaging
             || libraryViewController.isArranging
-            || libraryViewController.isSelecting {
+            || libraryViewController.isSelecting
+            || libraryPagePicker?.isSelecting == true {
             allowPaging = false
         } else if traitCollection.verticalSizeClass == .compact,
                   libraryViewController.isShowMode,
@@ -632,6 +634,10 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         picker.onSortMenuChange = { [weak self] menu, value in
             self?.headerBar.setLibrarySortMenu(menu, value: value)
         }
+        picker.onSelectingChanged = { [weak self] selecting, menu in
+            self?.headerBar.setSelecting(selecting, actionsMenu: menu)
+            self?.refreshHomePagerScrollEnabled()
+        }
         let nav = HomeTabPageNavigationController(rootViewController: picker)
         libraryPagePicker = picker
         libraryPageNavController = nav
@@ -807,6 +813,7 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
     func homeTabDidSettle(animated: Bool = false) {
         headerBar.tabStrip.setSelected(homeTab, animated: animated)
         headerBar.setTabPage(homeTab)
+        if homeTab != .library { libraryPagePicker?.endSelecting() }
         refreshPagerPageSafeAreas()
         refreshHomePagerScrollEnabled()
         // A search belongs to the search page, or to the one page a tapped result

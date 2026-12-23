@@ -732,3 +732,8 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   its own `ShowCoverGradient` colours and a Show icon, like its Recent tile; a cover that loads late is repainted through
   the thumbnail pin path (`thumbnailPinId` answers for `.hero` on Home). Before, the big card was a blank grey panel.
   Seen on the iPad simulator.
+- Library Select (iPhone/iPad, 2026-12-23, `MediaLibraryPickerViewController+Select`): a tile's ⋯ (and long-press) menu has
+  "Select…", as in a Show: check circles, then Actions = Add to Show / Delete (one confirm, one Undo for all). On the
+  Library tab the Home header draws Done and Actions; the pushed page puts them in its bar. Not offered while adding
+  to a Show. Xcode's live tools cannot build while another workspace (a worktree) holds the same local packages
+  ("Missing package product"); use the simulator tool's `build`.
