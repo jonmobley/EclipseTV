@@ -62,8 +62,17 @@ extension LibraryGridViewController {
             heroTransportBar.trailingAnchor.constraint(equalTo: liveHeader.trailingAnchor),
             transportHeight
         ])
+        // The score row hangs under it, parked the same way.
+        let scoreHeight = heroScoreRow.heightAnchor.constraint(equalToConstant: 0)
+        heroScoreRowHeightConstraint = scoreHeight
+        NSLayoutConstraint.activate([
+            heroScoreRow.topAnchor.constraint(equalTo: heroTransportBar.bottomAnchor),
+            heroScoreRow.leadingAnchor.constraint(equalTo: liveHeader.leadingAnchor),
+            heroScoreRow.trailingAnchor.constraint(equalTo: liveHeader.trailingAnchor),
+            scoreHeight
+        ])
         let ribbonTop = slideshowRibbonView.topAnchor.constraint(
-            equalTo: heroTransportBar.bottomAnchor
+            equalTo: heroScoreRow.bottomAnchor
         )
         let ribbonHeight = slideshowRibbonView.heightAnchor.constraint(
             equalToConstant: 0

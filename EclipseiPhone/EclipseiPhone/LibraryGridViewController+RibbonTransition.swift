@@ -11,8 +11,9 @@ import UIKit
 struct LiveChromeState: Equatable {
     var heroVisible: Bool
     var ribbonDocked: Bool
+    var scoreRowDocked = false
 
-    /// Animate only when the ribbon flips under a hero that stays on screen.
+    /// Animate only when the ribbon or score row flips under a hero that stays on screen.
     ///
     /// The hero itself appears and disappears without animation (Show open /
     /// close, display connect), so a ribbon easing in beside an instant hero
@@ -23,6 +24,7 @@ struct LiveChromeState: Equatable {
     ) -> Bool {
         guard let previous, previous.heroVisible, next.heroVisible else { return false }
         return previous.ribbonDocked != next.ribbonDocked
+            || previous.scoreRowDocked != next.scoreRowDocked
     }
 }
 
@@ -34,14 +36,16 @@ extension LibraryGridViewController {
 
     /// Sizes the live hero for the active chrome axis and Display Mode.
     ///
-    /// When the docked ribbon is appearing or disappearing under a hero that is
+    /// When the docked ribbon (or the score row above it) is appearing or disappearing under a hero that is
     /// already on screen, the hero, ribbon, black plate, and grid inset all ease
     /// to their new frames while the strip cross-fades. Everything else applies
     /// instantly via `applyHeroChromeNow()`.
     func applyHeroChrome() {
+        refreshHeroScoreRow()
         let next = LiveChromeState(
             heroVisible: showsLiveHero,
-            ribbonDocked: docksLiveSlideshowRibbon
+            ribbonDocked: docksLiveSlideshowRibbon,
+            scoreRowDocked: heroScoreRowHeight > 0
         )
         let previous = presentedLiveChrome
         presentedLiveChrome = next
@@ -51,7 +55,10 @@ extension LibraryGridViewController {
             applyHeroChromeNow()
             return
         }
-        animateDockedRibbonTransition(docked: next.ribbonDocked)
+        animateDockedRibbonTransition(
+            docked: next.ribbonDocked,
+            ribbonFlips: previous?.ribbonDocked != next.ribbonDocked
+        )
     }
 
     /// Eases chrome to its new layout while the ribbon fades in or out.
@@ -59,11 +66,12 @@ extension LibraryGridViewController {
     /// A hiding strip keeps `isHidden == false` until the animation lands so it
     /// can fade; `layoutDockedSlideshowRibbon()` honours `isFadingOutDockedRibbon`.
     /// A newer transition supersedes the completion of an older one.
-    private func animateDockedRibbonTransition(docked: Bool) {
+    private func animateDockedRibbonTransition(docked: Bool, ribbonFlips: Bool) {
         let ribbon = slideshowRibbonView
         dockedRibbonTransitionToken &+= 1
         let token = dockedRibbonTransitionToken
-        isFadingOutDockedRibbon = !docked
+        // A pass that only moves the score row leaves a resting strip alone.
+        isFadingOutDockedRibbon = !docked && (ribbonFlips || isFadingOutDockedRibbon)
         if docked, ribbon.isHidden {
             // Start transparent; a strip caught mid-fade keeps its current alpha.
             ribbon.alpha = 0
@@ -82,7 +90,7 @@ extension LibraryGridViewController {
             completion: { [weak self] _ in
                 guard let self, self.dockedRibbonTransitionToken == token else { return }
                 self.isFadingOutDockedRibbon = false
-                if !docked {
+                if !docked, ribbonFlips {
                     ribbon.isHidden = true
                     ribbon.alpha = 1
                 }

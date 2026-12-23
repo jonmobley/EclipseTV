@@ -19,6 +19,7 @@ extension LibraryGridViewController {
 
     /// Wires the hero's overlay drag / pinch to the overlay stores.
     func installHeroOverlayAdjust() {
+        installHeroScoreRow()
         liveHeader.onAdjustOverlay = { [weak self] overlay, isFinal in
             self?.handleHeroOverlayAdjust(overlay, isFinal: isFinal)
         }
@@ -42,6 +43,7 @@ extension LibraryGridViewController {
     /// Re-reads `allowsHeroOverlayAdjust` onto the hero.
     func syncHeroOverlayAdjust() {
         liveHeader.allowsOverlayAdjust = allowsHeroOverlayAdjust
+        syncHeroScoreRow()
     }
 
     // MARK: - Private

@@ -473,6 +473,20 @@ final class LibraryGridViewController: UIViewController {
     /// A re-layout for the row is queued for the next main-queue turn.
     var isHeroTransportSyncScheduled = false
 
+    /// − score + controls docked under the preview while a scoreboard is on
+    /// screen. See `LibraryGridViewController+HeroScoreRow`.
+    let heroScoreRow: HeroScoreRowView = {
+        let row = HeroScoreRowView()
+        row.alpha = 0
+        row.isUserInteractionEnabled = false
+        row.translatesAutoresizingMaskIntoConstraints = false
+        return row
+    }()
+    /// Height of the docked score row (0 when parked).
+    var heroScoreRowHeightConstraint: NSLayoutConstraint?
+    /// Whether the score row had a board at the last sync.
+    var presentedHeroScoreRow = false
+
     /// A full grid reload is queued for after the current frame (`scheduleGridReloadAfterFrame`).
     var isGridReloadScheduled = false
 
@@ -668,6 +682,7 @@ final class LibraryGridViewController: UIViewController {
         view.addSubview(heroSpacer)
         view.addSubview(liveHeader)
         view.addSubview(heroTransportBar)
+        view.addSubview(heroScoreRow)
         liveHeader.detachedTransport = heroTransportBar
         liveHeader.onDetachedTransportNeedChange = { [weak self] in
             self?.scheduleHeroTransportBarSync()
