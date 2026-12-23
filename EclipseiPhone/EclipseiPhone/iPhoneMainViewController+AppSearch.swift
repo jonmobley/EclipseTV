@@ -216,7 +216,9 @@ extension iPhoneMainViewController {
             )
         default:
             guard let title = item.searchTitle else { return nil }
-            return AppSearchEntry(title: title, symbolName: item.searchSymbolName)
+            return AppSearchEntry(
+                title: title, keywords: item.searchKeywords, symbolName: item.searchSymbolName
+            )
         }
     }
 }

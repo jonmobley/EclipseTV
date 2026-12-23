@@ -71,11 +71,11 @@ struct OverlayCardLowerThirdContent: View {
 
     // MARK: - Nameplate
 
-    /// Name on the plate, role on an accent band below it. The band's text
-    /// takes the plate colour so it reads on the accent.
+    /// Name (and organization) on the plate, role on an accent band below it.
+    /// The band's text takes the plate colour so it reads on the accent.
     private var nameplate: some View {
         VStack(alignment: .leading, spacing: 0) {
-            textStack(showsRole: false, showsOrg: false)
+            textStack(showsRole: false, showsOrg: true)
                 .modifier(PlatePadding(scale: scale))
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let role = roleText {

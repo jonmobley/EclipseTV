@@ -691,6 +691,14 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   while additions go to the Mac's Camera Kit). The catalog skips items of a kind it does not know and ignores a list with a
   higher `version`, ready for downloaded themes. Not built: downloaded themes, the Mac's Templates section, themed text
   cards. Same words on the Mac when it gets there: Templates, Text Cards, Camera Frames, Backgrounds.
+- Merged text cards (iPhone, 2026-12-22, `OverlayCardGallery.swift`, same as the Mac's file): the Text Cards grid shows
+  `OverlayCardTemplate.gallery` (13 tiles), not `.all`. Near-copies are options in the editor
+  (`TemplateEditorView+Options`): Scoreboard has Count, Period and Clock (`TwoTeamBoardOptions` picks the saved kind); Name &
+  Role has the colored band (saves `lowerThirdBanner`); Title & Subtitle and Social Handle have Icon and Small Line, kept in
+  the card's `fields` as `icon` (SF Symbol name) and `smallLine` = `above`. Never remove a kind or rename a key: cards sync
+  with the Mac. A new template must look clearly different, else make it an option. Searching a Show finds a card by its
+  template's old and new names too. Picked team colors (`player1Color`, `player2Color`, "RRGGBB") are drawn on two-team
+  boards but can only be picked on the Mac; Team Tiles and Race still draw the usual slot colors here.
 - Screenshot button (iPhone/iPad, 2026-12-21, `LiveScreenshot`, `LibraryGridViewController+Screenshot`): the Mac's
   feature, same word and icon (camera in frame corners, `camera.viewfinder`, owner's pick 2026-12-21; was the plain camera, which matched the round Camera button). It sits left of Lock / Freeze / Blackout in the header at the same 6 pt
   spacing and 1 pt lower (a wider 14 pt gap looked detached, owner 2026-12-22), shows whenever they do, and never lights up: it changes nothing on the TV. A tap saves
