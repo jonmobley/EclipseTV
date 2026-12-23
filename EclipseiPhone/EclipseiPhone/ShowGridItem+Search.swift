@@ -67,6 +67,7 @@ extension LibraryGridViewController {
         guard query != showSearchQuery else { return }
         let wasSearching = isSearchingShow
         showSearchQuery = query
+        endLiveFilter()
         guard isShowMode, wasSearching || isSearchingShow else { return }
         reloadLibraryGrid()
     }

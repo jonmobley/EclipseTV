@@ -27,6 +27,8 @@ extension LibraryGridViewController {
     /// gets a last pass that owns it outright. Visible cells only, and each one is a
     /// single layer write, so this is cheap enough to run on every reload.
     func syncVisibleShowTileLiveStrokes() {
+        // First: it may change which cards the grid holds. Also hides it on Home.
+        syncLiveFilter()
         guard isShowMode, let showsSection = sectionIndex(for: .shows) else { return }
         let items = openShowGridItems
         for path in collectionView.indexPathsForVisibleItems
@@ -47,7 +49,7 @@ extension LibraryGridViewController {
     /// refuses the stroke even when it is the resolved program, so reconciliation
     /// has to refuse it too — otherwise this pass would paint a tile red that a
     /// reload immediately paints back.
-    private func carriesLiveStroke(_ item: ShowGridItem) -> Bool {
+    func carriesLiveStroke(_ item: ShowGridItem) -> Bool {
         guard isShowGridItemLive(item) else { return false }
         if case .media(let media) = item, media.isAvailable == false { return false }
         return true

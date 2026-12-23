@@ -132,7 +132,14 @@ final class LibraryGridViewController: UIViewController {
 
     /// Open Show id while in Show mode; `nil` means Home (Recent ribbon).
     var openShowId: UUID? {
-        didSet { syncStatusBanner.isOnHome = openShowId == nil }
+        didSet {
+            syncStatusBanner.isOnHome = openShowId == nil
+            if openShowId != oldValue {
+                liveFilter = nil
+                liveCardIds = []
+                liveFilterButton.isHidden = true
+            }
+        }
     }
     /// Set while the output is taking the open Show's own screen size, so the
     /// settings notice that posts is not read as the user picking a size.
@@ -149,6 +156,14 @@ final class LibraryGridViewController: UIViewController {
     /// Text the open Show's cards are filtered by (the home screen's search field).
     /// Arranging works on the whole Show, so it ends the search first.
     var showSearchQuery = ""
+    /// Set while the grid shows only live cards (the "N Live" button).
+    var liveFilter: LiveCardFilter?
+    /// Surface ids drawn as live, as of the last stroke pass.
+    var liveCardIds: [String] = []
+    /// Where the only live card sits in the grid, when there is just one.
+    var loneLiveCardIndex: Int?
+    let liveFilterButton = LibraryGridViewController.makeLiveFilterButton()
+    var liveFilterTopConstraint: NSLayoutConstraint?
     /// Called when the grid itself ends the search (arranging began).
     var onShowSearchEnded: (() -> Void)?
     var isSearchingShow: Bool {
@@ -260,7 +275,11 @@ final class LibraryGridViewController: UIViewController {
     /// (unless arranging). While searching, only the cards whose name matches.
     var openShowGridItems: [ShowGridItem] {
         guard isShowMode else { return [] }
-        let surface = openShowSurfaceIds.compactMap { showGridItem(forSurfaceId: $0) }
+        if let liveFilter {
+            return openShowSurfaceIds.filter { liveFilter.cardIds.contains($0) }
+                .compactMap { showGridItem(forSurfaceId: $0) }
+        }
+        let surface = allShowItems
         if isSearchingShow {
             return surface.filter { matchesShowSearch($0) }
         }
@@ -268,6 +287,12 @@ final class LibraryGridViewController: UIViewController {
             return surface + [.add]
         }
         return surface
+    }
+
+    /// Every card of the open Show, whatever the grid is filtered to. What plays
+    /// next, and anything else that isn't about tiles on screen, reads this.
+    var allShowItems: [ShowGridItem] {
+        openShowSurfaceIds.compactMap { showGridItem(forSurfaceId: $0) }
     }
 
     /// Surface cells that can be dragged while arranging (excludes Add).
@@ -713,6 +738,8 @@ final class LibraryGridViewController: UIViewController {
             bottomChromeBottom
         ])
         installChromeLayout()
+        installLiveFilterButton()
+        liveFilterButton.addTarget(self, action: #selector(toggleLiveFilter), for: .touchUpInside)
         installForeignLivePreview()
         updateHeroVisibility()
         applyLayoutMode()

@@ -732,3 +732,9 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   its own `ShowCoverGradient` colours and a Show icon, like its Recent tile; a cover that loads late is repainted through
   the thumbnail pin path (`thumbnailPinId` answers for `.hero` on Home). Before, the big card was a blank grey panel.
   Seen on the iPad simulator.
+- "N Live" button on a Show's grid (iPhone/iPad, 2026-12-23, `LibraryGridViewController+LiveFilter`): a floating pill
+  that appears with two or more live (blue) cards, or one scrolled out of view; a tap filters the grid to live cards.
+  A card turned off stays until the filter ends. It ends on a second tap, Arrange, Select, search, a card being added,
+  or leaving the Show. It floats without reserving space until filtering, so cards never move under a finger.
+  `openShowGridItems` is what the grid shows (filtered); anything about the Show itself, such as what plays after a
+  video or countdown, must read `allShowItems`.

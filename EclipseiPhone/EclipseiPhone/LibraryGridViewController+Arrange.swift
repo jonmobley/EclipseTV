@@ -22,7 +22,8 @@ extension LibraryGridViewController {
         guard isShowMode, openShowMovableCount >= 2, !isArranging else { return }
         // Positions while arranging are positions in the whole Show, so a filtered
         // grid would save the wrong order.
-        guard !(preservingGesture && isSearchingShow) else { return }
+        guard !(preservingGesture && (isSearchingShow || isFilteringLive)) else { return }
+        endLiveFilter()
         if isSearchingShow {
             setShowSearchQuery("")
             onShowSearchEnded?()
@@ -34,6 +35,7 @@ extension LibraryGridViewController {
         // the collection view count disagrees with `openShowGridItems`.
         let mustReload = showsShowAddTile || !preservingGesture
         isArranging = true
+        liveFilterButton.isHidden = true
         arrangeStartSurface = openShowSurfaceIds
         reorderGesture.minimumPressDuration = 0.15
         if mustReload {

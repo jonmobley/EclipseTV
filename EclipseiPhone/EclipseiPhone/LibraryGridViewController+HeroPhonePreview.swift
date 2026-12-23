@@ -109,7 +109,7 @@ extension LibraryGridViewController {
     func applyHeroPhonePreviewHeaderIfNeeded() -> Bool {
         guard let previewed = heroPhonePreview else { return false }
         guard let key = previewed.selectionId,
-              let item = openShowGridItems.first(where: { $0.selectionId == key }) else {
+              let item = allShowItems.first(where: { $0.selectionId == key }) else {
             heroPhonePreview = nil
             return false
         }

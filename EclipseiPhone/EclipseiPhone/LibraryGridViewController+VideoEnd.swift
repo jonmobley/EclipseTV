@@ -51,7 +51,7 @@ extension LibraryGridViewController {
 
     /// Same ending as a countdown's Next: blank output when the Show runs out.
     private func presentNextAfterVideo(videoId: String) {
-        guard let next = Self.itemAfterVideo(videoId, in: openShowGridItems) else {
+        guard let next = Self.itemAfterVideo(videoId, in: allShowItems) else {
             presentBlackAfterCountdown()
             return
         }
