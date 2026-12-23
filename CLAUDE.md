@@ -732,3 +732,8 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   its own `ShowCoverGradient` colours and a Show icon, like its Recent tile; a cover that loads late is repainted through
   the thumbnail pin path (`thumbnailPinId` answers for `.hero` on Home). Before, the big card was a blank grey panel.
   Seen on the iPad simulator.
+- Scrolling inside a page's own panels (2026-12-23, `EclipseWebScrollSync`): many sites keep the page still and scroll a
+  panel inside it, which `WebViewportMirror` (the page's scroll view only) never sees, so the TV stayed at the top.
+  The phone page reports the panel (CSS selector + 0…1 fractions) and the TV page scrolls the same one. Frames inside a
+  page are not covered, and the hero preview does not scroll panels. While the browser turns to the Display Mode's
+  orientation only its buttons are hidden, never the page (hiding it showed about a second of black).

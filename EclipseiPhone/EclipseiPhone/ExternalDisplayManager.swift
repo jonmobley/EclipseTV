@@ -1114,6 +1114,11 @@ final class ExternalDisplayManager {
         presentationVC?.scrollWebToTop()
     }
 
+    /// Moves the same scrolling panel on the AirPlay page as on the phone.
+    func syncWebScroll(_ event: EclipseWebScrollSync.Event) {
+        presentationVC?.applyWebScrollSync(event)
+    }
+
     /// Mirrors an HTML5 media play/pause/seek event onto the AirPlay WebView.
     func syncWebMedia(_ event: EclipseWebMediaSync.Event) {
         presentationVC?.applyWebMediaSync(event)
