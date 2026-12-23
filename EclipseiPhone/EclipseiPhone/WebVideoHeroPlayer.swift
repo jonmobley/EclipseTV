@@ -17,7 +17,7 @@ final class WebVideoHeroPlayer: NSObject, WKScriptMessageHandler {
 
     let link: WebVideoLink
     /// Non-interactive surface; the hero's own transport drives it.
-    let webView: WKWebView
+    private(set) var webView: WKWebView!
     private(set) var playbackState = PlaybackState()
     /// Called on every playback report from the page.
     var onPlaybackChange: (() -> Void)?
@@ -27,12 +27,10 @@ final class WebVideoHeroPlayer: NSObject, WKScriptMessageHandler {
         guard let html = WebVideoShellHTML.document(for: link, fill: fill),
               let base = link.shellBaseURL else { return nil }
         self.link = link
-        let config = EclipseWebKit.makeConfiguration()
-        webView = WKWebView(frame: .zero, configuration: config)
+        // `self` can't be a handler before `super.init`, so the view comes after.
         super.init()
-        config.userContentController.add(
-            WeakScriptMessageHandler(delegate: self),
-            name: WebVideoPlayerBridge.messageName
+        webView = WKWebView(
+            frame: .zero, configuration: WebVideoPlayerBridge.makeConfiguration(handler: self)
         )
         EclipseWebKit.applyDesktopSite(to: webView)
         webView.scrollView.isScrollEnabled = false

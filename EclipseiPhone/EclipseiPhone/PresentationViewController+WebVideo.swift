@@ -27,6 +27,9 @@ extension PresentationViewController: WKScriptMessageHandler {
             teardownWebKeepingContainerVisible()
         }
 
+        // The transition already loaded this video and it is playing: loading it
+        // again restarted the player mid-start and it often stayed stopped.
+        let isAlreadyLoaded = incomingWebView != nil && incomingWebVideoLink == link
         webContainer.isHidden = false
         if let adoptURL = link.embedURL ?? link.shellBaseURL {
             adoptIncomingWebView(loadedWith: adoptURL)
@@ -40,9 +43,10 @@ extension PresentationViewController: WKScriptMessageHandler {
               ),
               let base = link.shellBaseURL else { return }
         webRequestedURL = link.embedURL ?? base
+        configureAudioSession(muted: false)
+        guard !isAlreadyLoaded else { return }
         webVideoPlaybackState = PlaybackState()
         view.loadHTMLString(html, baseURL: base)
-        configureAudioSession(muted: false)
     }
 
     /// Switches the live embed between Fit and Fill in place.
@@ -130,12 +134,7 @@ extension PresentationViewController: WKScriptMessageHandler {
     private func ensureWebVideoView() -> WKWebView {
         if let webView, webVideoLink != nil { return webView }
 
-        let config = EclipseWebKit.makeConfiguration()
-        let proxy = WeakScriptMessageHandler(delegate: self)
-        config.userContentController.add(
-            proxy, name: WebVideoPlayerBridge.messageName
-        )
-
+        let config = WebVideoPlayerBridge.makeConfiguration(handler: self)
         let view = WKWebView(frame: .zero, configuration: config)
         EclipseWebKit.applyDesktopSite(to: view)
         view.navigationDelegate = self

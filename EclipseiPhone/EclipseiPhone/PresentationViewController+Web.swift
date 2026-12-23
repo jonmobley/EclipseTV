@@ -80,6 +80,7 @@ extension PresentationViewController: WKNavigationDelegate {
     func adoptIncomingWebView(loadedWith url: URL) {
         guard let incoming = incomingWebView else { return }
         incomingWebView = nil
+        incomingWebVideoLink = nil
         incomingWebNavigation = nil
         if let old = webView, old !== incoming {
             old.stopLoading()
@@ -106,6 +107,7 @@ extension PresentationViewController: WKNavigationDelegate {
     func discardIncomingWebView() {
         guard let incoming = incomingWebView else { return }
         incomingWebView = nil
+        incomingWebVideoLink = nil
         incomingWebNavigation = nil
         if incoming === webView {
             incoming.removeFromSuperview()

@@ -7,6 +7,7 @@
 
 import Testing
 import UIKit
+import WebKit
 @testable import EclipseiPhone
 
 @MainActor
@@ -45,6 +46,18 @@ struct WebVideoPlaybackTests {
         let fill = try #require(WebVideoShellHTML.document(for: link, fill: true))
         #expect(fit.contains("<body class=\"\">"))
         #expect(fill.contains("<body class=\"fill\">"))
+    }
+
+    // MARK: - Player chrome
+
+    /// The script must reach YouTube's own frame, which is not the main one.
+    @Test func videoWebViewsHideYouTubesOwnControlsInEveryFrame() throws {
+        let player = try #require(WebVideoHeroPlayer(link: link, fill: false))
+        let scripts = player.webView.configuration.userContentController.userScripts
+        let hide = try #require(scripts.first {
+            $0.source == WebVideoShellHTML.hidePlayerChromeJavaScript
+        })
+        #expect(!hide.isForMainFrameOnly)
     }
 
     // MARK: - Hero

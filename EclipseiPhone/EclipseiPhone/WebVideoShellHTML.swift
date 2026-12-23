@@ -27,6 +27,26 @@ enum WebVideoShellHTML {
         }
     }
 
+    /// Keeps YouTube's own title, logo, play / pause buttons and dimming off the
+    /// picture. `controls: 0` no longer does it, and they are drawn inside
+    /// YouTube's frame, so this runs as a user script in every frame. Eclipse's
+    /// transport is the only control, and nothing on the page can be touched.
+    static let hidePlayerChromeJavaScript = """
+    (function() {
+      if (!/(^|\\.)youtube(-nocookie)?\\.com$/.test(location.hostname)) { return; }
+      var style = document.createElement('style');
+      style.textContent = [
+        '.ytPlayerControlsContainerHost', '.new-controls', '.player-controls-content',
+        '.fullscreen-action-menu', '.fullscreen-controls',
+        '.ytp-chrome-top', '.ytp-chrome-bottom', '.ytp-gradient-top',
+        '.ytp-gradient-bottom', '.ytp-watermark', '.ytp-large-play-button',
+        '.ytp-bezel', '.ytp-bezel-text-wrapper', '.ytp-spinner', '.ytp-pause-overlay',
+        '.ytp-ce-element', '.ytp-cards-button', '.iv-branding', '.html5-endscreen'
+      ].join(',') + '{display:none !important}';
+      (document.head || document.documentElement).appendChild(style);
+    })();
+    """
+
     /// Fill: the player keeps the video's shape (16:9 unless the page learns
     /// otherwise) and grows past the screen until no bars are left.
     private static let fitCSS = """
@@ -70,6 +90,10 @@ enum WebVideoShellHTML {
         document.head.appendChild(tag);
 
         var player = null;
+        // What Eclipse last asked for, and how long after a scrub a player that
+        // stops by itself is started again.
+        var wantsPlay = true;
+        var resumeUntil = 0;
 
         function post(action, code) {
           try {
@@ -124,7 +148,9 @@ enum WebVideoShellHTML {
             },
             events: {
               onError: function(e) { post('error', e.data); },
-              onReady: function() {
+              onReady: function(e) {
+                // `autoplay` alone is sometimes ignored; asking is not.
+                e.target.playVideo();
                 captionsOff();
                 post('ready');
                 setInterval(function() {
@@ -136,6 +162,11 @@ enum WebVideoShellHTML {
               },
               onApiChange: function() { captionsOff(); },
               onStateChange: function(e) {
+                // Seeking can leave YouTube unstarted (-1), paused (2) or cued (5).
+                if (wantsPlay && Date.now() < resumeUntil
+                    && (e.data === -1 || e.data === 2 || e.data === 5)) {
+                  e.target.playVideo();
+                }
                 if (e.data === 1) { captionsOff(); }
                 var map = { '-1': 'unstarted', 0: 'ended', 1: 'play',
                   2: 'pause', 3: 'buffering', 5: 'cued' };
@@ -147,10 +178,22 @@ enum WebVideoShellHTML {
         window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
 
         window.__eclipseWebVideo = {
-          play: function() { try { player && player.playVideo(); } catch (e) {} },
-          pause: function() { try { player && player.pauseVideo(); } catch (e) {} },
+          play: function() {
+            wantsPlay = true;
+            try { player && player.playVideo(); } catch (e) {}
+          },
+          pause: function() {
+            wantsPlay = false;
+            try { player && player.pauseVideo(); } catch (e) {}
+          },
           seek: function(t) {
-            try { player && player.seekTo(t, true); } catch (e) {}
+            try {
+              if (!player) { return; }
+              // A scrub must not leave a playing video stopped.
+              resumeUntil = Date.now() + 8000;
+              player.seekTo(t, true);
+              if (wantsPlay) { player.playVideo(); }
+            } catch (e) {}
           },
           mute: function(m) {
             try {
