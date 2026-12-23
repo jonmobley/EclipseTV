@@ -5,8 +5,8 @@
 //  Copyright © 2026 Moxie LLC. All rights reserved.
 //
 //  Description: Field editor for a template card: a live preview, one text
-//               field per template field, look, position, and (for
-//               announcements) remove-after.
+//               field per template field, the template's layout options,
+//               look, position, and (for text cards) remove-after.
 //  Thread Safety: Main thread only - SwiftUI view.
 //
 
@@ -37,11 +37,15 @@ struct TemplateEditorView: View {
                 TextField("Name", text: $draft.name)
                     .textInputAutocapitalization(.words)
             }
-            Section("Text") {
-                ForEach(draft.descriptor.fields) { field in
+            if draft.startingKind.isTwoTeamBoard {
+                countSection
+            }
+            Section(draft.startingKind.isTwoTeamBoard ? "Teams" : "Text") {
+                ForEach(draft.textFields) { field in
                     fieldRow(field)
                 }
             }
+            layoutOptionsSection
             appearanceSection
             if draft.supportsAutoRemove {
                 autoRemoveSection
@@ -93,13 +97,13 @@ struct TemplateEditorView: View {
                 )
             }
         } footer: {
-            Text("Takes the announcement off the screen after the time you choose.")
+            Text("Takes the card off the screen after the time you choose.")
         }
     }
 
     // MARK: - Rows
 
-    private func fieldRow(_ field: OverlayCardField) -> some View {
+    func fieldRow(_ field: OverlayCardField) -> some View {
         let binding = Binding(
             get: { draft.fields[field.key] ?? "" },
             set: { draft.fields[field.key] = $0 }

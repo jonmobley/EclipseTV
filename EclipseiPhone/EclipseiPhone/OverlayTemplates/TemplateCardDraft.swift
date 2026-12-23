@@ -5,7 +5,7 @@
 //  Copyright © 2026 Moxie LLC. All rights reserved.
 //
 //  Description: Editable state behind the template field editor: fields,
-//               look, position, and announcement auto-remove, turned into an
+//               look, position, layout options and auto-remove, turned into an
 //               `OverlayCardConfig` the same way the Mac editor does.
 //  Thread Safety: Value type - no shared mutable state.
 //
@@ -38,18 +38,23 @@ struct TemplateCardDraft: Equatable {
 
     // MARK: - Constants
 
-    /// Announcement auto-remove defaults (same as the Mac).
+    /// Auto-remove defaults (same as the Mac).
     static let defaultAutoRemoveSeconds = 15
     static let autoRemoveRange = 3...300
 
     // MARK: - Properties
 
-    let template: OverlayCardTemplate.Kind
+    /// The kind the draft began as; ``template`` is what it saves as.
+    let startingKind: OverlayCardTemplate.Kind
     var name: String
     var fields: [String: String]
     var corner: OverlayCorner
     var placement: OverlayCardPlacement?
     var style: OverlayCardStyle
+    /// Name cards only: whether the role sits on a band in the accent color.
+    var roleOnBand: Bool
+    /// What a two-team board shows; ignored by every other card.
+    private(set) var boardOptions: TwoTeamBoardOptions
     var autoRemoveEnabled: Bool
     var autoRemoveSeconds: Int
     /// Carried through untouched so a Mac AI-made card keeps its flag.
@@ -59,13 +64,15 @@ struct TemplateCardDraft: Equatable {
 
     /// A fresh draft for `kind` with empty fields and the template's defaults.
     init(newCardOf kind: OverlayCardTemplateKind) {
-        let descriptor = OverlayCardTemplate.descriptor(for: kind)
-        template = kind
+        let descriptor = OverlayCardTemplate.editorDescriptor(for: kind)
+        startingKind = kind
         name = descriptor.displayName
         fields = Dictionary(uniqueKeysWithValues: descriptor.fields.map { ($0.key, "") })
         corner = kind.preferredCorner
         placement = OverlayCardTemplate.defaultPlacement(for: kind)
         style = descriptor.defaultStyle
+        roleOnBand = kind == .lowerThirdBanner
+        boardOptions = TwoTeamBoardOptions(kind: kind, fields: [:])
         autoRemoveEnabled = false
         autoRemoveSeconds = Self.defaultAutoRemoveSeconds
         madeByAI = nil
@@ -74,12 +81,14 @@ struct TemplateCardDraft: Equatable {
     /// A draft seeded from an existing card.
     init(editing card: ShowTemplateCard) {
         let config = card.config
-        template = config.template
+        startingKind = config.template
         name = card.name
         fields = config.fields
         corner = config.corner
         placement = config.placement
         style = config.resolvedStyle
+        roleOnBand = config.template == .lowerThirdBanner
+        boardOptions = TwoTeamBoardOptions(kind: config.template, fields: config.fields)
         autoRemoveEnabled = config.autoRemoveAfterSeconds != nil
         autoRemoveSeconds = config.autoRemoveAfterSeconds ?? Self.defaultAutoRemoveSeconds
         madeByAI = config.madeByAI
@@ -87,11 +96,31 @@ struct TemplateCardDraft: Equatable {
 
     // MARK: - Derived
 
-    /// The template descriptor (fields, display name).
-    var descriptor: OverlayCardTemplate { OverlayCardTemplate.descriptor(for: template) }
+    /// The kind the draft saves as: name cards and two-team boards follow
+    /// their options, everything else keeps its kind.
+    var template: OverlayCardTemplate.Kind {
+        if startingKind.isNameCard { return roleOnBand ? .lowerThirdBanner : .lowerThirdSpeaker }
+        if startingKind.isTwoTeamBoard { return boardOptions.kind }
+        return startingKind
+    }
+
+    /// The gallery template this editor belongs to (its name and icon).
+    var descriptor: OverlayCardTemplate {
+        OverlayCardTemplate.editorDescriptor(for: startingKind)
+    }
+
+    /// The text rows to show. A board's period and clock are left out: they
+    /// sit under their own switches.
+    var textFields: [OverlayCardField] {
+        guard startingKind.isTwoTeamBoard else { return descriptor.fields }
+        typealias Key = OverlayCardTemplate.ScoreboardKey
+        return OverlayCardTemplate.descriptor(for: template).fields.filter {
+            $0.key != Key.period && $0.key != Key.clock
+        }
+    }
 
     /// Whether this template offers "remove after".
-    var supportsAutoRemove: Bool { template == .announcement }
+    var supportsAutoRemove: Bool { template.supportsAutoRemove }
 
     /// Add / Save is enabled once the first field has text (Mac rule).
     var canCommit: Bool {
@@ -103,7 +132,7 @@ struct TemplateCardDraft: Equatable {
     var config: OverlayCardConfig {
         OverlayCardConfig(
             template: template,
-            fields: fields,
+            fields: startingKind.isTwoTeamBoard ? boardOptions.normalized(fields) : fields,
             corner: corner,
             style: style,
             placement: placement,
@@ -117,6 +146,33 @@ struct TemplateCardDraft: Equatable {
 
     /// The look whose palette the style currently matches, if any.
     var look: OverlayCardLook? { OverlayCardLook.matching(style) }
+
+    // MARK: - Layout Options
+
+    /// Changes what a two-team board shows, filling in starting text for a
+    /// part that was just switched on.
+    mutating func setBoardOptions(_ options: TwoTeamBoardOptions) {
+        fields = options.preparing(fields, from: boardOptions)
+        boardOptions = options
+    }
+
+    /// The icon beside a text card's words, or nil when it shows none.
+    var icon: TextCardOptions.Icon? {
+        guard style.showsIcon else { return nil }
+        return TextCardOptions.icon(config) ?? TextCardOptions.Icon(rawValue: descriptor.cardIcon)
+    }
+
+    /// Picks the icon; nil hides it.
+    mutating func setIcon(_ icon: TextCardOptions.Icon?) {
+        style.showsIcon = icon != nil
+        if let icon { fields[TextCardOptions.iconKey] = icon.rawValue }
+    }
+
+    /// Whether a text card's small line sits above the big one.
+    var smallLineAbove: Bool {
+        get { TextCardOptions.smallLineIsAbove(config) }
+        set { fields[TextCardOptions.smallLineKey] = newValue ? TextCardOptions.above : nil }
+    }
 
     // MARK: - Position
 

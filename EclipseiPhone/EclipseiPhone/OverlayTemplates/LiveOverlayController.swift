@@ -6,7 +6,7 @@
 //
 //  Description: Which template cards and media overlays are layered on top of
 //               the live picture right now, in draw order, plus Blackout and
-//               announcement auto-remove. Drives the overlay layer on the
+//               text card auto-remove. Drives the overlay layer on the
 //               external display and on the phone's live preview.
 //  Thread Safety: Main actor only.
 //
@@ -181,13 +181,13 @@ final class LiveOverlayController: ObservableObject {
         NotificationCenter.default.post(name: Self.didChangeNotification, object: self)
     }
 
-    /// Announcement cards with "remove after" leave output on their own.
+    /// Text cards with "remove after" leave output on their own.
     private func syncAutoRemove(cardId: UUID, isOn: Bool) {
         autoRemoveWork[cardId]?.cancel()
         autoRemoveWork[cardId] = nil
         guard isOn,
               let config = TemplateCardStore.shared.card(id: cardId)?.config,
-              config.template == .announcement,
+              config.template.supportsAutoRemove,
               let seconds = config.autoRemoveAfterSeconds, seconds > 0
         else { return }
         let work = DispatchWorkItem { [weak self] in

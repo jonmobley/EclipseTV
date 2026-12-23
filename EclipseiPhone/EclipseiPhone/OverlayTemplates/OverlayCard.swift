@@ -135,8 +135,8 @@ struct OverlayCardConfig: Codable, Equatable {
     /// Free-placement geometry. When nil the card docks to `corner`; once the
     /// operator drags/resizes it on the preview this holds the exact position.
     var placement: OverlayCardPlacement?
-    /// Seconds after going live before the card auto-dismisses. Announcement
-    /// templates only; `nil` means stay live until manually removed. Optional
+    /// Seconds after going live before the card auto-dismisses. Plain text
+    /// cards only; `nil` means stay live until manually removed. Optional
     /// so cards saved before auto-remove existed still decode.
     var autoRemoveAfterSeconds: Int?
     /// True when the Create page's AI wrote the card. Optional so older
@@ -175,13 +175,22 @@ struct OverlayCardConfig: Codable, Equatable {
     }
 
     /// SF Symbol shown on the left of the card.
-    var cardIcon: String { descriptor.cardIcon }
+    var cardIcon: String { TextCardOptions.icon(self)?.rawValue ?? descriptor.cardIcon }
 
     /// Bold primary line, derived from the entered fields.
     var resolvedTitle: String { descriptor.title(fields) }
 
     /// Optional secondary line, derived from the entered fields.
     var resolvedSubtitle: String? { descriptor.subtitle(fields) }
+
+    /// The standard card's text: a small label above, the big line, and a
+    /// small line below (never both small lines).
+    var standardCardLines: (eyebrow: String?, big: String, below: String?) {
+        guard let second = resolvedSubtitle else { return (nil, resolvedTitle, nil) }
+        if template.showsTitleAsEyebrow { return (resolvedTitle, second, nil) }
+        if TextCardOptions.smallLineIsAbove(self) { return (second, resolvedTitle, nil) }
+        return (nil, resolvedTitle, second)
+    }
 
     /// Copy with secure field values replaced by bullets (e.g. Wi-Fi password).
     ///
@@ -261,7 +270,8 @@ struct OverlayCardTemplate: Identifiable {
 
     // MARK: - Registry
 
-    /// Every available template, in Add-menu order. Descriptors live in the
+    /// Every template a saved card can have; ``gallery`` is the shorter list
+    /// offered for new cards. Descriptors live in the
     /// `OverlayCardTemplates+*` extension files, grouped by category.
     static let all: [OverlayCardTemplate] = [
         wifi, qrCode, announcement,

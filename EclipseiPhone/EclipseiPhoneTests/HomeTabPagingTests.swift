@@ -195,7 +195,7 @@ struct HomeHeaderBarTabStripTests {
         bar.showsTabStrip = true
         bar.setTabPage(.library)
         bar.layoutIfNeeded()
-        let search = bar.firstDescendant(label: "Search")
+        let search = bar.firstDescendant(identifier: "home.search.button")
         let home = bar.firstDescendant(identifier: HomeTab.home.accessibilityIdentifier)
         let searchFrame = search.map { bar.convert($0.bounds, from: $0) } ?? .null
         let homeFrame = home.map { bar.convert($0.bounds, from: $0) } ?? .null
@@ -221,7 +221,7 @@ struct HomeHeaderBarTabStripTests {
     @Test func eachPageShowsItsOwnControls() {
         let bar = HomeHeaderBar(frame: CGRect(x: 0, y: 0, width: 390, height: 90))
         bar.showsTabStrip = true
-        let search = bar.firstDescendant(label: "Search")
+        let search = bar.firstDescendant(identifier: "home.search.button")
         let addMusic = bar.firstDescendant(label: "Add Music")
         let newShow = bar.firstDescendant(label: "New Show")
         let addLibrary = bar.firstDescendant(label: "Add to Library")
@@ -312,7 +312,7 @@ struct HomeHeaderBarTabStripTests {
         let bar = HomeHeaderBar(frame: CGRect(x: 0, y: 0, width: 390, height: 138))
         bar.showsTabStrip = true
         bar.setTabPage(.library)
-        let search = bar.firstDescendant(label: "Search")
+        let search = bar.firstDescendant(identifier: "home.search.button")
         var typed: [String] = []
         bar.onSearchTextChanged = { typed.append($0) }
         bar.beginSearch(placeholder: "Search Library")

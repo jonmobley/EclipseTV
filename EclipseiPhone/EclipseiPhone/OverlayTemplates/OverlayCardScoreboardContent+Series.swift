@@ -32,15 +32,8 @@ extension OverlayCardScoreboardContent {
                     .padding(.bottom, OverlayCardTheme.Space.lineGap * scale)
             }
             HStack(spacing: Metric.teamSpacing * scale) {
-                seriesColumn(
-                    name: home, wins: homeWins, scoreKey: key.homeWins,
-                    alignment: .trailing
-                )
-                scoreDivider
-                seriesColumn(
-                    name: away, wins: awayWins, scoreKey: key.awayWins,
-                    alignment: .leading
-                )
+                seriesColumn(name: home, wins: homeWins, scoreKey: key.homeWins, slot: 1)
+                seriesColumn(name: away, wins: awayWins, scoreKey: key.awayWins, slot: 2)
             }
         }
     }
@@ -49,15 +42,16 @@ extension OverlayCardScoreboardContent {
         name: String,
         wins: Int,
         scoreKey: String,
-        alignment: HorizontalAlignment
+        slot: Int
     ) -> some View {
-        VStack(alignment: alignment, spacing: 0) {
-            boardLabel(name)
+        VStack(spacing: 0) {
+            boardLabel(name, color: teamNameColor(slot: slot))
             scoreValue(
                 wins,
                 key: scoreKey,
                 fontSize: TypeScale.display(for: style) * scale
             )
+            .padding(.horizontal, Metric.stepperReserve * scale)
             Text("Wins")
                 .font(.system(
                     size: TypeScale.label(for: style) * scale,
@@ -67,9 +61,6 @@ extension OverlayCardScoreboardContent {
                 .foregroundColor(labelColor(style.subtitleColor.color))
                 .allowsHitTesting(false)
         }
-        .frame(minWidth: Metric.minTeamWidth * scale, alignment: Alignment(
-            horizontal: alignment,
-            vertical: .center
-        ))
+        .frame(minWidth: Metric.minTeamWidth * scale)
     }
 }
