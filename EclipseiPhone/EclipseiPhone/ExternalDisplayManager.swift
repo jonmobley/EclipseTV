@@ -61,7 +61,9 @@ final class ExternalDisplayManager {
     static let prompterDidEndNotification = Notification.Name("ExternalDisplayManager.prompterDidEnd")
 
     /// Whether an external display scene is attached and showing app content.
-    private(set) var isConnected = false
+    private(set) var isConnected = false {
+        didSet { holdMicWhileCameraOnScreen() }
+    }
 
     /// True when an external scene is connected, or (iOS 27+) when the scene
     /// accessory reports a display is available before the scene attaches.
@@ -71,7 +73,10 @@ final class ExternalDisplayManager {
 
     /// Active overlay (camera, web, or PDF), if any.
     private(set) var overlaySource: OverlaySource? {
-        didSet { announceCameraLiveIfChanged() }
+        didSet {
+            announceCameraLiveIfChanged()
+            holdMicWhileCameraOnScreen()
+        }
     }
 
     /// Camera overlay is active, but output is temporarily showing a still
@@ -82,6 +87,10 @@ final class ExternalDisplayManager {
 
     /// Last `isCameraLive` value that was announced.
     private var announcedCameraLive = false
+
+    private func holdMicWhileCameraOnScreen() {
+        CameraManager.shared.setCameraOnExternalScreen(isConnected && isCameraModeActive)
+    }
 
     /// Posts `cameraLiveDidChangeNotification` when `isCameraLive` really flips.
     /// Going live with the camera posts no `didChangeNotification` (that one is

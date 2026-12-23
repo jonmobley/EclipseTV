@@ -111,7 +111,7 @@ final class CameraLiveViewController: UIViewController {
 
     /// Top-right gear — Recording and Frames.
     let settingsButton = UIButton(type: .system)
-    /// Left of the gear: saves the camera + its current frame as a Show preset.
+    /// Beside Back: saves the camera + its current frame as a Show preset.
     let savePresetButton = UIButton(type: .system)
 
     /// Shared diameter for Settings / Flip circular controls.
@@ -131,8 +131,8 @@ final class CameraLiveViewController: UIViewController {
     let photoButton = UIButton(type: .custom)
     /// Switches between the back and front cameras.
     let flipButton = UIButton(type: .system)
-    /// Opens the frame library to choose which overlays appear on the ribbon.
-    let frameButton = UIButton(type: .system)
+    /// Header +: adds a frame or picture, and opens the list of all of them.
+    let addButton = UIButton(type: .system)
     /// Overlay-frame thumbnails beside the stills ribbon. Tap makes a frame live.
     let frameRibbonView: UICollectionView = {
         let layout = UICollectionViewFlowLayout()
@@ -253,6 +253,7 @@ final class CameraLiveViewController: UIViewController {
         setupFrameOverlay()
         setupSettingsButton()
         setupSavePresetButton()
+        setupAddButton()
 
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
         stageView.addGestureRecognizer(pinch)

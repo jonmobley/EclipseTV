@@ -486,6 +486,7 @@ final class PresentationViewController: UIViewController {
         // Connect / foreground re-entry used to cancel the in-flight first paint.
         if pendingTransitionSource == source, isTransitionInFlight { return }
         if shouldSkipScreensaverReshow(source) { return }
+        if shouldSkipCameraReshow(source) { return }
         performContentTransition(to: source)
     }
 
@@ -497,20 +498,29 @@ final class PresentationViewController: UIViewController {
         return false
     }
 
-    /// Installs `source`, skipping the rebuild when the same web page is already live.
+    /// The live camera is already on the primary surface. A transition to it again
+    /// covers the feed with a still (black if there is none yet), so the TV blinks.
+    func shouldSkipCameraReshow(_ source: PresentationSource) -> Bool {
+        guard source.content == .camera, !isTransitionInFlight else { return false }
+        return presentedSource == source && !cameraContainer.isHidden
+    }
+
+    /// Installs `source`, skipping the rebuild when it is already on screen.
     ///
-    /// Re-assertion runs on every scene reconnect, foreground, and Display Mode rotation,
-    /// and `show(_:)` always runs a transition. For a web page that is already on the
-    /// primary surface that is pointless churn (the hidden-primary reuse in
-    /// `installIncomingWeb` only applies when the page is *not* currently showing).
-    /// Other content is only skipped at the cost of correctness — video in particular
-    /// relies on the rebuild to resume after a background — so the shortcut is
-    /// deliberately limited to web.
+    /// Re-assertion runs on every scene reconnect, foreground, and Display Mode rotation
+    /// (and as pages open and close over the app), and `show(_:)` runs a transition
+    /// that can blink black. Web pages, PDFs, stills and the camera that are already on
+    /// the primary surface are left alone. Video relies on the rebuild to resume after
+    /// a background, so it is not skipped.
     func showIfNeeded(_ source: PresentationSource) {
         if pendingTransitionSource == source { return }
         switch source.content {
-        case .web, .webVideo:
+        case .web, .webVideo, .pdf, .black:
             if presentedSource == source, !isTransitionInFlight { return }
+            show(source)
+        case .image:
+            // A picture that never loaded is tried again.
+            if presentedSource == source, !isTransitionInFlight, imageView.image != nil { return }
             show(source)
         default:
             show(source)

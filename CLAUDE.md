@@ -732,3 +732,11 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   its own `ShowCoverGradient` colours and a Show icon, like its Recent tile; a cover that loads late is repainted through
   the thumbnail pin path (`thumbnailPinId` answers for `.hero` on Home). Before, the big card was a blank grey panel.
   Seen on the iPad simulator.
+- Camera and the TV, no blinking (2026-12-23): changing the running capture session (adding or removing the mic) or
+  re-showing the camera on the TV (a transition covered by a still) blinks the external screen. So
+  `armRecordingAudio` configures only when the movie output or mic is missing, the mic stays on while the camera is on
+  AirPlay / HDMI (`CameraManager.setCameraOnExternalScreen`), and `PresentationViewController` skips re-showing a camera
+  (and, on re-assertion, a still / black / PDF) that is already up. Not yet tried on a real phone with a TV.
+- Camera header + (2026-12-23, owner): the Pictures button by the shutter is gone. Header + (left of the gear) opens the
+  add choices plus "All Pictures…" (the sheet with hide / rename / rotate / delete); Save as Preset moved beside Back.
+  The first card shows the camera icon when it stands for the camera, as the Show's Camera card does.
