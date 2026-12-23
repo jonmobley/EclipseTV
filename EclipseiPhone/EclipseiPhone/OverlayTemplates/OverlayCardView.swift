@@ -89,22 +89,20 @@ struct OverlayCardView: View {
 
     @ViewBuilder
     private var textStack: some View {
-        let eyebrowFirst = config.template.showsTitleAsEyebrow
-        let big = eyebrowFirst ? (config.resolvedSubtitle ?? config.resolvedTitle)
-                               : config.resolvedTitle
+        let lines = config.standardCardLines
         VStack(alignment: style.textAlignment.horizontal, spacing: Space.lineGap * scale) {
-            if eyebrowFirst, config.resolvedSubtitle != nil {
-                OverlayCardEyebrow(text: config.resolvedTitle, style: style, scale: scale)
+            if let eyebrow = lines.eyebrow {
+                OverlayCardEyebrow(text: eyebrow, style: style, scale: scale)
                     .padding(.bottom, (Space.stackGap - Space.lineGap) * scale)
             }
-            Text(big)
+            Text(lines.big)
                 .font(.system(size: style.titleSize * scale,
                               weight: style.titleWeight.weight,
                               design: style.fontDesign.design))
                 .foregroundColor(style.textColor.color)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
-            if !eyebrowFirst, let subtitle = config.resolvedSubtitle {
+            if let subtitle = lines.below {
                 Text(subtitle)
                     .font(.system(size: style.subtitleSize * scale,
                                   weight: .regular, design: style.fontDesign.design))

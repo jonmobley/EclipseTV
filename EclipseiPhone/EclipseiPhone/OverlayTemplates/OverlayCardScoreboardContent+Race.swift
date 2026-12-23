@@ -135,4 +135,20 @@ enum ScoreboardTeamPalette {
     static func color(for index: Int) -> Color {
         colors[(max(1, index) - 1) % colors.count]
     }
+
+    /// The colour picked on the Mac for team slot `slot` of a board.
+    /// - Parameters:
+    ///   - fields: The board's fields.
+    ///   - slot: 1-based team slot.
+    /// - Returns: nil when none is picked or the value is not "RRGGBB".
+    static func pickedColor(_ fields: [String: String], slot: Int) -> Color? {
+        let raw = OverlayCardTemplate.trimmed(
+            fields, OverlayCardTemplate.ScoreboardKey.playerColor(slot)
+        )
+        guard let hex = raw?.replacingOccurrences(of: "#", with: ""),
+              hex.count == 6, hex.allSatisfy(\.isHexDigit),
+              let value = UInt32(hex, radix: 16) else { return nil }
+        func channel(_ shift: UInt32) -> Double { Double(value >> shift & 0xFF) / 255 }
+        return Color(.sRGB, red: channel(16), green: channel(8), blue: channel(0), opacity: 1)
+    }
 }

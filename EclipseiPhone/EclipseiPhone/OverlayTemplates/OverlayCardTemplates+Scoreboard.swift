@@ -30,14 +30,18 @@ extension OverlayCardTemplate {
 
         static func playerName(_ index: Int) -> String { "player\(index)Name" }
         static func playerScore(_ index: Int) -> String { "player\(index)Score" }
+        /// A team's own colour as "RRGGBB" (picked on the Mac); on two-team
+        /// boards 1 is the left team and 2 the right.
+        static func playerColor(_ index: Int) -> String { "player\(index)Color" }
     }
 
     // MARK: - Team vs Team
 
-    /// Classic two-team score bug: names flanking a large score pair.
+    /// The two-team board offered in the gallery. Period, clock and series
+    /// wins are options in its editor (see ``TwoTeamBoardOptions``).
     static let scoreboardVersus = OverlayCardTemplate(
         kind: .scoreboardVersus,
-        displayName: "Team vs Team",
+        displayName: "Scoreboard",
         menuIcon: "sportscourt",
         cardIcon: "sportscourt",
         category: .sports,

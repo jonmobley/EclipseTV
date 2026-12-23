@@ -76,12 +76,13 @@ extension OverlayCardTemplate {
         subtitle: { fields in trimmed(fields, LowerThirdKey.role) }
     )
 
-    // MARK: - Speaker
+    // MARK: - Name & Role
 
-    /// Three-line speaker bug: name, role, and organization.
+    /// The name card offered in the gallery: name, role, and organization
+    /// (an empty line takes no room).
     static let lowerThirdSpeaker = OverlayCardTemplate(
         kind: .lowerThirdSpeaker,
-        displayName: "Speaker",
+        displayName: "Name & Role",
         menuIcon: "person.crop.rectangle",
         cardIcon: "person.fill",
         category: .lowerThirds,

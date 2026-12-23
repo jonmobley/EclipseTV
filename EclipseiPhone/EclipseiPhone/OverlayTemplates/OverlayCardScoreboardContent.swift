@@ -44,6 +44,9 @@ struct OverlayCardScoreboardContent: View {
         static let rowSpacing: CGFloat = 10
         /// Narrowest team column so a short name still balances its score.
         static let minTeamWidth: CGFloat = 160
+        /// Room kept clear each side of a two-team score for its − / +, so
+        /// the buttons of neighbouring teams never meet.
+        static let stepperReserve: CGFloat = 40
         /// Narrowest players board so names and scores do not crowd.
         static let minPlayersWidth: CGFloat = 440
     }
@@ -65,21 +68,22 @@ struct OverlayCardScoreboardContent: View {
                 versusBoard(showsPeriod: true, showsClock: false)
             case .scoreboardClock:
                 versusBoard(showsPeriod: true, showsClock: true)
-            case .scoreboardRace:
-                raceBoard
-            case .scoreboardTiles:
-                tilesBoard
             case .scoreboardSeries:
                 seriesBoard
             case .scoreboardPlayers:
                 playersBoard
+            case .scoreboardRace:
+                raceBoard
+            case .scoreboardTiles:
+                tilesBoard
             default:
                 EmptyView()
             }
         }
         .modifier(PlatePadding(scale: scale))
         .modifier(ScoreboardPlate(
-            style: style, scale: scale, interactionOverlay: interactionOverlay
+            style: style, scale: scale, interactionOverlay: interactionOverlay,
+            showsPlate: OverlayCardTemplate.showsScoreboardPlate(config.fields)
         ))
         .fixedSize()
         // Container must allow hits so flanking buttons work, but clear
@@ -108,29 +112,10 @@ struct OverlayCardScoreboardContent: View {
                 )
             }
             HStack(spacing: Metric.teamSpacing * scale) {
-                teamColumn(
-                    name: home, score: homeScore, scoreKey: Key.homeScore,
-                    alignment: .trailing
-                )
-                scoreDivider
-                teamColumn(
-                    name: away, score: awayScore, scoreKey: Key.awayScore,
-                    alignment: .leading
-                )
+                teamColumn(name: home, score: homeScore, scoreKey: Key.homeScore, slot: 1)
+                teamColumn(name: away, score: awayScore, scoreKey: Key.awayScore, slot: 2)
             }
         }
-    }
-
-    /// Thin dash between the two scores, in the accent so it marks the family.
-    var scoreDivider: some View {
-        Text("–")
-            .font(.system(
-                size: TypeScale.display(for: style) * 0.4 * scale,
-                weight: .semibold,
-                design: style.fontDesign.design
-            ))
-            .foregroundColor(labelColor(style.resolvedAccent.color))
-            .allowsHitTesting(false)
     }
 
     @ViewBuilder
@@ -158,24 +143,30 @@ struct OverlayCardScoreboardContent: View {
         }
     }
 
+    /// One team: its name with the score centred under it.
+    /// - Parameter slot: 1 for the left team, 2 for the right (its colour).
     private func teamColumn(
         name: String,
         score: Int,
         scoreKey: String,
-        alignment: HorizontalAlignment
+        slot: Int
     ) -> some View {
-        VStack(alignment: alignment, spacing: 0) {
-            boardLabel(name)
+        VStack(spacing: 0) {
+            boardLabel(name, color: teamNameColor(slot: slot))
             scoreValue(
                 score,
                 key: scoreKey,
                 fontSize: TypeScale.display(for: style) * scale
             )
+            .padding(.horizontal, Metric.stepperReserve * scale)
         }
-        .frame(minWidth: Metric.minTeamWidth * scale, alignment: Alignment(
-            horizontal: alignment,
-            vertical: .center
-        ))
+        .frame(minWidth: Metric.minTeamWidth * scale)
+    }
+
+    /// The colour picked for a team on the Mac, or the look's accent.
+    func teamNameColor(slot: Int) -> Color {
+        ScoreboardTeamPalette.pickedColor(config.fields, slot: slot)
+            ?? style.resolvedAccent.color
     }
 
     // MARK: - Players Board
@@ -250,8 +241,11 @@ struct OverlayCardScoreboardContent: View {
 
     // MARK: - Shared Pieces
 
-    /// Uppercase accent label (team name, period, board title, series label).
-    func boardLabel(_ text: String) -> some View {
+    /// Uppercase label (team name, period, board title, series label).
+    /// - Parameters:
+    ///   - text: The words to draw.
+    ///   - color: Its colour (the look's accent when nil).
+    func boardLabel(_ text: String, color: Color? = nil) -> some View {
         Text(text.uppercased())
             .font(.system(
                 size: TypeScale.label(for: style) * scale,
@@ -259,7 +253,7 @@ struct OverlayCardScoreboardContent: View {
                 design: style.fontDesign.design
             ))
             .tracking(TypeScale.labelTracking * scale)
-            .foregroundColor(labelColor(style.resolvedAccent.color))
+            .foregroundColor(labelColor(color ?? style.resolvedAccent.color))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .allowsHitTesting(false)
@@ -268,19 +262,31 @@ struct OverlayCardScoreboardContent: View {
 
 // MARK: - ScoreboardPlate
 
-/// The shared plate, or nothing at all when the board is only an invisible
-/// layer of hit targets over the live card.
+/// The shared plate without the accent spine (owner: scoreboards have no
+/// line down the left edge), or nothing at all when the board is only an
+/// invisible layer of hit targets over the live card. With the Background
+/// switch off the board keeps its size and only a soft shadow stays, so
+/// the names and scores still read over a busy picture.
 private struct ScoreboardPlate: ViewModifier {
 
     let style: OverlayCardStyle
     let scale: CGFloat
     let interactionOverlay: Bool
+    /// False when the operator switched the Background off.
+    let showsPlate: Bool
 
     func body(content: Content) -> some View {
         if interactionOverlay {
             content.background(Color.clear.allowsHitTesting(false))
+        } else if !showsPlate {
+            content.shadow(
+                color: .black.opacity(OverlayCardTheme.Shadow.opacity),
+                radius: OverlayCardTheme.Shadow.radius * scale,
+                x: 0,
+                y: OverlayCardTheme.Shadow.offsetY * scale
+            )
         } else {
-            content.cardPlate(style: style, scale: scale)
+            content.cardPlate(style: style, scale: scale, showsSpine: false)
         }
     }
 }

@@ -48,7 +48,7 @@ struct ShowTemplateCard: Codable, Equatable, Identifiable {
     ) {
         self.id = id
         self.showId = showId
-        self.name = name ?? config.descriptor.displayName
+        self.name = name ?? OverlayCardTemplate.editorDescriptor(for: config.template).displayName
         self.config = config
         self.stackOrder = stackOrder
         self.createdAt = createdAt

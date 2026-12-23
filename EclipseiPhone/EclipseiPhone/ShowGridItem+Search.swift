@@ -32,15 +32,22 @@ extension ShowGridItem {
         }
     }
 
+    /// Other words a card is found by: for a text card, what its template is
+    /// called now and the older template names it replaced.
+    var searchKeywords: [String] {
+        guard case .template(let card) = self else { return [] }
+        return OverlayCardTemplate.searchNames(for: card.template)
+    }
+
     /// Whether this card matches `query` (any case, accents ignored).
     func matchesSearch(_ query: String, extraName: String? = nil) -> Bool {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return true }
         guard var title = searchTitle else { return false }
         if let extraName { title += " " + extraName }
-        return title.range(
-            of: needle, options: [.caseInsensitive, .diacriticInsensitive]
-        ) != nil
+        return ([title] + searchKeywords).contains {
+            $0.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
     }
 }
 

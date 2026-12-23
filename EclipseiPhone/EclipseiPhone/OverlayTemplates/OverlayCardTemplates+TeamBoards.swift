@@ -30,6 +30,11 @@ extension OverlayCardTemplate {
         /// "1" asks the Mac to draw scores as scoreboard digits (two-team
         /// boards only). The iPhone keeps the field and draws plain digits.
         static let digits = "digits"
+        /// "0" takes away the plate behind the board, so only the names,
+        /// scores and tiles draw (switched off on the Mac).
+        static let plate = "plate"
+        /// The ``plate`` value that hides it (unset draws the plate).
+        static let plateHidden = "0"
 
         /// Goal used when none is set.
         static let defaultGoal = 10
@@ -222,6 +227,12 @@ extension OverlayCardTemplate {
         let finished = teams.filter { $0.score >= goal }
         guard let best = finished.map(\.score).max() else { return nil }
         return finished.first { $0.score == best }?.index
+    }
+
+    /// Whether a scoreboard draws the plate behind it (yes unless hidden).
+    /// - Parameter fields: The card's fields.
+    static func showsScoreboardPlate(_ fields: [String: String]) -> Bool {
+        trimmed(fields, TeamBoardKey.plate) != TeamBoardKey.plateHidden
     }
 
     /// The race lane marker (Car when unset).

@@ -51,12 +51,12 @@ struct TemplatePickerView: View {
     }
 
     private var filtered: [OverlayCardTemplate] {
-        OverlayCardTemplate.all.filter { category == nil || $0.category == category }
+        OverlayCardTemplate.gallery.filter { category == nil || $0.category == category }
     }
 
     private var categories: [OverlayCardCategory] {
         OverlayCardCategory.allCases.filter { kind in
-            OverlayCardTemplate.all.contains { $0.category == kind }
+            OverlayCardTemplate.gallery.contains { $0.category == kind }
         }
     }
 
