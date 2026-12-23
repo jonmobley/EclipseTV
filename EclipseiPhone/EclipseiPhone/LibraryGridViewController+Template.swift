@@ -70,13 +70,19 @@ extension LibraryGridViewController {
         ) { [weak self] _ in
             self?.confirmDeleteTemplate(card)
         }
+        let clear = HeroScoreBoard(cardId: card.id, config: card.config).map { _ in
+            UIAction(title: "Clear Scores…", image: UIImage(systemName: "arrow.counterclockwise")) {
+                [weak self] _ in self?.confirmClearScores(card)
+            }
+        }
         return UIMenu(children: [
             toggle,
             edit,
+            clear,
             arrangeAction(),
             selectAction(seedId: ShowTemplateToken.token(for: card.id)),
             delete
-        ])
+        ].compactMap { $0 })
     }
 
     // MARK: - Editor
@@ -100,6 +106,22 @@ extension LibraryGridViewController {
     }
 
     // MARK: - Private
+
+    private func confirmClearScores(_ card: ShowTemplateCard) {
+        let alert = UIAlertController(
+            title: "Clear Scores?",
+            message: "Every score on “\(card.name)” goes back to 0.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Clear", style: .destructive) { _ in
+            guard let current = TemplateCardStore.shared.card(id: card.id) else { return }
+            TemplateCardStore.shared.update(
+                id: card.id, config: HeroScoreBoard.clearing(current.config)
+            )
+        })
+        present(alert, animated: true)
+    }
 
     private func confirmDeleteTemplate(_ card: ShowTemplateCard) {
         let alert = UIAlertController(

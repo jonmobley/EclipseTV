@@ -302,7 +302,7 @@ extension LibraryGridViewController {
     /// change can't leave a stale inset.
     func expandedHeroOverlayInset() -> CGFloat {
         var inset = headerInset + estimatedExpandedHeroHeight()
-            + heroTransportBarHeight + liveChromeBottomPadding
+            + heroTransportBarHeight + heroScoreRowHeight + liveChromeBottomPadding
         if docksLiveSlideshowRibbon {
             let thumb = Self.slideshowRibbonThumbSize(
                 containerWidth: ribbonThumbContainerWidth(),
@@ -495,6 +495,15 @@ extension LibraryGridViewController {
         sideBySideTransportBarFits = Self.heroTransportBarFits(heroWidth: hero.width)
         if liveHeader.wantsDetachedTransport, sideBySideTransportBarFits {
             availableHeight = max(0, availableHeight - PlaybackControlsView.barHeight)
+            hero = sideBySideHeroSize(
+                availableWidth: availableWidth,
+                availableHeight: availableHeight,
+                aspect: aspect,
+                horizontalSizeClass: sizeClass
+            )
+        }
+        if heroScoreRowHeight > 0 {
+            availableHeight = max(0, availableHeight - heroScoreRowHeight)
             hero = sideBySideHeroSize(
                 availableWidth: availableWidth,
                 availableHeight: availableHeight,
