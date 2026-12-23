@@ -732,3 +732,8 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   its own `ShowCoverGradient` colours and a Show icon, like its Recent tile; a cover that loads late is repainted through
   the thumbnail pin path (`thumbnailPinId` answers for `.hero` on Home). Before, the big card was a blank grey panel.
   Seen on the iPad simulator.
+- Picking up where the app was left (2026-12-23, `LiveResume`, `iPhoneMainViewController+LiveResume`): iOS closes a
+  backgrounded app at will, so on resign-active the open Show, the live item, Blackout and the full-screen page (camera,
+  browser, PDF reader) are saved on this phone and put back on the next launch, within 4 hours. A video comes back paused.
+  Countdowns, slideshows, polls, PTZ and the Prompter are not restarted. Separately, a TV scene that drops while the app
+  is not in front no longer clears the live item at once (`isDisconnectAwaitingReturn`): it is decided 3 s after return.

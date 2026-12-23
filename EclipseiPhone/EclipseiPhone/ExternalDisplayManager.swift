@@ -222,6 +222,8 @@ final class ExternalDisplayManager {
     private var lifecycleObservers: [NSObjectProtocol] = []
     /// Coalesces transient `sceneDidDisconnect` during app-switcher / background.
     private var disconnectWorkItem: DispatchWorkItem?
+    /// The TV scene went away while the app was not in front; decided on return.
+    private var isDisconnectAwaitingReturn = false
     private var backgroundTaskID = UIBackgroundTaskIdentifier.invalid
     private let logger = Logger(subsystem: "com.eclipseapp.ios", category: "ExternalDisplay")
 
@@ -254,6 +256,7 @@ final class ExternalDisplayManager {
                     self?.disconnectWorkItem?.cancel()
                     self?.refreshConnection()
                     self?.keepPresentationAlive()
+                    self?.recheckDisconnectAfterReturn()
                 }
             },
             center.addObserver(
@@ -400,6 +403,13 @@ final class ExternalDisplayManager {
             keepPresentationAlive()
             return
         }
+        // Leaving the app drops the TV scene too. Clearing now would forget the
+        // live website or camera before the user is back.
+        if UIApplication.shared.applicationState != .active {
+            isDisconnectAwaitingReturn = true
+            endBackgroundPresentationTask()
+            return
+        }
         logger.info("External display disconnected")
 
         // Capture resume time while the AirPlay player is still alive.
@@ -440,6 +450,16 @@ final class ExternalDisplayManager {
             object: self,
             userInfo: [Self.disconnectReasonKey: true]
         )
+    }
+
+    /// Gives the TV scene a moment to reconnect before a held disconnect is applied.
+    /// Its own timer: scene activation cancels `disconnectWorkItem`.
+    private func recheckDisconnectAfterReturn() {
+        guard isDisconnectAwaitingReturn else { return }
+        isDisconnectAwaitingReturn = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            self?.finalizeDisconnectIfNeeded()
+        }
     }
 
     /// Parks library-video resume before disconnect tears down the AirPlay player.
