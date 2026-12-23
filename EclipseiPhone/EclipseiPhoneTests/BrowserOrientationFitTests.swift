@@ -4,8 +4,8 @@
 //
 //  Copyright © 2026 Moxie LLC. All rights reserved.
 //
-//  The phone browser stays black until the scene has turned to the Display
-//  Mode orientation, so a Landscape layout never flashes on a portrait screen.
+//  The phone browser hides its buttons until the scene has turned to the Display
+//  Mode orientation, so a Landscape layout never flashes its chrome on a portrait screen.
 //
 
 import Testing

@@ -213,8 +213,8 @@ final class WebRemoteViewController: UIViewController {
     @objc func closeTapped() {
         guard !isClosingAfterTurn else { return }
         let isPushed = (navigationController?.viewControllers.count ?? 0) > 1
-        // A turned phone stands upright first, behind the black cover, so the grid
-        // is uncovered already upright instead of sideways and then turning.
+        // A turned phone stands upright first, with the browser still covering the
+        // grid, so the grid is uncovered already upright instead of sideways.
         if !isPushed,
            traitCollection.userInterfaceIdiom == .phone,
            view.bounds.width > view.bounds.height {
