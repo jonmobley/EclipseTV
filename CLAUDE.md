@@ -645,7 +645,7 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   full-screen camera to Camera Roll. The name "Camera Roll" is the owner's; "Captures" was the alternative.
 - AirPlay on iOS 27 (2026-12-20, `ExternalDisplaySceneAccessory`): iOS 27 only gives the app the external screen after it
   registers a `UISceneAccessory` (`UISceneAccessory.externalNonInteractive(sceneConfiguration:)` +
-  `registerSceneAccessory`, done in `iPhoneMainViewController.viewDidLoad`); otherwise AirPlay / HDMI mirrors the phone.
+  `registerSceneAccessory`, done in `SceneDelegate`, see below); otherwise AirPlay / HDMI mirrors the phone.
   Until this date the registration used method names guessed before the SDK shipped, so on iOS 27 phones the TV showed a
   mirror. To check without a TV: `xcrun simctl io <udid> screenConfig --display external power on`, then
   `simctl io <udid> screenshot --display external out.png` (app picture with the fix, black without). Not yet tried on a
