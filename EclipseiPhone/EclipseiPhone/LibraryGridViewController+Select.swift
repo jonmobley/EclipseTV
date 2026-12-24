@@ -18,7 +18,9 @@ extension LibraryGridViewController {
         if isArranging {
             cancelArranging()
         }
+        endLiveFilter()
         isSelecting = true
+        liveFilterButton.isHidden = true
         selectedShowItemIds = []
         if let seedId, isShowSelectionIdSelectable(seedId) {
             selectedShowItemIds.insert(seedId)

@@ -13,6 +13,11 @@ extension MediaLibraryPickerViewController: UISearchResultsUpdating, UISearchCon
 
     /// Magnifying glass stays trailing; Add stays further trailing in Show mode.
     func updateRightBarButtons(searchActive: Bool) {
+        // Selecting: just Done and Actions. The Home header draws them on its page.
+        if isSelecting, !isHomeTabPage {
+            navigationItem.rightBarButtonItems = selectionBarButtons
+            return
+        }
         var items: [UIBarButtonItem] = []
         if let addButton, isAddToShowMode {
             items.append(addButton)

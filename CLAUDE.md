@@ -645,15 +645,18 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   full-screen camera to Camera Roll. The name "Camera Roll" is the owner's; "Captures" was the alternative.
 - AirPlay on iOS 27 (2026-12-20, `ExternalDisplaySceneAccessory`): iOS 27 only gives the app the external screen after it
   registers a `UISceneAccessory` (`UISceneAccessory.externalNonInteractive(sceneConfiguration:)` +
-  `registerSceneAccessory`, done in `iPhoneMainViewController.viewDidLoad`); otherwise AirPlay / HDMI mirrors the phone.
+  `registerSceneAccessory`, done in `SceneDelegate`, see below); otherwise AirPlay / HDMI mirrors the phone.
   Until this date the registration used method names guessed before the SDK shipped, so on iOS 27 phones the TV showed a
   mirror. To check without a TV: `xcrun simctl io <udid> screenConfig --display external power on`, then
   `simctl io <udid> screenshot --display external out.png` (app picture with the fix, black without). Not yet tried on a
   real phone + Apple TV.
-  iOS 27 also shows the external scene only while the registered view controller is on screen: a `.fullScreen` page
-  (Camera, browser, PDF reader) or a pushed page (Library) dropped the TV picture until it closed. So the registration is
-  on the root navigation controller, and every presented view controller gets its own (one hook on `present`, in the same
-  file); sheets never dropped it. Checked in the simulator: main page, Library, Settings sheet, Camera open and closed.
+  iOS 27 also shows the external scene only while the registered view controller is on screen, and **every change of
+  registration makes it drop the external scene and build a new one (a black flash on the TV)**. So there is exactly one
+  registration, held by an empty window behind the app's own (`ExternalDisplaySceneAccessory.register(in:)`, from
+  `SceneDelegate`); it is never covered, so full-screen and pushed pages need nothing. Never register on a presented
+  page. (2026-12-20 to 12-23 every presented view controller got its own, and every menu, sheet and page flashed the TV.)
+  Checked 2026-12-23 in the iOS 27.2 simulator: menus, Add Website, full-screen Preview, Camera and its alerts keep the
+  picture with no reconnect. Check it with `log stream` on scene connect / disconnect plus an external screenshot.
   With the app in the background the external screen goes blank in the simulator; what a real TV shows then (and whether
   iOS 26 differed) is unknown. iOS 27 audit 2026-12-20: no other guessed system calls and no iOS / tvOS 27 deprecation
   warnings in either app.
@@ -748,3 +751,36 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   Scores are saved in the card (`TemplateCardStore.update`) and stay until the card's ⋯ → Clear Scores… (confirmed).
   Off wherever hero overlay adjusting is off (Lock, Blackout, phone Preview, other Show, remote operator). Seen in the
   iPhone simulator; not yet on a real phone, iPad or TV.
+- Scrolling inside a page's own panels (2026-12-23, `EclipseWebScrollSync`): many sites keep the page still and scroll a
+  panel inside it, which `WebViewportMirror` (the page's scroll view only) never sees, so the TV stayed at the top.
+  The phone page reports the panel (CSS selector + 0…1 fractions) and the TV page scrolls the same one. Frames inside a
+  page are not covered, and the hero preview does not scroll panels. While the browser turns to the Display Mode's
+  orientation only its buttons are hidden, never the page (hiding it showed about a second of black).
+- Camera and the TV, no blinking (2026-12-23): changing the running capture session (adding or removing the mic) or
+  re-showing the camera on the TV (a transition covered by a still) blinks the external screen. So
+  `armRecordingAudio` configures only when the movie output or mic is missing, the mic stays on while the camera is on
+  AirPlay / HDMI (`CameraManager.setCameraOnExternalScreen`), and `PresentationViewController` skips re-showing a camera
+  (and, on re-assertion, a still / black / PDF) that is already up. Not yet tried on a real phone with a TV.
+- Camera header + (2026-12-23, owner): the Pictures button by the shutter is gone. Header + (left of the gear) opens the
+  add choices plus "All Pictures…" (the sheet with hide / rename / rotate / delete); Save as Preset moved beside Back.
+  The first card shows the camera icon when it stands for the camera, as the Show's Camera card does.
+- Library Select (iPhone/iPad, 2026-12-23, `MediaLibraryPickerViewController+Select`): a tile's ⋯ (and long-press) menu has
+  "Select…", as in a Show: check circles, then Actions = Add to Show / Delete (one confirm, one Undo for all). On the
+  Library tab the Home header draws Done and Actions; the pushed page puts them in its bar. Not offered while adding
+  to a Show. Xcode's live tools cannot build while another workspace (a worktree) holds the same local packages
+  ("Missing package product"); use the simulator tool's `build`.
+- "N Live" button on a Show's grid (iPhone/iPad, 2026-12-23, `LibraryGridViewController+LiveFilter`): a floating pill
+  that appears with two or more live (blue) cards, or one scrolled out of view; a tap filters the grid to live cards.
+  A card turned off stays until the filter ends. It ends on a second tap, Arrange, Select, search, a card being added,
+  or leaving the Show. It floats without reserving space until filtering, so cards never move under a finger.
+  `openShowGridItems` is what the grid shows (filtered); anything about the Show itself, such as what plays after a
+  video or countdown, must read `allShowItems`.
+- Prompter card tap (2026-12-23, `PrompterCardTap`): like website and PDF cards, a tap puts the script live and the hero
+  shows it; the hero's expand arrows or ⋯ Open open the full-screen Prompter. The tap only opens that screen (never
+  touching output) when there is no script yet, output is locked, nothing can show it (only the Apple TV app), or this
+  phone is a second-phone remote. Re-tapping the live card changes nothing. Built; tests not run and not seen on screen.
+- Picking up where the app was left (2026-12-23, `LiveResume`, `iPhoneMainViewController+LiveResume`): iOS closes a
+  backgrounded app at will, so on resign-active the open Show, the live item, Blackout and the full-screen page (camera,
+  browser, PDF reader) are saved on this phone and put back on the next launch, within 4 hours. A video comes back paused.
+  Countdowns, slideshows, polls, PTZ and the Prompter are not restarted. Separately, a TV scene that drops while the app
+  is not in front no longer clears the live item at once (`isDisconnectAwaitingReturn`): it is decided 3 s after return.

@@ -166,6 +166,8 @@ final class CameraManager: NSObject {
     /// hero). Session queue only. While any is up the mic stays attached, so record
     /// start/stop never re-routes audio.
     var recordingAudioOwners: Set<String> = []
+    /// Session queue only: the camera is what an AirPlay / HDMI screen shows.
+    var isCameraOnExternalScreen = false
     var wantsRecordingAudio: Bool { !recordingAudioOwners.isEmpty }
     /// Whether a movie file is currently being written.
     private(set) var isRecording = false

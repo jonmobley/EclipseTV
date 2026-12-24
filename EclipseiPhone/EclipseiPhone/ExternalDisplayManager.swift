@@ -61,7 +61,9 @@ final class ExternalDisplayManager {
     static let prompterDidEndNotification = Notification.Name("ExternalDisplayManager.prompterDidEnd")
 
     /// Whether an external display scene is attached and showing app content.
-    private(set) var isConnected = false
+    private(set) var isConnected = false {
+        didSet { holdMicWhileCameraOnScreen() }
+    }
 
     /// True when an external scene is connected, or (iOS 27+) when the scene
     /// accessory reports a display is available before the scene attaches.
@@ -71,7 +73,10 @@ final class ExternalDisplayManager {
 
     /// Active overlay (camera, web, or PDF), if any.
     private(set) var overlaySource: OverlaySource? {
-        didSet { announceCameraLiveIfChanged() }
+        didSet {
+            announceCameraLiveIfChanged()
+            holdMicWhileCameraOnScreen()
+        }
     }
 
     /// Camera overlay is active, but output is temporarily showing a still
@@ -87,6 +92,10 @@ final class ExternalDisplayManager {
     /// which keeps it running (`beginBlackout`).
     var isCameraOnScreen: Bool {
         isCameraLive && !isBlackLive
+    }
+
+    private func holdMicWhileCameraOnScreen() {
+        CameraManager.shared.setCameraOnExternalScreen(isConnected && isCameraModeActive)
     }
 
     /// Posts `cameraLiveDidChangeNotification` when `isCameraOnScreen` really flips.
@@ -230,6 +239,8 @@ final class ExternalDisplayManager {
     private var lifecycleObservers: [NSObjectProtocol] = []
     /// Coalesces transient `sceneDidDisconnect` during app-switcher / background.
     private var disconnectWorkItem: DispatchWorkItem?
+    /// The TV scene went away while the app was not in front; decided on return.
+    private var isDisconnectAwaitingReturn = false
     private var backgroundTaskID = UIBackgroundTaskIdentifier.invalid
     private let logger = Logger(subsystem: "com.eclipseapp.ios", category: "ExternalDisplay")
 
@@ -262,6 +273,7 @@ final class ExternalDisplayManager {
                     self?.disconnectWorkItem?.cancel()
                     self?.refreshConnection()
                     self?.keepPresentationAlive()
+                    self?.recheckDisconnectAfterReturn()
                 }
             },
             center.addObserver(
@@ -408,6 +420,13 @@ final class ExternalDisplayManager {
             keepPresentationAlive()
             return
         }
+        // Leaving the app drops the TV scene too. Clearing now would forget the
+        // live website or camera before the user is back.
+        if UIApplication.shared.applicationState != .active {
+            isDisconnectAwaitingReturn = true
+            endBackgroundPresentationTask()
+            return
+        }
         logger.info("External display disconnected")
 
         // Capture resume time while the AirPlay player is still alive.
@@ -448,6 +467,16 @@ final class ExternalDisplayManager {
             object: self,
             userInfo: [Self.disconnectReasonKey: true]
         )
+    }
+
+    /// Gives the TV scene a moment to reconnect before a held disconnect is applied.
+    /// Its own timer: scene activation cancels `disconnectWorkItem`.
+    private func recheckDisconnectAfterReturn() {
+        guard isDisconnectAwaitingReturn else { return }
+        isDisconnectAwaitingReturn = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            self?.finalizeDisconnectIfNeeded()
+        }
     }
 
     /// Parks library-video resume before disconnect tears down the AirPlay player.
@@ -1120,6 +1149,11 @@ final class ExternalDisplayManager {
     /// Scrolls the external web page to the top.
     func scrollWebToTop() {
         presentationVC?.scrollWebToTop()
+    }
+
+    /// Moves the same scrolling panel on the AirPlay page as on the phone.
+    func syncWebScroll(_ event: EclipseWebScrollSync.Event) {
+        presentationVC?.applyWebScrollSync(event)
     }
 
     /// Mirrors an HTML5 media play/pause/seek event onto the AirPlay WebView.

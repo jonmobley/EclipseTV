@@ -233,9 +233,10 @@ extension LibraryGridViewController {
     /// is already at the top; a scrolled grid keeps its offset.
     /// - Parameter preservingProgress: Scroll progress sampled before this pass.
     func syncHeroOverlayInsets(preservingProgress: CGFloat) {
-        let top = (isSideBySideChrome || !showsLiveHero)
+        let chrome = (isSideBySideChrome || !showsLiveHero)
             ? 0
             : expandedHeroOverlayInset()
+        let top = chrome + (isFilteringLive ? Self.liveFilterBarHeight : 0)
         // Home already pads via section insets + safe area; the extra sectionInset
         // on contentInset.bottom was a ~16pt dead scroll bump. Show mode still
         // wants that breathing room under the last media row.
@@ -269,6 +270,7 @@ extension LibraryGridViewController {
         } else if !isSideBySideChrome {
             emptyTopConstraint?.constant = top + 24
         }
+        refreshLiveFilterButton()
     }
 
     /// Black band the plate and the grid's resting inset add below the

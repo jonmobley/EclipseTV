@@ -518,7 +518,7 @@ extension LibraryGridViewController {
         case .livePoll(let item):
             selectLivePoll(item)
         case .prompter(_, let scriptId):
-            presentPrompterOperator(scriptId: scriptId)
+            tapPrompterCard(scriptId: scriptId)
         case .countdown(let item):
             isLogoSelected = false
             isScreensaverSelected = false

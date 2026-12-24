@@ -17,7 +17,7 @@ enum EclipseWebKit {
         "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15"
 
     /// Persistent configuration: disk-backed cookies and site data via the default store.
-    /// - Parameter mediaHandler: When set, injects the phone→AirPlay HTML5 media reporter.
+    /// - Parameter mediaHandler: When set, injects the phone→AirPlay HTML5 media and panel-scroll reporters.
     static func makeConfiguration(
         mediaHandler: WKScriptMessageHandler? = nil
     ) -> WKWebViewConfiguration {
@@ -41,6 +41,14 @@ enum EclipseWebKit {
                 forMainFrameOnly: false
             )
             config.userContentController.addUserScript(script)
+            config.userContentController.add(
+                proxy, name: EclipseWebScrollSync.messageName
+            )
+            config.userContentController.addUserScript(WKUserScript(
+                source: EclipseWebScrollSync.reporterJavaScript,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            ))
         }
         return config
     }

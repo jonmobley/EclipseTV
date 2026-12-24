@@ -173,7 +173,7 @@ extension iPhoneMainViewController {
         var thisShowName: String?
         if let showId = libraryViewController.openShowId {
             thisShowName = LocalAlbumStore.shared.album(id: showId)?.name
-            catalog.thisShow = libraryViewController.openShowGridItems.compactMap(Self.searchEntry)
+            catalog.thisShow = libraryViewController.allShowItems.compactMap(Self.searchEntry)
         }
 
         let hidden = PendingDeletes.shared.hiddenLibraryIds

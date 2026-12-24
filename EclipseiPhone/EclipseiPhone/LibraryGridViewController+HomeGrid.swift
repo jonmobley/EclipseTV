@@ -574,8 +574,8 @@ extension LibraryGridViewController: UICollectionViewDataSource,
             nav.setNavigationBarHidden(true, animated: false)
         }
         // A phone held the wrong way for the Display Mode turns once the browser is
-        // up, behind a black cover. Sliding the browser in first only added its
-        // animation to that black wait, so it appears at once and the turn starts.
+        // up. Sliding the browser in first only delayed that turn, so the page
+        // appears at once (its buttons follow) and the turn starts.
         let turnFollows = !BrowserOrientationFit.matches(
             bounds: view.window?.bounds.size ?? view.bounds.size,
             isVertical: ExternalOutputSettings.isVerticalMode,
@@ -621,9 +621,13 @@ extension LibraryGridViewController: UICollectionViewDataSource,
         let remote = PDFRemoteViewController(document: doc, fileURL: url)
         let nav = DisplayModeNavigationController(rootViewController: remote)
         nav.modalPresentationStyle = .fullScreen
-        present(nav, animated: true)
-        reloadLibraryGrid()
-        refreshLiveHeader()
+        // Repaint the Show once the reader covers it, so the slide starts
+        // at once; from the hero's expand control nothing has changed.
+        present(nav, animated: true) { [weak self] in
+            guard markLive else { return }
+            self?.reloadLibraryGrid()
+            self?.refreshLiveHeader()
+        }
     }
 
     /// - Parameter videoStartsPaused: A video goes out paused at its resume point

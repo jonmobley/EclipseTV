@@ -189,9 +189,9 @@ extension CameraLiveViewController {
         let dim = UIColor.mediaPlaceholder
         switch source.content {
         case .camera:
+            // The camera icon, as on the Show's Camera card: the picture is right above.
             return LiveOutputArt(
-                image: CameraManager.shared.latestSampleImage
-                    ?? CameraManager.shared.lastFrame,
+                image: nil,
                 symbol: "camera.fill",
                 fill: dim,
                 title: "Camera"
@@ -363,7 +363,6 @@ final class CameraLiveOutputThumbView: UIView {
         addSubview(imageView)
         addSubview(symbolView)
         addSubview(badge)
-        let symbolSide: CGFloat = 18
         NSLayoutConstraint.activate([
             imageView.topAnchor.constraint(equalTo: topAnchor),
             imageView.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -371,11 +370,13 @@ final class CameraLiveOutputThumbView: UIView {
             imageView.trailingAnchor.constraint(equalTo: trailingAnchor),
             symbolView.centerXAnchor.constraint(equalTo: centerXAnchor),
             symbolView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            symbolView.widthAnchor.constraint(equalToConstant: symbolSide),
-            symbolView.heightAnchor.constraint(equalToConstant: symbolSide),
+            symbolWidth, symbolHeight,
             badgeLeading, badgeTop, badgeWidth, badgeHeight
         ])
     }
+
+    private lazy var symbolWidth = symbolView.widthAnchor.constraint(equalToConstant: 18)
+    private lazy var symbolHeight = symbolView.heightAnchor.constraint(equalToConstant: 18)
 
     private lazy var badgeLeading = badge.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4)
     private lazy var badgeTop = badge.topAnchor.constraint(equalTo: topAnchor, constant: 4)
@@ -394,6 +395,11 @@ final class CameraLiveOutputThumbView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        let symbolSide: CGFloat = bounds.width >= 120 ? 30 : 18
+        if symbolWidth.constant != symbolSide {
+            symbolWidth.constant = symbolSide
+            symbolHeight.constant = symbolSide
+        }
         let metrics = Self.badgeMetrics(forWidth: bounds.width)
         guard badgeWidth.constant != metrics.size.width else { return }
         badgeLeading.constant = metrics.inset
@@ -423,7 +429,7 @@ final class CameraLiveOutputThumbView: UIView {
         imageView.image = image
         imageView.isHidden = image == nil
         if let symbol {
-            let config = UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
+            let config = UIImage.SymbolConfiguration(pointSize: 28, weight: .semibold)
             symbolView.image = UIImage(systemName: symbol, withConfiguration: config)
         } else {
             symbolView.image = nil
