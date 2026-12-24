@@ -758,3 +758,8 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
 - Camera header + (2026-12-23, owner): the Pictures button by the shutter is gone. Header + (left of the gear) opens the
   add choices plus "All Pictures…" (the sheet with hide / rename / rotate / delete); Save as Preset moved beside Back.
   The first card shows the camera icon when it stands for the camera, as the Show's Camera card does.
+- Library Select (iPhone/iPad, 2026-12-23, `MediaLibraryPickerViewController+Select`): a tile's ⋯ (and long-press) menu has
+  "Select…", as in a Show: check circles, then Actions = Add to Show / Delete (one confirm, one Undo for all). On the
+  Library tab the Home header draws Done and Actions; the pushed page puts them in its bar. Not offered while adding
+  to a Show. Xcode's live tools cannot build while another workspace (a worktree) holds the same local packages
+  ("Missing package product"); use the simulator tool's `build`.

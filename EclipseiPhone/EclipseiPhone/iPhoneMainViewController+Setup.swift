@@ -144,6 +144,7 @@ extension iPhoneMainViewController {
         }
         headerBar.onDoneSelecting = { [weak self] in
             self?.libraryViewController.cancelSelecting()
+            self?.libraryPagePicker?.endSelecting()
         }
         headerBar.onSelectDestination = { [weak self] destination in
             self?.selectHeaderDestination(destination)

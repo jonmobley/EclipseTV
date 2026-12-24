@@ -141,7 +141,11 @@ final class MediaLibraryPickerViewController: UIViewController {
     /// every reload; drives the Camera Roll filter and the tiles' camera mark.
     var captureDates: [String: Date] = [:]
     var searchQuery = ""
-    private var selected = Set<Item>()
+    var selected = Set<Item>()
+    /// Multi-select from a tile's ⋯ › Select… (browsing only, not adding to a Show).
+    var isSelecting = false
+    /// Home pager page only: the header draws Done and Actions for this page.
+    var onSelectingChanged: ((Bool, UIMenu?) -> Void)?
     /// Item ids already on `targetShowId` (media id or PDF uuid string).
     var memberIds: Set<String> = []
     var collectionView: UICollectionView!
@@ -563,6 +567,7 @@ final class MediaLibraryPickerViewController: UIViewController {
         emptyLabel.text = emptyMessage()
         collectionView.reloadData()
         updateAddButton()
+        if isSelecting { selectionDidChange() }
         scheduleThumbnailRetry()
     }
 
@@ -781,9 +786,7 @@ extension MediaLibraryPickerViewController {
                 }
             }
         }
-        let isSelected = selected.contains(item)
-        cell.setPickerSelected(isSelected)
-        cell.accessibilityTraits = isSelected ? [.selected] : []
+        applySelectionAppearance(to: cell, item: item)
     }
 }
 
@@ -817,6 +820,11 @@ extension MediaLibraryPickerViewController: UICollectionViewDelegate {
             toggleAddSelection(for: item, at: indexPath)
             return
         }
+        if isSelecting {
+            collectionView.deselectItem(at: indexPath, animated: false)
+            toggleSelection(for: item, at: indexPath)
+            return
+        }
         switch item {
         case .media(let id):
             guard let libraryItem = TVLibraryStore.shared.items.first(where: { $0.id == id })
@@ -835,7 +843,8 @@ extension MediaLibraryPickerViewController: UICollectionViewDelegate {
         contextMenuConfigurationForItemAt indexPath: IndexPath,
         point: CGPoint
     ) -> UIContextMenuConfiguration? {
-        guard !isAddToShowMode, items.indices.contains(indexPath.item) else { return nil }
+        guard !isAddToShowMode, !isSelecting,
+              items.indices.contains(indexPath.item) else { return nil }
         let item = items[indexPath.item]
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) {
             [weak self] _ in

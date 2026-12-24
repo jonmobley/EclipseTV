@@ -46,6 +46,7 @@ extension MediaLibraryPickerViewController {
             children.append(screenFitMenu(for: item))
         }
         children.append(addToShowMenu(membershipId: item.id))
+        children.append(selectAction(seed: .media(item.id)))
         children.append(deleteMediaAction(item))
         return UIMenu(children: children)
     }
@@ -57,6 +58,7 @@ extension MediaLibraryPickerViewController {
             renamePDFAction(doc),
             noteAction(forId: doc.id.uuidString),
             addToShowMenu(membershipId: doc.id.uuidString),
+            selectAction(seed: .pdf(doc.id)),
             deletePDFAction(doc)
         ])
     }
@@ -71,6 +73,7 @@ extension MediaLibraryPickerViewController {
                     iCloudDownloadAction(for: item, reason: reason) { [weak self] in
                         self?.downloadFromICloud(id: item.id)
                     },
+                    selectAction(seed: .media(item.id)),
                     deleteMediaAction(item)
                 ]
             )
@@ -82,6 +85,7 @@ extension MediaLibraryPickerViewController {
             ) { [weak self] _ in
                 self?.onRequestResend?(item.id)
             },
+            selectAction(seed: .media(item.id)),
             deleteMediaAction(item)
         ])
     }
