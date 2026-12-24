@@ -365,7 +365,7 @@ extension LibraryGridViewController: UICollectionViewDataSource,
             )
         case .camera:
             cell.configureCamera(
-                isLive: ExternalDisplayManager.shared.isCameraTileLive,
+                isLive: isShowGridItemLive(.camera),
                 lastFrame: CameraManager.shared.lastFrame,
                 parkedStill: ExternalDisplayManager.shared.cameraTileParkedStillImage,
                 warmPreview: !isCameraControlPresented && !homeCameraWarmPreviewSuspended,

@@ -171,6 +171,21 @@ struct OverlaySwapProgramTests {
         clearOverlays()
     }
 
+    @Test func blackoutTakesTheRunningCameraOffTheScreen() {
+        clearOverlays()
+        let mgr = ExternalDisplayManager.shared
+        mgr.presentCamera()
+        #expect(mgr.isCameraOnScreen)
+
+        mgr.beginBlackout()
+        #expect(mgr.isCameraLive)
+        #expect(mgr.isCameraOnScreen == false)
+
+        mgr.endBlackout()
+        #expect(mgr.isCameraOnScreen)
+        clearOverlays()
+    }
+
     // MARK: - Helpers
 
     /// The overlay half of what `LibraryGridViewController` samples for the grid.

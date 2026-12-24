@@ -54,7 +54,7 @@ enum ShowProgramResolver {
     /// follow phone and the device it follows cannot disagree about what is live.
     static func resolve(_ state: ShowProgramState) -> ShowProgram? {
         // Blackout is program only while it is really blanking output: an overlay
-        // survives the blackout tap and keeps ownership underneath it.
+        // that is on screen outranks a stale Blackout flag.
         if state.isBlackSelected && !state.isOverlayLive {
             return ShowProgram(kind: .black)
         }

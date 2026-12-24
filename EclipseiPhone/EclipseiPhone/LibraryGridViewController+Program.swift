@@ -38,7 +38,8 @@ extension LibraryGridViewController {
         let poll = QuestPollSessionStore.shared
         var state = ShowProgramState()
         state.isBlackSelected = isBlackSelected
-        state.isOverlayLive = mgr.isOverlayLive
+        // Only the camera survives Blackout, and it isn't on screen there.
+        state.isOverlayLive = mgr.isOverlayLive && !mgr.isBlackLive
         state.isCameraTileLive = mgr.isCameraTileLive
         state.cameraFrameId = mgr.isCameraTileLive ? CameraFrameStore.shared.selectedId : nil
         state.isPTZCameraLive = mgr.isPTZCameraLive

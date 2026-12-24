@@ -352,7 +352,7 @@ extension iPhoneMainViewController {
     /// Shows or hides the Camera button and sets its "on the TV" ring. Leaves it
     /// alone while the card animates; the animation fades it itself.
     func refreshHomeCameraButton(animated: Bool = false) {
-        homeCameraButton.setCameraOnTV(ExternalDisplayManager.shared.isCameraLive)
+        homeCameraButton.setCameraOnTV(ExternalDisplayManager.shared.isCameraOnScreen)
         guard !isAudioMiniChromeAnimating else { return }
         let cardShowing = !audioMiniPlayer.isHidden && audioMiniPlayer.alpha > 0.01
         let hide = homeCameraButtonShouldHide(

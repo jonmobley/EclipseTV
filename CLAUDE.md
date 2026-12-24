@@ -305,7 +305,9 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   closes (`armRecordingAudio` / `disarmRecordingAudio`), never at record start/stop: turning the mic on or off
   re-routes audio and cuts other apps' music for a moment (2026-11-15). Eclipse's own Background
   Music still takes over audio when the user presses play (normal for a music player).
-- Camera tile colors (2026-11-23): blue (`liveStroke`) means "on the TV" and nothing else. A frame switched on over the
+- Camera tile colors (2026-11-23): blue (`liveStroke`) means "on the TV" and nothing else. Blackout keeps the camera running
+  underneath (`beginBlackout`), so the Camera card and round button drop their blue then (2026-12-24, owner's call; read
+  `ExternalDisplayManager.isCameraOnScreen`, not `isCameraLive`, for anything that means "the audience sees the camera"). A frame switched on over the
   camera gets the "✓ ON" badge (`CameraFrameOnBadge`, check only on small ribbon thumbs; the badge itself is blue since
   2026-12-19, owner's call), never the blue outline, in the
   full-screen camera, the Pictures sheet and the Show camera ribbon. Background / Quick Change tiles are blue while parked on

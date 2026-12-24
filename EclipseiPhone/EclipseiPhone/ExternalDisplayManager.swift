@@ -80,16 +80,22 @@ final class ExternalDisplayManager {
         didSet { announceCameraLiveIfChanged() }
     }
 
-    /// Last `isCameraLive` value that was announced.
-    private var announcedCameraLive = false
+    /// Last `isCameraOnScreen` value that was announced.
+    private var announcedCameraOnScreen = false
 
-    /// Posts `cameraLiveDidChangeNotification` when `isCameraLive` really flips.
+    /// The camera is what the audience sees: live, and not under Blackout,
+    /// which keeps it running (`beginBlackout`).
+    var isCameraOnScreen: Bool {
+        isCameraLive && !isBlackLive
+    }
+
+    /// Posts `cameraLiveDidChangeNotification` when `isCameraOnScreen` really flips.
     /// Going live with the camera posts no `didChangeNotification` (that one is
     /// expensive), so small "camera is live" indicators listen for this instead.
     private func announceCameraLiveIfChanged() {
-        let live = isCameraLive
-        guard live != announcedCameraLive else { return }
-        announcedCameraLive = live
+        let onScreen = isCameraOnScreen
+        guard onScreen != announcedCameraOnScreen else { return }
+        announcedCameraOnScreen = onScreen
         NotificationCenter.default.post(name: Self.cameraLiveDidChangeNotification, object: self)
     }
 
@@ -216,7 +222,9 @@ final class ExternalDisplayManager {
     /// Retained so the external window isn't deallocated (which falls back to mirroring).
     private(set) var externalWindow: UIWindow?
     private(set) var presentationVC: PresentationViewController?
-    private var lastSource: PresentationSource?
+    private var lastSource: PresentationSource? {
+        didSet { announceCameraLiveIfChanged() }
+    }
     /// What to put back when blackout is toggled off.
     private var blackoutRestore: BlackoutRestore?
     private var lifecycleObservers: [NSObjectProtocol] = []
