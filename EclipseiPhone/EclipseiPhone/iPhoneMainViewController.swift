@@ -268,9 +268,6 @@ class iPhoneMainViewController: UIViewController {
         setupUI()
         setupConnectionManager()
         setupNotificationObservers()
-        // iOS 27+: external display scenes only connect after a scene accessory is
-        // registered on a presented main-interface VC. No-op on iOS 18–26.
-        ExternalDisplaySceneAccessory.register(on: self)
         registerForTraitChanges(
             [UITraitHorizontalSizeClass.self]
         ) { (self: Self, _: UITraitCollection) in
