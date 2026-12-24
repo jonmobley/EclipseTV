@@ -64,9 +64,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             ?? connectionOptions.userActivities.first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb })?.webpageURL {
             handleIncomingURL(url)
         } else {
-            // A volunteer who never left Camera Mode lands straight back in it.
+            // Taken now, before anything on the way up can write over it.
+            let resume = NSClassFromString("XCTestCase") == nil ? LiveResumeStore().take() : nil
             DispatchQueue.main.async {
-                mainViewController.restoreCameraModeIfNeeded()
+                // A volunteer who never left Camera Mode lands straight back in it.
+                if CameraOperatorMode.shared.isActive {
+                    mainViewController.restoreCameraModeIfNeeded()
+                } else if let resume {
+                    mainViewController.restoreLiveResumeState(resume)
+                }
             }
         }
     }

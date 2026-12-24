@@ -52,7 +52,9 @@ extension CameraLiveViewController {
             width: controlSize,
             height: controlSize
         )
-        savePresetButton.frame = settingsButton.frame.offsetBy(dx: -(controlSize + 12), dy: 0)
+        addButton.frame = settingsButton.frame.offsetBy(dx: -(controlSize + 12), dy: 0)
+        // Save as Preset sits by Back: a third button on the right met the LIVE pill.
+        savePresetButton.frame = backButton.frame.offsetBy(dx: controlSize + 12, dy: 0)
 
         // Fixed size for LIVE so the pill doesn't jump when chrome re-layouts.
         let goSize = CGSize(width: 78, height: 28)
@@ -72,9 +74,10 @@ extension CameraLiveViewController {
         view.bringSubviewToFront(recordingTimerPillView)
         view.bringSubviewToFront(settingsButton)
         view.bringSubviewToFront(savePresetButton)
+        view.bringSubviewToFront(addButton)
     }
 
-    /// Builds photo + record + Flip + Frame (docked outside the Display Mode panel).
+    /// Builds photo + record + Flip (docked outside the Display Mode panel).
     func setupCaptureMocks() {
         shutterButton.translatesAutoresizingMaskIntoConstraints = true
         shutterButton.accessibilityLabel = "Record"
@@ -110,32 +113,9 @@ extension CameraLiveViewController {
             for: .touchUpInside
         )
         view.addSubview(flipButton)
-
-        var frameConfig = UIButton.Configuration.plain()
-        frameConfig.image = UIImage(
-            systemName: "photo.on.rectangle.angled",
-            withConfiguration: symbol
-        )
-        frameConfig.baseForegroundColor = .white
-        frameConfig.background.backgroundColor = UIColor.black.withAlphaComponent(0.45)
-        frameConfig.cornerStyle = .capsule
-        frameConfig.contentInsets = NSDirectionalEdgeInsets(
-            top: 10, leading: 10, bottom: 10, trailing: 10
-        )
-        frameButton.configuration = frameConfig
-        frameButton.accessibilityLabel = "Pictures"
-        frameButton.accessibilityHint =
-            "Opens the frames and pictures you can put on the camera"
-        frameButton.translatesAutoresizingMaskIntoConstraints = true
-        frameButton.addTarget(
-            self,
-            action: #selector(frameButtonTapped),
-            for: .touchUpInside
-        )
-        view.addSubview(frameButton)
     }
 
-    /// Places Frame · photo · record · Flip in the outside dock (not over the preview).
+    /// Places photo · record · Flip in the outside dock (not over the preview).
     ///
     /// Portrait hold: bottom dock under the panel. Landscape hold: the same row
     /// turned with the phone, on whichever side the portrait bottom edge landed.
@@ -151,7 +131,6 @@ extension CameraLiveViewController {
             layoutLandscapeCaptureChrome(panel: panel, edge: edge)
         }
 
-        view.bringSubviewToFront(frameButton)
         view.bringSubviewToFront(photoButton)
         view.bringSubviewToFront(shutterButton)
         view.bringSubviewToFront(flipButton)
@@ -160,7 +139,7 @@ extension CameraLiveViewController {
         updateShutterAccessibilityHint()
     }
 
-    /// Frame · record · photo · Flip in a row in the bottom dock under the panel.
+    /// Record · photo · Flip in a row in the bottom dock under the panel.
     private func layoutVerticalCaptureChrome(panel: CGRect) {
         let inset: CGFloat = 20
         let controlSize = Self.chromeControlSize
@@ -178,12 +157,6 @@ extension CameraLiveViewController {
             shutterFrame: shutterButton.frame,
             dockEdge: .bottom
         )
-        frameButton.frame = CGRect(
-            x: panel.minX + inset,
-            y: sideY,
-            width: controlSize,
-            height: controlSize
-        )
         flipButton.frame = CGRect(
             x: panel.maxX - inset - controlSize,
             y: sideY,
@@ -195,9 +168,8 @@ extension CameraLiveViewController {
 
     /// The capture controls in a column beside the panel.
     ///
-    /// Flip and Frame trade places from the turned portrait row (owner's call,
-    /// 2026-11-22): docked right (`.right`) Flip is lowest and Frame highest;
-    /// docked left (`.left`) it is the reverse. Photo keeps its place by record.
+    /// Docked right (`.right`) Flip is lowest; docked left (`.left`) it is highest
+    /// (owner's call, 2026-11-22). Photo keeps its place by record.
     private func layoutLandscapeCaptureChrome(panel: CGRect, edge: CaptureDockEdge) {
         let inset: CGFloat = 20
         let controlSize = Self.chromeControlSize
@@ -208,7 +180,6 @@ extension CameraLiveViewController {
         let sideX = colX + (Self.shutterSize - controlSize) / 2
         let topY = panel.minY + inset
         let bottomY = panel.maxY - inset - controlSize
-        let frameY = edge == .left ? bottomY : topY
         let flipY = edge == .left ? topY : bottomY
 
         shutterButton.frame = CGRect(
@@ -220,12 +191,6 @@ extension CameraLiveViewController {
         photoButton.frame = Self.photoButtonFrame(
             shutterFrame: shutterButton.frame,
             dockEdge: edge
-        )
-        frameButton.frame = CGRect(
-            x: sideX,
-            y: frameY,
-            width: controlSize,
-            height: controlSize
         )
         flipButton.frame = CGRect(
             x: sideX,
@@ -539,11 +504,12 @@ extension CameraLiveViewController {
             )
         } else {
             let gap: CGFloat = 8
-            let rightEdge = savePresetButton.isHidden
-                ? settingsButton.frame.minX
-                : savePresetButton.frame.minX
+            let leftEdge = savePresetButton.isHidden
+                ? backButton.frame.maxX
+                : savePresetButton.frame.maxX
+            let rightEdge = addButton.frame.minX
             // Centred on the panel, like the LIVE pill, as wide as both sides allow.
-            let room = 2 * min(panel.midX - backButton.frame.maxX, rightEdge - panel.midX)
+            let room = 2 * min(panel.midX - leftEdge, rightEdge - panel.midX)
                 - 2 * gap
             let width = max(min(size.width, room), 0)
             frame = CGRect(

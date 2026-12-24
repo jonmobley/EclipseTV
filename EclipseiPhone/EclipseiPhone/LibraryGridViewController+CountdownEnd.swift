@@ -84,7 +84,7 @@ extension LibraryGridViewController {
 
     /// Advances to the next presentable item, or blanks when the Show ends here.
     private func presentNextAfterCountdown(countdownId: UUID) {
-        guard let next = Self.itemAfterCountdown(countdownId, in: openShowGridItems)
+        guard let next = Self.itemAfterCountdown(countdownId, in: allShowItems)
         else {
             presentBlackAfterCountdown()
             return

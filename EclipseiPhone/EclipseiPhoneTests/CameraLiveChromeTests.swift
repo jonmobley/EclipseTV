@@ -415,16 +415,15 @@ struct CameraLiveChromeTests {
             #expect(vc.isPhoneCameraPortraitLayout)
             #expect(vc.shutterButton.frame.minY >= panel.maxY - 0.5)
             #expect(abs(vc.shutterButton.center.x - panel.midX) < 1)
-            #expect(vc.frameButton.frame.maxX <= vc.shutterButton.frame.minX)
             #expect(vc.shutterButton.frame.maxX <= vc.photoButton.frame.minX)
             #expect(vc.photoButton.frame.maxX <= vc.flipButton.frame.minX)
         }
     }
 
-    /// Landscape docks beside the panel with Flip and Frame traded from the
-    /// turned portrait row (owner's call, 2026-11-22); Photo sits by record on
-    /// Flip's side (2026-12-22).
-    @Test func landscapeDockSwapsFlipAndFrame() {
+    /// Landscape docks beside the panel; Flip is lowest docked right and highest
+    /// docked left (owner's call, 2026-11-22); Photo sits by record on Flip's
+    /// side (2026-12-22).
+    @Test func landscapeDockPlacesFlipAndPhoto() {
         ExternalOutputOrientationFixture.with(.landscape) {
             let vc = CameraLiveViewController()
             vc.loadViewIfNeeded()
@@ -442,18 +441,47 @@ struct CameraLiveChromeTests {
             switch vc.captureDockEdge {
             case .right:
                 #expect(shutter.minX >= panel.maxX - 0.5)
-                #expect(vc.frameButton.frame.maxY <= vc.photoButton.frame.minY)
                 #expect(vc.photoButton.frame.maxY <= shutter.minY)
                 #expect(vc.flipButton.frame.minY >= shutter.maxY)
             case .left:
                 #expect(shutter.maxX <= panel.minX + 0.5)
                 #expect(vc.flipButton.frame.maxY <= shutter.minY)
                 #expect(vc.photoButton.frame.minY >= shutter.maxY)
-                #expect(vc.frameButton.frame.minY >= vc.photoButton.frame.maxY)
             case .bottom:
                 Issue.record("landscape layout must not dock at the bottom")
             }
         }
+    }
+
+    /// The header + took over from the Pictures button (2026-12-23): it sits left
+    /// of the gear, clear of the LIVE pill even on a narrow phone.
+    @Test func headerAddSitsLeftOfGearClearOfTheMiddle() {
+        ExternalOutputOrientationFixture.with(.landscape) {
+            let vc = CameraLiveViewController()
+            vc.loadViewIfNeeded()
+            vc.view.bounds = CGRect(x: 0, y: 0, width: 375, height: 812)
+            vc.view.layoutIfNeeded()
+            vc.refreshLiveChrome()
+
+            #expect(vc.addButton.frame.maxX <= vc.settingsButton.frame.minX)
+            #expect(vc.addButton.frame.minX >= vc.goLiveButton.frame.maxX)
+            #expect(vc.savePresetButton.frame.minX >= vc.backButton.frame.maxX)
+            #expect(vc.savePresetButton.frame.maxX <= vc.goLiveButton.frame.minX)
+        }
+    }
+
+    /// Hide, rename, rotate and delete live in All Pictures, so it is always offered.
+    @Test func headerAddMenuAlwaysOffersAllPictures() {
+        let vc = CameraLiveViewController()
+        vc.loadViewIfNeeded()
+        let titles = vc.headerAddMenuItems().flatMap { element -> [String] in
+            if let menu = element as? UIMenu, menu.options.contains(.displayInline) {
+                return menu.children.map(\.title)
+            }
+            return [element.title]
+        }
+        #expect(titles.last == "All Pictures…")
+        #expect(titles.contains("Frame from Photos"))
     }
 
     private func endCameraIfNeeded(_ mgr: ExternalDisplayManager) {

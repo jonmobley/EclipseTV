@@ -226,6 +226,8 @@ final class WarmWebSession: NSObject {
             web.scrollView.delegate = nil
             web.configuration.userContentController
                 .removeScriptMessageHandler(forName: EclipseWebMediaSync.messageName)
+            web.configuration.userContentController
+                .removeScriptMessageHandler(forName: EclipseWebScrollSync.messageName)
             web.removeFromSuperview()
         }
         hostView?.removeFromSuperview()

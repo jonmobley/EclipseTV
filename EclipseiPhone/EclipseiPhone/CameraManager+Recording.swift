@@ -134,7 +134,7 @@ extension CameraManager: AVCaptureFileOutputRecordingDelegate {
             guard let self else { return }
             self.isStoppingRecording = false
             // The camera screen closed mid-recording: release the mic now the file is done.
-            if !self.wantsRecordingAudio {
+            if !self.wantsRecordingAudio, !self.isCameraOnExternalScreen {
                 self.removeMicrophoneLocked()
             }
             guard self.stopSessionWhenRecordingFinishes else { return }
@@ -242,8 +242,11 @@ extension CameraManager: AVCaptureFileOutputRecordingDelegate {
 
     private func prepareMovieOutputLocked(rotationAngle: CGFloat) throws {
         let session = captureSession
-        session.beginConfiguration()
-        defer { session.commitConfiguration() }
+        // Reconfiguring a running session blinks the camera on the TV, so only when
+        // something is missing. Connection settings below need no configuration block.
+        let needsConfiguration = needsRecordingReconfigurationLocked(session)
+        if needsConfiguration { session.beginConfiguration() }
+        defer { if needsConfiguration { session.commitConfiguration() } }
 
         if !session.outputs.contains(movieFileOutput) {
             guard session.canAddOutput(movieFileOutput) else {
@@ -268,7 +271,24 @@ extension CameraManager: AVCaptureFileOutputRecordingDelegate {
             }
         }
 
-        attachMicrophoneInConfigurationLocked(session)
+        if needsConfiguration { attachMicrophoneInConfigurationLocked(session) }
+    }
+
+    /// Whether the movie output or the mic is still to be added.
+    private func needsRecordingReconfigurationLocked(_ session: AVCaptureSession) -> Bool {
+        Self.needsRecordingReconfiguration(
+            hasMovieOutput: session.outputs.contains(movieFileOutput),
+            hasMicrophone: audioDeviceInput != nil,
+            microphoneAllowed: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        )
+    }
+
+    static func needsRecordingReconfiguration(
+        hasMovieOutput: Bool,
+        hasMicrophone: Bool,
+        microphoneAllowed: Bool
+    ) -> Bool {
+        !hasMovieOutput || (microphoneAllowed && !hasMicrophone)
     }
 
     // MARK: - Recording audio (no blips in other apps' music)
@@ -280,12 +300,11 @@ extension CameraManager: AVCaptureFileOutputRecordingDelegate {
     func armRecordingAudio(owner: String) {
         sessionQueue.async { [weak self] in
             guard let self else { return }
-            // Called on every hero refresh: skip the session reconfigure once armed.
-            let alreadyArmed = self.recordingAudioOwners.contains(owner)
-                && self.audioDeviceInput != nil
             self.recordingAudioOwners.insert(owner)
-            guard !alreadyArmed else { return }
+            // Called on every hero refresh, also by a new owner (a photo refreshes the
+            // Show's hero): touch the session only when there is something to add.
             let session = self.captureSession
+            guard self.needsRecordingReconfigurationLocked(session) else { return }
             session.beginConfiguration()
             if !session.outputs.contains(self.movieFileOutput),
                session.canAddOutput(self.movieFileOutput) {
@@ -304,9 +323,28 @@ extension CameraManager: AVCaptureFileOutputRecordingDelegate {
             guard let self else { return }
             guard self.recordingAudioOwners.remove(owner) != nil,
                   !self.wantsRecordingAudio else { return }
-            guard !self.movieFileOutput.isRecording, !self.isStoppingRecording else { return }
-            self.removeMicrophoneLocked()
+            self.removeUnusedMicrophoneLocked()
         }
+    }
+
+    /// Taking the mic off blinks the camera feed, so it stays on while the camera is
+    /// on a TV and comes off once it has left.
+    func setCameraOnExternalScreen(_ onScreen: Bool) {
+        sessionQueue.async { [weak self] in
+            guard let self, self.isCameraOnExternalScreen != onScreen else { return }
+            self.isCameraOnExternalScreen = onScreen
+            guard !onScreen else { return }
+            // Behind the switch to whatever replaces the camera.
+            self.sessionQueue.asyncAfter(deadline: .now() + 1) { [weak self] in
+                self?.removeUnusedMicrophoneLocked()
+            }
+        }
+    }
+
+    private func removeUnusedMicrophoneLocked() {
+        guard audioDeviceInput != nil, !wantsRecordingAudio, !isCameraOnExternalScreen,
+              !movieFileOutput.isRecording, !isStoppingRecording else { return }
+        removeMicrophoneLocked()
     }
 
     /// Adds the mic (when permitted) inside an open `beginConfiguration` block.
