@@ -773,3 +773,8 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   shows it; the hero's expand arrows or ⋯ Open open the full-screen Prompter. The tap only opens that screen (never
   touching output) when there is no script yet, output is locked, nothing can show it (only the Apple TV app), or this
   phone is a second-phone remote. Re-tapping the live card changes nothing. Built; tests not run and not seen on screen.
+- Picking up where the app was left (2026-12-23, `LiveResume`, `iPhoneMainViewController+LiveResume`): iOS closes a
+  backgrounded app at will, so on resign-active the open Show, the live item, Blackout and the full-screen page (camera,
+  browser, PDF reader) are saved on this phone and put back on the next launch, within 4 hours. A video comes back paused.
+  Countdowns, slideshows, polls, PTZ and the Prompter are not restarted. Separately, a TV scene that drops while the app
+  is not in front no longer clears the live item at once (`isDisconnectAwaitingReturn`): it is decided 3 s after return.

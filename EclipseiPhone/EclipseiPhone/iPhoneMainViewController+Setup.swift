@@ -25,6 +25,13 @@ extension iPhoneMainViewController {
 
         NotificationCenter.default.addObserver(
             self,
+            selector: #selector(handleAppWillResignActive),
+            name: UIApplication.willResignActiveNotification,
+            object: nil
+        )
+
+        NotificationCenter.default.addObserver(
+            self,
             selector: #selector(handleAppDidBecomeActive),
             name: UIApplication.didBecomeActiveNotification,
             object: nil
@@ -81,6 +88,10 @@ extension iPhoneMainViewController {
         // Don't start searching yet, wait for didBecomeActive
     }
 
+    @objc private func handleAppWillResignActive() {
+        saveLiveResumeState()
+    }
+
     @objc private func handleAppDidBecomeActive() {
         logger.debug("App did become active")
 
@@ -92,6 +103,7 @@ extension iPhoneMainViewController {
 
     @objc private func handleAppDidEnterBackground() {
         logger.debug("App did enter background")
+        saveLiveResumeState()
         // Pause timers when entering background to save battery
         autoConnectTimer?.invalidate()
         autoConnectTimer = nil
