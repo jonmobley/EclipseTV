@@ -742,3 +742,9 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   (`incomingWebVideoLink`), which stopped autoplay. After a scrub the shell restarts a player that stops by itself
   unless Eclipse paused it (`wantsPlay`). The simulator's external screen can't capture video frames (black).
   A light way to see the real player: load the shell in a macOS `WKWebView` script and `takeSnapshot`.
+- Score buttons (iPhone/iPad, 2026-12-24, `HeroScoreBoard`, `HeroScoreRowView`, `LibraryGridViewController+HeroScoreRow`):
+  while a scoreboard card of the open Show is on screen, a row under the preview has − / + per team (0…999; series boards
+  change wins; leaderboards list only named players). It docks and leaves with the ribbon's animation, so the cards slide.
+  Scores are saved in the card (`TemplateCardStore.update`) and stay until the card's ⋯ → Clear Scores… (confirmed).
+  Off wherever hero overlay adjusting is off (Lock, Blackout, phone Preview, other Show, remote operator). Seen in the
+  iPhone simulator; not yet on a real phone, iPad or TV.
