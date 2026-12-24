@@ -7,7 +7,53 @@
 
 import UIKit
 
+/// What a tap on a Show's Prompter card does.
+enum PrompterCardTap: Equatable {
+    /// Put the script on output; the hero shows it.
+    case goLive
+    /// It is already on output: leave it and its position alone.
+    case stay
+    /// Open the full-screen Prompter without touching output.
+    case open
+
+    static func action(
+        isRemoteOperator: Bool,
+        prefersPhonePreview: Bool,
+        hasDestination: Bool,
+        hasScript: Bool,
+        isAlreadyLive: Bool
+    ) -> PrompterCardTap {
+        if isRemoteOperator { return .open }
+        if isAlreadyLive { return .stay }
+        // Locked, nothing to show it on, or nothing written yet.
+        if prefersPhonePreview || !hasDestination || !hasScript { return .open }
+        return .goLive
+    }
+}
+
 extension LibraryGridViewController {
+
+    // MARK: - Card tap
+
+    /// Like a website or PDF card: a tap puts the Prompter live, and the hero's
+    /// expand control (or ⋯ Open) opens the full-screen view.
+    func tapPrompterCard(scriptId: UUID) {
+        let action = PrompterCardTap.action(
+            isRemoteOperator: ShowLiveSession.shared.isRemoteOperator,
+            prefersPhonePreview: prefersPhonePreviewOnTap,
+            hasDestination: LiveOutputRouting.canPresentWebOverlay(
+                practiceMode: prefersDisconnectedLivePreview
+            ),
+            hasScript: PrompterScriptStore.shared.hasScript(forShowId: scriptId),
+            isAlreadyLive: ExternalDisplayManager.shared.isPrompterLive
+                && PrompterController.shared.liveScriptId == scriptId
+        )
+        switch action {
+        case .goLive: presentPrompterLive(scriptId: scriptId)
+        case .stay: break
+        case .open: presentPrompterOperator(scriptId: scriptId)
+        }
+    }
 
     // MARK: - Operator view
 

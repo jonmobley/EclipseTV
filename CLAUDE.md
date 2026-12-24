@@ -769,3 +769,7 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   or leaving the Show. It floats without reserving space until filtering, so cards never move under a finger.
   `openShowGridItems` is what the grid shows (filtered); anything about the Show itself, such as what plays after a
   video or countdown, must read `allShowItems`.
+- Prompter card tap (2026-12-23, `PrompterCardTap`): like website and PDF cards, a tap puts the script live and the hero
+  shows it; the hero's expand arrows or ⋯ Open open the full-screen Prompter. The tap only opens that screen (never
+  touching output) when there is no script yet, output is locked, nothing can show it (only the Apple TV app), or this
+  phone is a second-phone remote. Re-tapping the live card changes nothing. Built; tests not run and not seen on screen.
