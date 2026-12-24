@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import XCTest
 @testable import EclipseiPhone
 
 @MainActor
