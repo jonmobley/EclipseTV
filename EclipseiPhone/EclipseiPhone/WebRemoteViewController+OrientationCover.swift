@@ -30,8 +30,9 @@ enum BrowserOrientationFit {
 
 extension WebRemoteViewController {
 
-    /// Keeps the page and its chrome hidden over plain black until the view has
-    /// turned to the Display Mode orientation, then fades them in.
+    /// Keeps the tabs and buttons hidden until the view has turned to the Display
+    /// Mode orientation, then fades them in. The page itself stays on screen the
+    /// whole way: hiding it too left a second of plain black on every open.
     ///
     /// Called from every viewport layout, so it follows the rotation without a
     /// separate observer.
@@ -41,7 +42,7 @@ extension WebRemoteViewController {
             isVertical: ExternalOutputSettings.isVerticalMode,
             idiom: traitCollection.userInterfaceIdiom
         )
-        let covered: [UIView?] = [webStageView] + allOverlayChromeButtons
+        let covered: [UIView?] = [tabStripView] + allOverlayChromeButtons
         let target: CGFloat = fits ? 1 : 0
         guard covered.contains(where: { $0 != nil && $0?.alpha != target }) else { return }
         let apply = { covered.forEach { $0?.alpha = target } }

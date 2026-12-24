@@ -500,8 +500,14 @@ extension WebRemoteViewController: UIScrollViewDelegate,
         _ userContentController: WKUserContentController,
         didReceive message: WKScriptMessage
     ) {
+        guard message.webView === webView, mirrorsActiveTab else { return }
+        if message.name == EclipseWebScrollSync.messageName {
+            if let scroll = EclipseWebScrollSync.Event(messageBody: message.body) {
+                ExternalDisplayManager.shared.syncWebScroll(scroll)
+            }
+            return
+        }
         guard message.name == EclipseWebMediaSync.messageName,
-              message.webView === webView, mirrorsActiveTab,
               let event = EclipseWebMediaSync.Event(messageBody: message.body) else {
             return
         }

@@ -251,6 +251,13 @@ extension PresentationViewController: WKNavigationDelegate {
         webView.evaluateJavaScript("window.scrollTo(0, 0);", completionHandler: nil)
     }
 
+    /// Moves a scrolling panel inside the page to match the phone.
+    func applyWebScrollSync(_ event: EclipseWebScrollSync.Event) {
+        guard let webView, !webContainer.isHidden,
+              let js = EclipseWebScrollSync.applyJavaScript(for: event) else { return }
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
     /// Applies a phone HTML5 media event to the external WebView (play/pause/seek).
     func applyWebMediaSync(_ event: EclipseWebMediaSync.Event) {
         guard let webView, !webContainer.isHidden else { return }
