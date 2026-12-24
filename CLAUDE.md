@@ -763,3 +763,9 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   Library tab the Home header draws Done and Actions; the pushed page puts them in its bar. Not offered while adding
   to a Show. Xcode's live tools cannot build while another workspace (a worktree) holds the same local packages
   ("Missing package product"); use the simulator tool's `build`.
+- "N Live" button on a Show's grid (iPhone/iPad, 2026-12-23, `LibraryGridViewController+LiveFilter`): a floating pill
+  that appears with two or more live (blue) cards, or one scrolled out of view; a tap filters the grid to live cards.
+  A card turned off stays until the filter ends. It ends on a second tap, Arrange, Select, search, a card being added,
+  or leaving the Show. It floats without reserving space until filtering, so cards never move under a finger.
+  `openShowGridItems` is what the grid shows (filtered); anything about the Show itself, such as what plays after a
+  video or countdown, must read `allShowItems`.
