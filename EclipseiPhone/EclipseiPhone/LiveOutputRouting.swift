@@ -149,6 +149,18 @@ enum LiveOutputRouting {
         isToolLive
     }
 
+    /// Whether the header moon is lit for this phone's own output.
+    ///
+    /// The camera keeps running under Blackout (`beginBlackout`), so an overlay
+    /// alone doesn't mean the screen isn't black.
+    static func isBlackoutShowing(
+        isBlackSelected: Bool,
+        isBlackLive: Bool,
+        isOverlayLive: Bool
+    ) -> Bool {
+        isBlackSelected && (isBlackLive || !isOverlayLive)
+    }
+
     /// Phone hero plays library video only when it is the output (Practice Mode).
     static func phoneHeroPlaysLibraryVideo(
         airPlayConnected: Bool,

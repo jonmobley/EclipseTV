@@ -32,7 +32,11 @@ extension LibraryGridViewController {
         let remoteSnapshot = ShowLiveSession.shared.isRemoteOperator
             ? ShowLiveSession.shared.snapshot : nil
         let blackLive = remoteSnapshot?.isBlackout
-            ?? (isBlackSelected && !mgr.isOverlayLive)
+            ?? LiveOutputRouting.isBlackoutShowing(
+                isBlackSelected: isBlackSelected,
+                isBlackLive: mgr.isBlackLive,
+                isOverlayLive: mgr.isOverlayLive
+            )
         onBlackLiveChanged?(blackLive)
         onOutputBlankKindChanged?(remoteSnapshot?.blankKind ?? OutputBlankKind.current)
         onLiveOutputLockChanged?(isLiveOutputLocked && !isLiveOutputFrozen)

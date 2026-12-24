@@ -34,6 +34,24 @@ struct BlackoutHoldTests {
         )
     }
 
+    // MARK: Header moon
+
+    @Test func moonStaysLitWhileTheCameraRunsUnderBlackout() {
+        #expect(
+            LiveOutputRouting.isBlackoutShowing(
+                isBlackSelected: true, isBlackLive: true, isOverlayLive: true
+            )
+        )
+    }
+
+    @Test func moonGoesOffOnceAnOverlayReplacesTheBlackScreen() {
+        #expect(
+            LiveOutputRouting.isBlackoutShowing(
+                isBlackSelected: true, isBlackLive: false, isOverlayLive: true
+            ) == false
+        )
+    }
+
     // MARK: Cue keys
 
     @Test func cueKeyMatchesTheSameSlideshowAcrossRebuilds() {
