@@ -9,7 +9,7 @@ import UIKit
 
 // MARK: - Camera Kit + Pictures Sheet
 
-/// The Pictures button's sheet, the kit-aware frame ribbon, and the shared
+/// The All Pictures sheet (header +), the kit-aware frame ribbon, and the shared
 /// "add a frame or picture" menu (also behind the stills ribbon's +).
 extension CameraLiveViewController {
 

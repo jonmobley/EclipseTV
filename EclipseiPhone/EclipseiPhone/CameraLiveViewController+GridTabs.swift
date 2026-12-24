@@ -30,7 +30,7 @@ enum CameraGridFilter: Int, CaseIterable {
     var emptyText: String? {
         switch self {
         case .all, .pictures: return nil
-        case .frames: return "No frames on the camera yet. Add one from the pictures button."
+        case .frames: return "No frames on the camera yet. Add one with + at the top."
         case .captured: return "Photos and videos you take here show up in this tab."
         }
     }

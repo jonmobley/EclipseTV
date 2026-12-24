@@ -750,3 +750,11 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   The phone page reports the panel (CSS selector + 0…1 fractions) and the TV page scrolls the same one. Frames inside a
   page are not covered, and the hero preview does not scroll panels. While the browser turns to the Display Mode's
   orientation only its buttons are hidden, never the page (hiding it showed about a second of black).
+- Camera and the TV, no blinking (2026-12-23): changing the running capture session (adding or removing the mic) or
+  re-showing the camera on the TV (a transition covered by a still) blinks the external screen. So
+  `armRecordingAudio` configures only when the movie output or mic is missing, the mic stays on while the camera is on
+  AirPlay / HDMI (`CameraManager.setCameraOnExternalScreen`), and `PresentationViewController` skips re-showing a camera
+  (and, on re-assertion, a still / black / PDF) that is already up. Not yet tried on a real phone with a TV.
+- Camera header + (2026-12-23, owner): the Pictures button by the shutter is gone. Header + (left of the gear) opens the
+  add choices plus "All Pictures…" (the sheet with hide / rename / rotate / delete); Save as Preset moved beside Back.
+  The first card shows the camera icon when it stands for the camera, as the Show's Camera card does.
