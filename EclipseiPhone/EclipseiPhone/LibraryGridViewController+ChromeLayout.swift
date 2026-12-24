@@ -175,6 +175,7 @@ extension LibraryGridViewController {
             liveHeader.clearCameraPreview()
             updateLiveHeroBackdrop()
             layoutHeroTransportBar()
+            layoutHeroScoreRow()
             syncHeroOverlayInsets(preservingProgress: currentHeroScrollProgress())
             updateHeroCollapse()
             layoutDockedSlideshowRibbon()
@@ -190,6 +191,7 @@ extension LibraryGridViewController {
         }
         updateLiveHeroBackdrop()
         layoutHeroTransportBar()
+        layoutHeroScoreRow()
         syncHeroOverlayInsets(preservingProgress: currentHeroScrollProgress())
         updateHeroCollapse()
         layoutDockedSlideshowRibbon()
