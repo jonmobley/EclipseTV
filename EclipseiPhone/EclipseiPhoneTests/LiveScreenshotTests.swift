@@ -101,7 +101,9 @@ struct LiveScreenshotTests {
         let bar = HomeHeaderBar()
         var taps = 0
         bar.onTakeScreenshot = { taps += 1 }
+        // On an iPhone the button is in the row above the preview, not in the bar.
         let button = bar.findButton(identifier: "home.screenshot.button")
+            ?? bar.liveControlsRow?.findButton(identifier: "home.screenshot.button")
         button?.sendActions(for: .touchUpInside)
         #expect(taps == 1)
         #expect(button?.accessibilityLabel == "Screenshot")
