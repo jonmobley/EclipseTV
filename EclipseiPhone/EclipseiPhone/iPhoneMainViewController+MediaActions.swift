@@ -632,6 +632,9 @@ extension iPhoneMainViewController {
         var config = PHPickerConfiguration()
         config.selectionLimit = 0
         config.filter = .any(of: [.images, .videos])
+        // Hand videos over as they are. The default converts them to an older
+        // format first, which takes far longer than the copy.
+        config.preferredAssetRepresentationMode = .current
         let picker = PHPickerViewController(configuration: config)
         picker.delegate = self
         presentSystemPicker(picker)
@@ -676,6 +679,9 @@ extension iPhoneMainViewController {
         var config = PHPickerConfiguration()
         config.selectionLimit = 1
         config.filter = .any(of: [.images, .videos])
+        // Hand videos over as they are. The default converts them to an older
+        // format first, which takes far longer than the copy.
+        config.preferredAssetRepresentationMode = .current
         let picker = PHPickerViewController(configuration: config)
         picker.delegate = self
         presentSystemPicker(picker)
@@ -685,6 +691,9 @@ extension iPhoneMainViewController {
         var config = PHPickerConfiguration()
         config.selectionLimit = 1
         config.filter = .videos
+        // Hand videos over as they are. The default converts them to an older
+        // format first, which takes far longer than the copy.
+        config.preferredAssetRepresentationMode = .current
         let picker = PHPickerViewController(configuration: config)
         picker.delegate = self
         presentSystemPicker(picker)
