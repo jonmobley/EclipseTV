@@ -150,7 +150,7 @@ struct OverlayAdjustSessionTests {
         ))
         session.scale(by: 2)
         #expect(abs((entry(session.overlay)?.scale ?? 0) - 0.7) < 0.0001)
-        session.scale(by: 10)
+        session.scale(by: 100)
         #expect(entry(session.overlay)?.scale == MediaOverlayEntry.scaleRange.upperBound)
     }
 

@@ -1083,7 +1083,8 @@ final class TVLibraryStore {
     private func persistThumbnail(_ image: UIImage, forId id: String, isFinal: Bool = false) {
         guard let url = thumbnailFileURL(for: id) else { return }
         ioQueue.async { [logger] in
-            guard let data = image.jpegData(compressionQuality: 0.7) else { return }
+            // Sniffed on read, so a see-through poster can be PNG under the .jpg name.
+            guard let data = MediaValidator.stillData(for: image, jpegQuality: 0.7)?.data else { return }
             do {
                 // iOS may have emptied Caches, folder included, since launch.
                 try FileManager.default.createDirectory(

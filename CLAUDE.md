@@ -704,6 +704,12 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   with the Mac. A new template must look clearly different, else make it an option. Searching a Show finds a card by its
   template's old and new names too. Picked team colors (`player1Color`, `player2Color`, "RRGGBB") are drawn on two-team
   boards but can only be picked on the Mac; Team Tiles and Race still draw the usual slot colors here.
+- Use as Overlay keeps the picture as it was (2026-12-25, `MediaOverlayPlacement.matchingLive`): a new photo / video
+  overlay starts at the spot and width it has when shown live (Fit, Fill or custom framing); smaller sizes are the ⋯ menu's
+  choice. Saved stills with see-through pixels are PNG, never JPEG, which flattened them onto white
+  (`MediaValidator.stillData`): use it for any new path that saves a user's picture. Pictures imported before this are
+  already flattened and must be added again. On the iPhone's preview and AirPlay / HDMI the overlay layer sits above
+  every kind of content (hidden by Blackout); the Apple TV app is not sent overlays.
 - Screenshot button (iPhone/iPad, 2026-12-21, `LiveScreenshot`, `LibraryGridViewController+Screenshot`): the Mac's
   feature, same word and icon (camera in frame corners, `camera.viewfinder`, owner's pick 2026-12-21; was the plain camera, which matched the round Camera button). It sits left of Lock / Freeze / Blackout in the header at the same 6 pt
   spacing and 1 pt lower (a wider 14 pt gap looked detached, owner 2026-12-22), shows whenever they do, and never lights up: it changes nothing on the TV. A tap saves

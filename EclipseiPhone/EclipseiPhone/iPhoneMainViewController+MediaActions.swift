@@ -168,7 +168,8 @@ extension iPhoneMainViewController {
     /// Kept for the import / video-adjacent destructive path; still Edit uses framing.
     func replaceEditedImage(_ image: UIImage, itemId: String) {
         let optimized = MediaValidator.downscaleImage(image)
-        guard let data = optimized.jpegData(compressionQuality: 0.85) else {
+        // The id keeps its old extension; readers go by the file's contents.
+        guard let data = MediaValidator.stillData(for: optimized, jpegQuality: 0.85)?.data else {
             showPresentationToast("Couldn't save the cropped image.")
             return
         }
@@ -844,10 +845,7 @@ extension iPhoneMainViewController {
 
         processQueue.async {
             let tempDir = FileManager.default.temporaryDirectory
-            let fileName = "temp_image_\(UUID().uuidString).jpg"
-            let fileURL = tempDir.appendingPathComponent(fileName)
-
-            guard let imageData = image.jpegData(compressionQuality: 0.7) else {
+            guard let still = MediaValidator.stillData(for: image, jpegQuality: 0.7) else {
                 DispatchQueue.main.async {
                     self.hideTransferUI()
                     self.showPresentationToast("Failed to prepare image for sending")
@@ -855,8 +853,11 @@ extension iPhoneMainViewController {
                 return
             }
 
+            let fileURL = tempDir.appendingPathComponent(
+                "temp_image_\(UUID().uuidString).\(still.fileExtension)"
+            )
             do {
-                try imageData.write(to: fileURL)
+                try still.data.write(to: fileURL)
             } catch {
                 DispatchQueue.main.async {
                     self.hideTransferUI()

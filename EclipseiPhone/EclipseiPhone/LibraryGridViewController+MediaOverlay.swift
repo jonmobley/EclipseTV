@@ -10,6 +10,7 @@
 //  Thread Safety: Main thread only - UIKit.
 //
 
+import AVFoundation
 import UIKit
 
 // MARK: - MediaOverlayPreset
@@ -86,13 +87,44 @@ extension LibraryGridViewController {
 
     private func useAsOverlay(_ item: LibraryItemDTO) {
         let showTop = openShowId.map { TemplateCardStore.shared.nextStackOrder(inShowId: $0) } ?? 0
-        MediaOverlayStore.shared.add(
-            itemId: item.id, isVideo: item.isVideo, minimumStackOrder: showTop
-        )
-        if !LiveOverlayController.shared.isLive(.media(item.id)) {
-            toggleMediaOverlay(item)
+        Task { @MainActor [weak self] in
+            let placement = await Self.liveOverlayPlacement(for: item)
+            MediaOverlayStore.shared.add(
+                itemId: item.id, isVideo: item.isVideo,
+                minimumStackOrder: showTop, placement: placement
+            )
+            guard let self else { return }
+            if !LiveOverlayController.shared.isLive(.media(item.id)) {
+                self.toggleMediaOverlay(item)
+            }
+            self.reloadGridIfSafe()
         }
-        reloadGridIfSafe()
+    }
+
+    /// Where `item` is drawn when shown live; nil when its file isn't on this phone.
+    private static func liveOverlayPlacement(
+        for item: LibraryItemDTO
+    ) async -> MediaOverlayPlacement? {
+        guard let url = LocalMediaStore.shared.localURL(forId: item.id) else { return nil }
+        var size = CGSize.zero
+        var cropRect: CGRect?
+        if item.isVideo {
+            let asset = AVURLAsset(url: url)
+            if let track = try? await asset.loadTracks(withMediaType: .video).first,
+               let (natural, transform) = try? await track.load(.naturalSize, .preferredTransform) {
+                let turned = natural.applying(transform)
+                size = CGSize(width: abs(turned.width), height: abs(turned.height))
+            }
+        } else if let image = UIImage(contentsOfFile: url.path) {
+            size = image.size
+            cropRect = MediaFramingStore.framing(forId: item.id)?.resolvedRect(in: size)
+        }
+        return MediaOverlayPlacement.matchingLive(
+            mediaSize: size,
+            outputAspect: MediaAspect.activeTarget,
+            isFill: MediaFitSettings.isFill(forId: item.id),
+            cropRect: cropRect
+        )
     }
 
     private func overlayOptions(for entry: MediaOverlayEntry, item: LibraryItemDTO) -> [UIMenuElement] {

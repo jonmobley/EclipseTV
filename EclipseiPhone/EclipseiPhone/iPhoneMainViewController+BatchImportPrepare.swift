@@ -156,14 +156,14 @@ extension iPhoneMainViewController {
         await withCheckedContinuation { (continuation: CheckedContinuation<WrittenStill?, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
                 let optimized = MediaValidator.downscaleImage(image)
-                guard let data = optimized.jpegData(compressionQuality: 0.7) else {
+                guard let still = MediaValidator.stillData(for: optimized, jpegQuality: 0.7) else {
                     continuation.resume(returning: nil)
                     return
                 }
                 let fileURL = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("batch_\(UUID().uuidString).jpg")
+                    .appendingPathComponent("batch_\(UUID().uuidString).\(still.fileExtension)")
                 do {
-                    try data.write(to: fileURL, options: .atomic)
+                    try still.data.write(to: fileURL, options: .atomic)
                     continuation.resume(
                         returning: WrittenStill(url: fileURL, image: optimized)
                     )

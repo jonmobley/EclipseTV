@@ -11,6 +11,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+import UIKit
 @testable import EclipseiPhone
 
 struct LiveOverlayStackTests {
@@ -133,9 +134,40 @@ struct LiveOverlayStackTests {
 
     @Test func mediaOverlayEntryClamps() {
         let entry = MediaOverlayEntry(
-            itemId: "x", isVideo: false, centerX: 2, centerY: -1, scale: 5, stackOrder: 0
+            itemId: "x", isVideo: false, centerX: 9, centerY: -9, scale: 50, stackOrder: 0
         ).clamped()
-        #expect(entry.centerX == 1 && entry.centerY == 0)
+        #expect(entry.centerX == MediaOverlayEntry.centerRange.upperBound)
+        #expect(entry.centerY == MediaOverlayEntry.centerRange.lowerBound)
         #expect(entry.scale == MediaOverlayEntry.scaleRange.upperBound)
+    }
+
+    @Test func newOverlayMatchesHowThePictureShowsLive() {
+        let wide: CGFloat = 16.0 / 9.0
+        let same = MediaOverlayPlacement.matchingLive(
+            mediaSize: CGSize(width: 1920, height: 1080), outputAspect: wide, isFill: false)
+        #expect(abs(same.scale - 1) < 0.001 && same.centerX == 0.5 && same.centerY == 0.5)
+        let square = CGSize(width: 900, height: 900)
+        let fit = MediaOverlayPlacement.matchingLive(mediaSize: square, outputAspect: wide, isFill: false)
+        #expect(abs(fit.scale - 0.5625) < 0.001)
+        let fill = MediaOverlayPlacement.matchingLive(mediaSize: square, outputAspect: wide, isFill: true)
+        #expect(abs(fill.scale - 1) < 0.001)
+        let cropped = MediaOverlayPlacement.matchingLive(
+            mediaSize: square, outputAspect: 1, isFill: true,
+            cropRect: CGRect(x: 0, y: 0, width: 450, height: 450))
+        #expect(cropped == MediaOverlayPlacement(centerX: 1, centerY: 1, scale: 2))
+    }
+
+    @Test func stillsKeepTransparencyAsPNG() {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        let size = CGSize(width: 8, height: 8)
+        let logo = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        }
+        let solid = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            context.fill(CGRect(origin: .zero, size: size))
+        }
+        #expect(MediaValidator.stillData(for: logo, jpegQuality: 0.7)?.fileExtension == "png")
+        #expect(MediaValidator.stillData(for: solid, jpegQuality: 0.7)?.fileExtension == "jpg")
     }
 }

@@ -10,6 +10,7 @@
 //  Thread Safety: Main actor only.
 //
 
+import CoreGraphics
 import Foundation
 import os.log
 
@@ -26,8 +27,11 @@ struct MediaOverlayEntry: Codable, Equatable, Identifiable {
 
     /// Width fraction a new overlay starts at (a third of the screen).
     static let defaultScale: Double = 0.35
-    /// Allowed width fractions.
-    static let scaleRange: ClosedRange<Double> = 0.1...1
+    /// Allowed width fractions. Above 1 the overlay runs past the screen's
+    /// sides, as a tall-screen Fill picture does.
+    static let scaleRange: ClosedRange<Double> = 0.1...10
+    /// Allowed centers: past the edges so an off-center crop can be kept.
+    static let centerRange: ClosedRange<Double> = -4...5
 
     // MARK: - Properties
 
@@ -42,13 +46,48 @@ struct MediaOverlayEntry: Codable, Equatable, Identifiable {
 
     var id: String { itemId }
 
-    /// Copy with the center kept on screen and the scale in range.
+    /// Copy with the center and scale in range.
     func clamped() -> MediaOverlayEntry {
         var copy = self
-        copy.centerX = min(1, max(0, centerX))
-        copy.centerY = min(1, max(0, centerY))
+        copy.centerX = min(Self.centerRange.upperBound, max(Self.centerRange.lowerBound, centerX))
+        copy.centerY = min(Self.centerRange.upperBound, max(Self.centerRange.lowerBound, centerY))
         copy.scale = min(Self.scaleRange.upperBound, max(Self.scaleRange.lowerBound, scale))
         return copy
+    }
+}
+
+// MARK: - MediaOverlayPlacement
+
+/// Where an overlay sits, in the same normalized terms as `MediaOverlayEntry`.
+struct MediaOverlayPlacement: Equatable {
+    var centerX: Double
+    var centerY: Double
+    var scale: Double
+
+    /// The spot and width the picture already has when shown live, so turning it
+    /// into an overlay changes neither.
+    ///
+    /// - Parameters:
+    ///   - mediaSize: The photo's or video's own size.
+    ///   - outputAspect: Screen width / height.
+    ///   - isFill: Screen Fit is Fill rather than Fit.
+    ///   - cropRect: A still's custom framing in `mediaSize` points, which wins.
+    static func matchingLive(
+        mediaSize: CGSize, outputAspect: CGFloat, isFill: Bool, cropRect: CGRect? = nil
+    ) -> MediaOverlayPlacement {
+        let full = MediaOverlayPlacement(centerX: 0.5, centerY: 0.5, scale: 1)
+        guard mediaSize.width > 0, mediaSize.height > 0, outputAspect > 0 else { return full }
+        if let cropRect, cropRect.width > 0, cropRect.height > 0 {
+            return MediaOverlayPlacement(
+                centerX: Double((mediaSize.width / 2 - cropRect.minX) / cropRect.width),
+                centerY: Double((mediaSize.height / 2 - cropRect.minY) / cropRect.height),
+                scale: Double(mediaSize.width / cropRect.width)
+            )
+        }
+        let ratio = Double(mediaSize.width / mediaSize.height / outputAspect)
+        return MediaOverlayPlacement(
+            centerX: 0.5, centerY: 0.5, scale: isFill ? max(1, ratio) : min(1, ratio)
+        )
     }
 }
 
@@ -88,21 +127,25 @@ final class MediaOverlayStore {
 
     // MARK: - Mutations
 
-    /// Sets up `itemId` as a centered overlay above `minimumStackOrder`.
+    /// Sets up `itemId` as an overlay above `minimumStackOrder`, at `placement`
+    /// (centered at the default width when nil).
     ///
     /// - Returns: The existing entry when the media is already an overlay.
     @discardableResult
-    func add(itemId: String, isVideo: Bool, minimumStackOrder: Int) -> MediaOverlayEntry {
+    func add(
+        itemId: String, isVideo: Bool, minimumStackOrder: Int,
+        placement: MediaOverlayPlacement? = nil
+    ) -> MediaOverlayEntry {
         if let existing = entry(for: itemId) { return existing }
         let top = (entries.map(\.stackOrder).max() ?? -1) + 1
         let entry = MediaOverlayEntry(
             itemId: itemId,
             isVideo: isVideo,
-            centerX: 0.5,
-            centerY: 0.5,
-            scale: MediaOverlayEntry.defaultScale,
+            centerX: placement?.centerX ?? 0.5,
+            centerY: placement?.centerY ?? 0.5,
+            scale: placement?.scale ?? MediaOverlayEntry.defaultScale,
             stackOrder: max(top, minimumStackOrder)
-        )
+        ).clamped()
         entries.append(entry)
         persist()
         return entry

@@ -95,6 +95,39 @@ class MediaValidator {
         return resizedImage
     }
 
+    // MARK: - Still Encoding
+
+    /// Bytes to save a still as: PNG when it has see-through pixels, which JPEG
+    /// would flatten onto white, otherwise JPEG at `jpegQuality`.
+    static func stillData(
+        for image: UIImage, jpegQuality: CGFloat
+    ) -> (data: Data, fileExtension: String)? {
+        if hasTransparency(image) {
+            return image.pngData().map { ($0, "png") }
+        }
+        return image.jpegData(compressionQuality: jpegQuality).map { ($0, "jpg") }
+    }
+
+    /// Whether any pixel of `image` is less than fully opaque. An alpha channel
+    /// alone is not enough: many opaque screenshots carry one.
+    static func hasTransparency(_ image: UIImage) -> Bool {
+        guard let cgImage = image.cgImage else { return false }
+        switch cgImage.alphaInfo {
+        case .none, .noneSkipFirst, .noneSkipLast: return false
+        default: break
+        }
+        let width = cgImage.width, height = cgImage.height
+        guard let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+            space: CGColorSpaceCreateDeviceGray(),
+            bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue
+        ) else { return false }
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return false }
+        let count = context.bytesPerRow * height
+        return UnsafeBufferPointer(start: pixels, count: count).contains { $0 < 255 }
+    }
+
     static func getFileSizeString(for url: URL) -> String? {
         do {
             let fileAttributes = try FileManager.default.attributesOfItem(atPath: url.path)
