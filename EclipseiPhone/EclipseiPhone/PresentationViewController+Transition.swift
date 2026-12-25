@@ -20,6 +20,7 @@ extension PresentationViewController {
         transitionFallbackWorkItem = nil
         clearIncomingOverlay(animated: false)
 
+        didKeepPreviousContent = false
         transitionGeneration += 1
         let generation = transitionGeneration
         pendingTransitionSource = source
@@ -37,17 +38,109 @@ extension PresentationViewController {
         transitionOverlayContainer.isHidden = false
         stageView.bringSubviewToFront(transitionOverlayContainer)
         view.bringSubviewToFront(messageLabel)
-        view.bringSubviewToFront(activityIndicator)
         if let badge = audioNowPlayingBadge {
             stageView.bringSubviewToFront(badge)
         }
+        // Before installing: content that is ready at once reveals inside that call.
+        scheduleTransitionDeadline(generation: generation, waited: TransitionDeadline.firstCheck)
         installIncoming(source, generation: generation)
+    }
 
-        let fallback = DispatchWorkItem { [weak self] in
-            self?.revealIncomingAndCommit(generation: generation)
+    private func scheduleTransitionDeadline(generation: Int, waited: TimeInterval) {
+        let check = DispatchWorkItem { [weak self] in
+            self?.checkTransitionDeadline(generation: generation, waited: waited)
         }
-        transitionFallbackWorkItem = fallback
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: fallback)
+        transitionFallbackWorkItem = check
+        let delay = waited == TransitionDeadline.firstCheck ? waited : TransitionDeadline.recheck
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: check)
+    }
+
+    /// The next item is taking a while. The current one stays up unless the next
+    /// has a real picture to show; it is never swapped for an empty screen.
+    private func checkTransitionDeadline(generation: Int, waited: TimeInterval) {
+        guard generation == transitionGeneration, isTransitionInFlight, !isRevealScheduled,
+              let source = pendingTransitionSource else { return }
+        let decision = TransitionDeadline.decide(
+            for: source.content,
+            waited: waited,
+            progress: TransitionDeadline.Progress(
+                webDidCommit: incomingWebDidCommit,
+                webDidFinish: incomingWebDidFinish,
+                webLoaded: incomingWebView?.estimatedProgress ?? 0,
+                videoItemReady: incomingPlayer?.currentItem?.status == .readyToPlay
+            )
+        )
+        switch decision {
+        case .wait:
+            scheduleTransitionDeadline(
+                generation: generation, waited: waited + TransitionDeadline.recheck
+            )
+        case .reveal:
+            revealIncomingAndCommit(generation: generation)
+        case .keepPrevious:
+            keepPreviousContent(generation: generation)
+        }
+    }
+
+    /// The next item can't be shown: leave the current one up and tell the phone.
+    func keepPreviousContent(generation: Int, tellOperator: Bool = true) {
+        guard generation == transitionGeneration, isTransitionInFlight, !isRevealScheduled else {
+            return
+        }
+        cancelTransition()
+        didKeepPreviousContent = true
+        guard tellOperator else { return }
+        NotificationCenter.default.post(
+            name: WebVideoFailure.didFailNotification,
+            object: nil,
+            userInfo: [WebVideoFailure.messageKey:
+                "Couldn't load that. The screen is still showing the last item."]
+        )
+    }
+
+    private func cancelTransition() {
+        transitionFallbackWorkItem?.cancel()
+        transitionFallbackWorkItem = nil
+        transitionGeneration += 1
+        clearIncomingOverlay(animated: false)
+        pendingTransitionSource = nil
+        isTransitionInFlight = false
+        isRevealScheduled = false
+    }
+
+    /// Going back to what is still on screen keeps it there, rather than
+    /// rebuilding it (which would blink).
+    func keepHeldContent(for source: PresentationSource) -> Bool {
+        guard presentedSource == source, !isRevealScheduled,
+              isTransitionInFlight || didKeepPreviousContent else { return false }
+        switch source.content {
+        case .image, .web, .webVideo, .pdf:
+            cancelTransition()
+            didKeepPreviousContent = false
+            retiredContent = []
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// The output is leaving `content`; take it down when the next item is ready.
+    func retireAfterHandoff(_ content: RetiredContent) {
+        retiredContent.append(content)
+    }
+
+    func finishRetiringContent() {
+        let retired = retiredContent
+        retiredContent = []
+        for content in retired {
+            switch content {
+            case .web: parkWebForReturn()
+            case .webVideo: teardownWeb()
+            case .pdf: teardownPDF()
+            case .countdown: hideCountdown()
+            case .prompter: hidePrompter()
+            }
+        }
     }
 
     /// Incoming content has something to show — reveal overlay, then promote to primary.
@@ -201,7 +294,9 @@ extension PresentationViewController {
             return
         }
         view.onReady = { complete() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: complete)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + TransitionDeadline.primaryCoverTimeout, execute: complete
+        )
     }
 
     /// Holds the overlay until the primary countdown background has a frame.
@@ -222,7 +317,9 @@ extension PresentationViewController {
             return
         }
         view.onReady = { complete() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: complete)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + TransitionDeadline.primaryCoverTimeout, execute: complete
+        )
     }
 
     /// Ensures the fullscreen incoming host exists and is pinned to the view.
@@ -246,6 +343,8 @@ extension PresentationViewController {
         incomingVideoReadyObservation = nil
         incomingLayerReadyObservation = nil
         incomingWebNavigation = nil
+        incomingWebDidCommit = false
+        incomingWebDidFinish = false
 
         if let loop = incomingLoopObserver {
             NotificationCenter.default.removeObserver(loop)

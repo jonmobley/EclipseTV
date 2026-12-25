@@ -1334,17 +1334,18 @@ final class ExternalDisplayManager {
         case .web:
             // Kept hidden so returning to the site reuses the loaded page
             // (`installIncomingWeb`'s same-URL path) instead of a fresh load.
-            presentationVC?.parkWebForReturn()
+            presentationVC?.retireAfterHandoff(.web)
         case .webVideo:
-            presentationVC?.teardownWeb()
+            presentationVC?.retireAfterHandoff(.webVideo)
         case .pdf:
-            presentationVC?.teardownPDF()
+            presentationVC?.retireAfterHandoff(.pdf)
         case .countdown:
+            // Retired first: ending posts a change the output must not redraw on.
+            presentationVC?.retireAfterHandoff(.countdown)
             CountdownController.shared.endLive()
-            presentationVC?.hideCountdown()
         case .prompter:
+            presentationVC?.retireAfterHandoff(.prompter)
             PrompterController.shared.endLive()
-            presentationVC?.hidePrompter()
         }
     }
 

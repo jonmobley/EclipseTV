@@ -51,7 +51,6 @@ extension PresentationViewController: WKNavigationDelegate {
         messageLabel.text = nil
         imageView.isHidden = true
         imageView.image = nil
-        activityIndicator.stopAnimating()
 
         // Embed shell has a different message handler — rebuild for bookmarks.
         if webVideoLink != nil {

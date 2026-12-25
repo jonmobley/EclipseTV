@@ -791,3 +791,8 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   browser, PDF reader) are saved on this phone and put back on the next launch, within 4 hours. A video comes back paused.
   Countdowns, slideshows, polls, PTZ and the Prompter are not restarted. Separately, a TV scene that drops while the app
   is not in front no longer clears the live item at once (`isDisconnectAwaitingReturn`): it is decided 3 s after return.
+- The external screen holds the current picture until the next one is ready (2026-12-25, owner's rule; `TransitionDeadline`,
+  `PresentationViewController+Transition`). Never show a spinner or an empty screen there while something loads. A slow item
+  waits (web: once it is drawing; web video: when the player says it is playing); after 30 s, or if it can't load, the old
+  picture stays and the phone says so. Content being left (website, PDF, countdown, Prompter) is retired with
+  `retireAfterHandoff`, never hidden before the next item commits. AirPlay / HDMI only, not the Apple TV app.
