@@ -165,7 +165,12 @@ extension iPhoneMainViewController {
                 do {
                     try still.data.write(to: fileURL, options: .atomic)
                     continuation.resume(
-                        returning: WrittenStill(url: fileURL, image: optimized)
+                        returning: WrittenStill(
+                            url: fileURL,
+                            // Every pick is held until the batch is added, so
+                            // keep only tile-sized pictures.
+                            image: ThumbnailDecoder.downsample(optimized)
+                        )
                     )
                 } catch {
                     continuation.resume(returning: nil)

@@ -87,7 +87,11 @@ class MediaValidator {
         let scale = maxDimension / largestSide
         let newSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
 
-        let renderer = UIGraphicsImageRenderer(size: newSize)
+        // One pixel per point. The default is the screen's scale, which drew a
+        // 3840 limit as 11520 pixels on a 3x phone and ran it out of memory.
+        let format = UIGraphicsImageRendererFormat.preferred()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: newSize, format: format)
         let resizedImage = renderer.image { context in
             image.draw(in: CGRect(origin: .zero, size: newSize))
         }
