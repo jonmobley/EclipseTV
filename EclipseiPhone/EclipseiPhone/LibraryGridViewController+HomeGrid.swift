@@ -374,11 +374,7 @@ extension LibraryGridViewController: UICollectionViewDataSource,
         case .createShow:
             cell.configureActionTile(title: "New Show", systemImage: "plus")
         case .addShowMedia:
-            cell.configureActionTile(
-                title: "",
-                systemImage: "plus",
-                menu: addMenuProvider?()
-            )
+            cell.configureActionTile(title: "", systemImage: "plus")
         case .show(let show):
             // Same cover as Recent Shows: a Show led by a PDF showed no art here.
             cell.configureSpecial(
@@ -420,8 +416,7 @@ extension LibraryGridViewController: UICollectionViewDataSource,
         case .createShow:
             onCreateShow?()
         case .addShowMedia:
-            // Menu is hosted on the tile (`showsMenuAsPrimaryAction`).
-            break
+            onRequestAddDrawer?()
         case .show(let show):
             // Opening a Show changes nothing on screen, so Blackout keeps holding.
             isLogoSelected = false

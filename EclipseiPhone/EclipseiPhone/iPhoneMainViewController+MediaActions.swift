@@ -268,35 +268,35 @@ extension iPhoneMainViewController {
         return UIMenu(title: "Add to Library", children: [media, pdf])
     }
 
-    /// The Show "+" (header and the grid's "+" tile). Built each time it opens,
-    /// so the open Show and its removed tools are never stale.
-    func makeAddMenu() -> UIMenu {
-        UIMenu(children: [
-            UIDeferredMenuElement.uncached { [weak self] completion in
-                completion(self?.addMenuSections() ?? [])
-            }
-        ])
+    /// The Show "+" (header and the grid's "+" card): a drawer of every choice.
+    /// Built each time it opens, so the open Show and its removed tools are
+    /// never stale.
+    func presentAddDrawer() {
+        guard !isAlreadyOpen(AddDrawerViewController.self) else { return }
+        presentationAnchor.present(
+            AddDrawerViewController(groups: addDrawerGroups()), animated: true
+        )
     }
 
     /// Media (Photos & Videos, Website, Web Video, PDF, Media Library) · Show tools
     /// (Slideshow … Template) · cards removed from the Show that can come back.
     /// With no Show open, Media also offers History and the Show tools are dimmed.
-    func addMenuSections() -> [UIMenuElement] {
+    func addDrawerGroups() -> [AddDrawerViewController.Group] {
         let albumId = libraryViewController.openShowId
-        let mediaSection = UIMenu(
-            title: "", options: .displayInline, children: addMenuMediaItems(albumId: albumId)
-        )
-        let toolsSection = UIMenu(
-            title: "", options: .displayInline, children: addMenuShowTools(albumId: albumId)
-        )
-        var sections: [UIMenuElement] = [mediaSection, toolsSection]
+        var groups = [
+            AddDrawerViewController.Group(
+                title: "Media", actions: addMenuMediaItems(albumId: albumId)
+            ),
+            AddDrawerViewController.Group(
+                title: "Show Tools", actions: addMenuShowTools(albumId: albumId)
+            )
+        ]
         if let albumId {
-            let restore = addMenuRestoreItems(albumId: albumId)
-            if !restore.isEmpty {
-                sections.append(UIMenu(title: "", options: .displayInline, children: restore))
-            }
+            groups.append(AddDrawerViewController.Group(
+                title: "Bring Back", actions: addMenuRestoreItems(albumId: albumId)
+            ))
         }
-        return sections
+        return groups
     }
 
     /// "Web Video" (the Mac's words). A web video is a website card whose link
@@ -310,7 +310,7 @@ extension iPhoneMainViewController {
         }
     }
 
-    private func addMenuMediaItems(albumId: UUID?) -> [UIMenuElement] {
+    private func addMenuMediaItems(albumId: UUID?) -> [UIAction] {
         let media = UIAction(
             title: "Photos & Videos",
             image: UIImage(systemName: "photo.on.rectangle")
@@ -343,7 +343,7 @@ extension iPhoneMainViewController {
         ) { [weak self] _ in
             self?.presentMediaLibrary()
         }
-        var items: [UIMenuElement] = [
+        var items: [UIAction] = [
             media, website, makeWebVideoAction(albumId: albumId), pdf, library
         ]
         // In a Show, Website opens the compose sheet (History is on that sheet).
@@ -359,7 +359,7 @@ extension iPhoneMainViewController {
         return items
     }
 
-    private func addMenuShowTools(albumId: UUID?) -> [UIMenuElement] {
+    private func addMenuShowTools(albumId: UUID?) -> [UIAction] {
         func tool(
             _ title: String, _ symbol: String, _ add: @escaping (iPhoneMainViewController, UUID) -> Void
         ) -> UIAction {
@@ -382,7 +382,7 @@ extension iPhoneMainViewController {
     }
 
     /// Camera, Screensaver, Background, PTZ … taken out of the Show.
-    private func addMenuRestoreItems(albumId: UUID) -> [UIMenuElement] {
+    private func addMenuRestoreItems(albumId: UUID) -> [UIAction] {
         guard let album = LocalAlbumStore.shared.album(id: albumId) else { return [] }
         // The Prompter has its own entry with the Show tools.
         let missing = (album.missingToolTokens + album.addableOptionalToolTokens)

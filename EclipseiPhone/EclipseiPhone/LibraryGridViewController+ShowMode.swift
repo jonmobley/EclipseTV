@@ -462,11 +462,7 @@ extension LibraryGridViewController {
             )
             cell.clearMoreMenu()
         case .add:
-            cell.configureActionTile(
-                title: "",
-                systemImage: "plus",
-                menu: addMenuProvider?()
-            )
+            cell.configureActionTile(title: "", systemImage: "plus")
             cell.clearMoreMenu()
         }
     }
@@ -565,7 +561,9 @@ extension LibraryGridViewController {
             presentPDFLive(doc)
         case .unresolved(let id):
             requestUnresolvedDownloadIfNeeded(id: id)
-        case .template, .add:
+        case .add:
+            onRequestAddDrawer?()
+        case .template:
             break
         }
     }

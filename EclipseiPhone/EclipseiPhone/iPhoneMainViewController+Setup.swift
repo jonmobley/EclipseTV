@@ -125,7 +125,9 @@ extension iPhoneMainViewController {
     /// Pins the header bar to the top safe area.
     private func setupHeaderBar() {
         headerBar.translatesAutoresizingMaskIntoConstraints = false
-        headerBar.setAddMenu(makeAddMenu())
+        headerBar.onAdd = { [weak self] in
+            self?.presentAddDrawer()
+        }
         headerBar.setLibraryAddMenu(makeLibraryAddMenu())
         headerBar.onOpenSettings = { [weak self] in
             self?.presentSettings()

@@ -43,8 +43,8 @@ final class LibraryGridViewController: UIViewController {
     var onAddMediaToAlbum: ((UUID) -> Void)?
     /// Invoked when the user wants to add a website into a Show.
     var onAddWebsiteToAlbum: ((UUID) -> Void)?
-    /// Supplies the header Add menu for the empty-Show Add tile.
-    var addMenuProvider: (() -> UIMenu)?
+    /// Opens the add drawer, for the "+" card.
+    var onRequestAddDrawer: (() -> Void)?
     /// Invoked when the user wants to create a Slideshow in a Show.
     var onCreateSlideshow: ((UUID) -> Void)?
     /// Transient status (dual-path AirPlay hint, and similar).
@@ -270,8 +270,8 @@ final class LibraryGridViewController: UIViewController {
         return album.resolvedSurfaceIds(slideshowIds: slideshows, livePollIds: livePolls)
     }
 
-    /// Show-grid rows in surface order. Empty Shows append a trailing Add tile
-    /// (unless arranging). While searching, only the cards whose name matches.
+    /// Show-grid rows in surface order, then the "+" card.
+    /// While searching, only the cards whose name matches.
     var openShowGridItems: [ShowGridItem] {
         guard isShowMode else { return [] }
         if let liveFilter {
@@ -299,13 +299,10 @@ final class LibraryGridViewController: UIViewController {
         openShowSurfaceIds.count
     }
 
-    /// Empty Show (no media, websites, slideshows, or Live Polls) offers an Add tile
-    /// (unless arranging or selecting).
+    /// A Show's grid ends in a "+" card (unless arranging or selecting; a search
+    /// or the live filter lists only what matches).
     var showsShowAddTile: Bool {
         isShowMode
-            && openShowMembershipIds.isEmpty
-            && openShowSlideshows.isEmpty
-            && openShowLivePolls.isEmpty
             && !isArranging
             && !isSelecting
     }

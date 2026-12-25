@@ -53,6 +53,8 @@ final class HomeHeaderBar: UIView {
     private let doneButton = ArrangeDoneButton()
     private let selectActionsButton = MinimumHitTargetButton(type: .system)
 
+    /// The "+" was tapped.
+    var onAdd: (() -> Void)?
     /// Invoked when the Settings control is tapped.
     var onOpenSettings: (() -> Void)?
     /// Invoked when Show-mode back returns to Home.
@@ -309,7 +311,9 @@ final class HomeHeaderBar: UIView {
         )
         addButton.translatesAutoresizingMaskIntoConstraints = false
         addButton.accessibilityLabel = "Add"
-        addButton.showsMenuAsPrimaryAction = true
+        addButton.addAction(
+            UIAction { [weak self] _ in self?.onAdd?() }, for: .primaryActionTriggered
+        )
 
         // Sized and weighted like the tab words it sits beside, and as quiet as
         // a tab that is not current, so it reads as part of the row.
@@ -797,9 +801,7 @@ final class HomeHeaderBar: UIView {
     }
 
     /// Attaches the system add menu to the "+" control (primary action).
-    func setAddMenu(_ menu: UIMenu) {
-        addButton.menu = menu
-    }
+
 
     /// Attaches the Library page's add menu to its "+" control.
     func setLibraryAddMenu(_ menu: UIMenu) {
