@@ -53,6 +53,11 @@ final class HomeHeaderBar: UIView {
     private let doneButton = ArrangeDoneButton()
     private let selectActionsButton = MinimumHitTargetButton(type: .system)
 
+    /// Screenshot, Lock, Freeze and Blackout on an iPhone: a row of their own
+    /// that the Show page places above the preview (owner's call 2026-12-25).
+    /// Nil on iPad, where they stay beside "+".
+    private(set) var liveControlsRow: UIStackView?
+
     /// The "+" was tapped.
     var onAdd: (() -> Void)?
     /// Invoked when the Settings control is tapped.
@@ -469,6 +474,15 @@ final class HomeHeaderBar: UIView {
             trailingStack.addArrangedSubview(button)
         }
         addSubview(trailingStack)
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            let row = UIStackView(arrangedSubviews: [
+                screenshotButton, lockButton, freezeButton, blackButton
+            ])
+            row.alignment = .center
+            row.spacing = 28
+            row.translatesAutoresizingMaskIntoConstraints = false
+            liveControlsRow = row
+        }
 
         let leadingSafe = leadingNavStack.leadingAnchor.constraint(
             equalTo: leadingAnchor, constant: 16

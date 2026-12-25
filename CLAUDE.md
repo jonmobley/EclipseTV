@@ -791,3 +791,9 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   browser, PDF reader) are saved on this phone and put back on the next launch, within 4 hours. A video comes back paused.
   Countdowns, slideshows, polls, PTZ and the Prompter are not restarted. Separately, a TV scene that drops while the app
   is not in front no longer clears the live item at once (`isDisconnectAwaitingReturn`): it is decided 3 s after return.
+- Add drawer and live-controls row (2026-12-25, owner): a Show's grid always ends in a "+" card (hidden while arranging,
+  selecting, searching or filtered to Live); it and the header "+" open `AddDrawerViewController`, a bottom sheet with every
+  add choice. New add choices go in `addDrawerGroups()`. On iPhone, Screenshot / Lock / Freeze / Blackout sit on their own
+  row above the preview, upright and sideways (`LibraryGridViewController+LiveControls`, the header still owns the buttons);
+  iPad keeps them in the header. Anything that positions the preview from the top must add `liveControlsExtent`, and the
+  row must be raised above `heroSpacer`.

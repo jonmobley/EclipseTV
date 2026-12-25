@@ -90,6 +90,9 @@ final class LibraryGridViewController: UIViewController {
     var heroCenterXConstraint: NSLayoutConstraint?
     /// Portrait hero top inset (safe area + padding).
     var heroTopConstraint: NSLayoutConstraint?
+    var sideBySideHeroTopConstraint: NSLayoutConstraint?
+    /// The header's Screenshot / Lock / Freeze / Blackout row (iPhone only).
+    var liveControlsRow: UIStackView?
     /// Stacked hero-above-grid constraints (phone portrait / iPad).
     var portraitChromeConstraints: [NSLayoutConstraint] = []
     /// Preview-left / grid-right constraints (phone + iPad landscape).
