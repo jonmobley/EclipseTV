@@ -137,7 +137,7 @@ final class LibraryGridViewController: UIViewController {
             if openShowId != oldValue {
                 liveFilter = nil
                 liveCardIds = []
-                liveFilterButton.isHidden = true
+                presentedHeroLiveRow = false
             }
         }
     }
@@ -160,10 +160,9 @@ final class LibraryGridViewController: UIViewController {
     var liveFilter: LiveCardFilter?
     /// Surface ids drawn as live, as of the last stroke pass.
     var liveCardIds: [String] = []
-    /// Where the only live card sits in the grid, when there is just one.
-    var loneLiveCardIndex: Int?
-    let liveFilterButton = LibraryGridViewController.makeLiveFilterButton()
-    var liveFilterTopConstraint: NSLayoutConstraint?
+    let heroLiveRow = HeroLiveRowView()
+    var heroLiveRowHeightConstraint: NSLayoutConstraint?
+    var presentedHeroLiveRow = false
     /// Called when the grid itself ends the search (arranging began).
     var onShowSearchEnded: (() -> Void)?
     var isSearchingShow: Bool {
@@ -708,6 +707,7 @@ final class LibraryGridViewController: UIViewController {
         view.addSubview(liveHeader)
         view.addSubview(heroTransportBar)
         view.addSubview(heroScoreRow)
+        view.addSubview(heroLiveRow)
         liveHeader.detachedTransport = heroTransportBar
         liveHeader.onDetachedTransportNeedChange = { [weak self] in
             self?.scheduleHeroTransportBarSync()
@@ -753,8 +753,8 @@ final class LibraryGridViewController: UIViewController {
             bottomChromeBottom
         ])
         installChromeLayout()
-        installLiveFilterButton()
-        liveFilterButton.addTarget(self, action: #selector(toggleLiveFilter), for: .touchUpInside)
+        heroLiveRow.allButton.addTarget(self, action: #selector(showAllCards), for: .touchUpInside)
+        heroLiveRow.button.addTarget(self, action: #selector(toggleLiveFilter), for: .touchUpInside)
         installForeignLivePreview()
         updateHeroVisibility()
         applyLayoutMode()

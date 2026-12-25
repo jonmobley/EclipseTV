@@ -12,8 +12,9 @@ struct LiveChromeState: Equatable {
     var heroVisible: Bool
     var ribbonDocked: Bool
     var scoreRowDocked = false
+    var liveRowDocked = false
 
-    /// Animate only when the ribbon or score row flips under a hero that stays on screen.
+    /// Animate only when the ribbon or a row flips under a hero that stays on screen.
     ///
     /// The hero itself appears and disappears without animation (Show open /
     /// close, display connect), so a ribbon easing in beside an instant hero
@@ -25,6 +26,7 @@ struct LiveChromeState: Equatable {
         guard let previous, previous.heroVisible, next.heroVisible else { return false }
         return previous.ribbonDocked != next.ribbonDocked
             || previous.scoreRowDocked != next.scoreRowDocked
+            || previous.liveRowDocked != next.liveRowDocked
     }
 }
 
@@ -42,10 +44,12 @@ extension LibraryGridViewController {
     /// instantly via `applyHeroChromeNow()`.
     func applyHeroChrome() {
         refreshHeroScoreRow()
+        refreshHeroLiveRow()
         let next = LiveChromeState(
             heroVisible: showsLiveHero,
             ribbonDocked: docksLiveSlideshowRibbon,
-            scoreRowDocked: heroScoreRowHeight > 0
+            scoreRowDocked: heroScoreRowHeight > 0,
+            liveRowDocked: heroLiveRowHeight > 0
         )
         let previous = presentedLiveChrome
         presentedLiveChrome = next

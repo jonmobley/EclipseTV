@@ -46,7 +46,7 @@ extension LibraryGridViewController {
         // The note card is the bottom-most piece of live chrome. Parked, it
         // collapses onto the ribbon's bottom edge, so this one pin serves both.
         let backdropBottom = heroSpacer.bottomAnchor.constraint(
-            equalTo: liveNoteCard.bottomAnchor,
+            equalTo: heroLiveRow.bottomAnchor,
             constant: liveChromeBottomPadding
         )
         heroBackdropBottomConstraint = backdropBottom
@@ -97,6 +97,17 @@ extension LibraryGridViewController {
             liveNoteCard.trailingAnchor.constraint(equalTo: liveHeader.trailingAnchor),
             noteTop,
             noteHeight
+        ])
+
+        // The All / Live row is last, just above the cards, parked like the
+        // score row. With no note it hangs off the ribbon.
+        let liveHeight = heroLiveRow.heightAnchor.constraint(equalToConstant: 0)
+        heroLiveRowHeightConstraint = liveHeight
+        NSLayoutConstraint.activate([
+            heroLiveRow.topAnchor.constraint(equalTo: liveNoteCard.bottomAnchor),
+            heroLiveRow.leadingAnchor.constraint(equalTo: liveHeader.leadingAnchor),
+            heroLiveRow.trailingAnchor.constraint(equalTo: liveHeader.trailingAnchor),
+            liveHeight
         ])
 
         let gridLeadingFromHero = gridHost.leadingAnchor.constraint(
@@ -169,7 +180,7 @@ extension LibraryGridViewController {
             lessThanOrEqualTo: safe.bottomAnchor, constant: -8
         )
         ribbonBottomLimit.priority = .defaultHigh
-        let noteBottomLimit = liveNoteCard.bottomAnchor.constraint(
+        let noteBottomLimit = heroLiveRow.bottomAnchor.constraint(
             lessThanOrEqualTo: safe.bottomAnchor, constant: -8
         )
         noteBottomLimit.priority = .defaultHigh

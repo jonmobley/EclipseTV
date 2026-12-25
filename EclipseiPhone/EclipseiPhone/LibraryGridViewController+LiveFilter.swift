@@ -7,7 +7,7 @@
 
 import UIKit
 
-// MARK: - Live Button
+// MARK: - Live Row
 
 /// When the "N Live" button shows, and which cards the filtered grid holds.
 struct LiveCardFilter: Equatable {
@@ -32,16 +32,100 @@ struct LiveCardFilter: Equatable {
         return next
     }
 
-    /// Two or more live cards, or one that is out of sight.
-    static func offersButton(liveCount: Int, loneLiveCardIsHidden: Bool) -> Bool {
-        liveCount >= 2 || (liveCount == 1 && loneLiveCardIsHidden)
+    /// Two or more live cards. Not for a lone card scrolled out of view: the
+    /// row would open mid-scroll and move the cards under the finger.
+    static func offersButton(liveCount: Int) -> Bool {
+        liveCount >= 2
+    }
+}
+
+/// The row just above the cards, drawn like the Mac's card tabs: "All" and
+/// "N Live", names only, on a soft fill while chosen.
+final class HeroLiveRowView: UIView {
+
+    static let height: CGFloat = 40
+    private static let tabHeight: CGFloat = 32
+
+    /// Shows every card again.
+    let allButton = HeroLiveRowView.makeTab(identifier: "liveFilterAllButton")
+    /// Shows only the live cards.
+    let button = HeroLiveRowView.makeTab(identifier: "liveFilterButton")
+
+    /// Leading, like the Mac's; centred when the phone is sideways, where the
+    /// round Camera button sits over the leading corner.
+    var centersTabs = false {
+        didSet {
+            guard centersTabs != oldValue else { return }
+            leadingTabs?.isActive = !centersTabs
+            centeredTabs?.isActive = centersTabs
+        }
+    }
+    private var leadingTabs: NSLayoutConstraint?
+    private var centeredTabs: NSLayoutConstraint?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        translatesAutoresizingMaskIntoConstraints = false
+        clipsToBounds = true
+
+        let tabs = UIStackView(arrangedSubviews: [allButton, button])
+        tabs.translatesAutoresizingMaskIntoConstraints = false
+        tabs.spacing = 4
+        addSubview(tabs)
+        let leading = tabs.leadingAnchor.constraint(equalTo: leadingAnchor)
+        leadingTabs = leading
+        centeredTabs = tabs.centerXAnchor.constraint(equalTo: centerXAnchor)
+        NSLayoutConstraint.activate([
+            leading,
+            tabs.centerYAnchor.constraint(equalTo: centerYAnchor),
+            tabs.heightAnchor.constraint(equalToConstant: Self.tabHeight)
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// Titles both tabs. The live one is blue, as a live tab is on the Mac.
+    func show(liveCount: Int, filtering: Bool) {
+        Self.style(allButton, title: "All", chosen: !filtering, color: .label)
+        Self.style(button, title: "\(liveCount) Live", chosen: filtering, color: .liveStroke)
+        allButton.accessibilityLabel = "All cards"
+        button.accessibilityLabel = "Live cards only, \(liveCount) live"
+    }
+
+    private static func style(_ button: UIButton, title: String, chosen: Bool, color: UIColor) {
+        var config = button.configuration
+        config?.title = title
+        config?.baseForegroundColor = chosen || color != .label ? color : .secondaryLabel
+        config?.background.backgroundColor = chosen
+            ? UIColor.label.withAlphaComponent(0.14)
+            : .clear
+        if config != button.configuration {
+            button.configuration = config
+        }
+        button.largeContentTitle = title
+        button.accessibilityTraits = chosen ? [.button, .selected] : .button
+    }
+
+    private static func makeTab(identifier: String) -> UIButton {
+        var config = UIButton.Configuration.plain()
+        config.cornerStyle = .fixed
+        config.background.cornerRadius = 8
+        config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 14, bottom: 4, trailing: 14)
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+            var attributes = $0
+            attributes.font = .systemFont(ofSize: 15, weight: .semibold)
+            return attributes
+        }
+        let button = UIButton(configuration: config)
+        button.accessibilityIdentifier = identifier
+        button.showsLargeContentViewer = true
+        button.addInteraction(UILargeContentViewerInteraction())
+        return button
     }
 }
 
 extension LibraryGridViewController {
-
-    /// Room the grid leaves for the button while filtering.
-    static let liveFilterBarHeight: CGFloat = 44
 
     var isFilteringLive: Bool { liveFilter != nil }
 
@@ -53,12 +137,12 @@ extension LibraryGridViewController {
         }
     }
 
-    /// Brings the filter and the button up to date with what is live.
+    /// Brings the filter and the row up to date with what is live.
     func syncLiveFilter() {
         guard isShowMode, !isArranging, !isSelecting, !isSearchingShow else {
             liveCardIds = []
             liveFilter = nil
-            refreshLiveFilterButton()
+            syncLiveRow()
             return
         }
         let surface = openShowSurfaceIds
@@ -68,22 +152,20 @@ extension LibraryGridViewController {
             if next != filter {
                 liveFilter = next
                 reloadForLiveFilterChange()
-                return
             }
         }
-        // Found here, once: scrolling asks every frame and the grid's list is
-        // too costly to rebuild that often.
-        loneLiveCardIndex = liveCardIds.count == 1
-            ? Self.indexOfShowMember(liveCardIds[0], in: openShowGridItems)
-            : nil
-        refreshLiveFilterButton()
+        syncLiveRow()
     }
 
     /// Ends the filter without reloading, for callers that reload anyway.
     func endLiveFilter() {
         guard isFilteringLive else { return }
         liveFilter = nil
-        syncHeroOverlayInsets(preservingProgress: currentHeroScrollProgress())
+        syncLiveRow()
+    }
+
+    @objc func showAllCards() {
+        if isFilteringLive { toggleLiveFilter() }
     }
 
     @objc func toggleLiveFilter() {
@@ -100,106 +182,52 @@ extension LibraryGridViewController {
         showCollectionView.setContentOffset(
             CGPoint(x: 0, y: -showCollectionView.adjustedContentInset.top), animated: false
         )
-        refreshLiveFilterButton()
-        UIAccessibility.post(notification: .layoutChanged, argument: liveFilterButton)
+        syncLiveRow()
+        UIAccessibility.post(notification: .layoutChanged, argument: heroLiveRow.button)
     }
 
     private func reloadForLiveFilterChange() {
-        syncHeroOverlayInsets(preservingProgress: currentHeroScrollProgress())
         showCollectionView.reloadData()
         showCollectionView.layoutIfNeeded()
         syncVisibleShowTileLiveStrokes()
     }
 
-    /// True when the one live card is mostly scrolled out of the grid.
-    private var isLoneLiveCardHidden: Bool {
-        guard liveCardIds.count == 1,
-              let index = loneLiveCardIndex,
-              let section = sectionIndex(for: .shows),
-              let frame = showCollectionView.layoutAttributesForItem(
-                  at: IndexPath(item: index, section: section)
-              )?.frame else { return false }
-        let grid = showCollectionView
-        let top = grid.contentOffset.y + grid.adjustedContentInset.top
-        let bottom = grid.contentOffset.y + grid.bounds.height - grid.adjustedContentInset.bottom
-        guard bottom > top else { return false }
-        return frame.midY < top || frame.midY > bottom
+    /// Height the row takes right now.
+    var heroLiveRowHeight: CGFloat {
+        showsLiveHero && presentedHeroLiveRow ? HeroLiveRowView.height : 0
     }
 
-    /// Shows, titles and places the button.
-    func refreshLiveFilterButton() {
+    /// Titles the button and decides whether the row is wanted. Every chrome
+    /// pass starts here.
+    func refreshHeroLiveRow() {
         let count = liveCardIds.count
         let filtering = isFilteringLive
-        let shows = filtering || LiveCardFilter.offersButton(
-            liveCount: count, loneLiveCardIsHidden: isLoneLiveCardHidden
-        )
-        liveFilterButton.isHidden = !shows
-        guard shows else { return }
+        presentedHeroLiveRow = isShowMode && !isArranging && !isSelecting && !isSearchingShow
+            && (filtering || LiveCardFilter.offersButton(liveCount: count))
+        // A row on its way out keeps its last title while it slides shut.
+        guard presentedHeroLiveRow else { return }
 
-        var config = liveFilterButton.configuration
-        config?.title = "\(count) Live"
-        config?.image = UIImage(systemName: filtering ? "xmark" : "circle.fill")
-        config?.baseBackgroundColor = filtering ? .liveStroke : .secondarySystemBackground
-        config?.baseForegroundColor = filtering ? .white : .liveStroke
-        if config != liveFilterButton.configuration {
-            liveFilterButton.configuration = config
-        }
-        liveFilterButton.accessibilityLabel = filtering
-            ? "Show all cards"
-            : "Show only live cards, \(count) live"
-
-        // Same spot filtering or not: just under the preview's chrome.
-        let reserved = filtering ? Self.liveFilterBarHeight : 0
-        let top = showCollectionView.contentInset.top - reserved + 4
-        if liveFilterTopConstraint?.constant != top {
-            liveFilterTopConstraint?.constant = top
-        }
-        view.bringSubviewToFront(liveFilterButton)
+        heroLiveRow.show(liveCount: count, filtering: filtering)
     }
 
-    func installLiveFilterButton() {
-        view.addSubview(liveFilterButton)
-        let top = liveFilterButton.topAnchor.constraint(equalTo: gridHost.topAnchor)
-        liveFilterTopConstraint = top
-        NSLayoutConstraint.activate([
-            top,
-            liveFilterButton.centerXAnchor.constraint(equalTo: gridHost.centerXAnchor)
-        ])
+    /// The live cards or the rules changed. The title updates at once; the
+    /// chrome only moves when the row appears or leaves, easing like the ribbon.
+    func syncLiveRow() {
+        guard isViewLoaded else { return }
+        let wasShowing = presentedHeroLiveRow
+        refreshHeroLiveRow()
+        if wasShowing != presentedHeroLiveRow { applyHeroChrome() }
     }
 
-    static func makeLiveFilterButton() -> UIButton {
-        var config = UIButton.Configuration.filled()
-        config.cornerStyle = .capsule
-        config.imagePadding = 6
-        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(
-            pointSize: 9, weight: .bold
-        )
-        config.contentInsets = NSDirectionalEdgeInsets(
-            top: 8, leading: 14, bottom: 8, trailing: 14
-        )
-        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
-            var attributes = $0
-            attributes.font = UIFontMetrics(forTextStyle: .subheadline)
-                .scaledFont(for: .systemFont(ofSize: 15, weight: .semibold))
-            return attributes
+    /// Opens or parks the row. Runs in every chrome pass.
+    func layoutHeroLiveRow() {
+        let height = heroLiveRowHeight
+        heroLiveRow.centersTabs = isSideBySideChrome
+        heroLiveRowHeightConstraint?.constant = height
+        heroLiveRow.alpha = height > 0 ? 1 : 0
+        heroLiveRow.isUserInteractionEnabled = height > 0
+        if height > 0 {
+            view.bringSubviewToFront(heroLiveRow)
         }
-        let button = UIButton(configuration: config)
-        button.translatesAutoresizingMaskIntoConstraints = false
-        button.isHidden = true
-        button.accessibilityIdentifier = "liveFilterButton"
-        button.layer.shadowColor = UIColor.black.cgColor
-        button.layer.shadowOpacity = 0.35
-        button.layer.shadowRadius = 6
-        button.layer.shadowOffset = CGSize(width: 0, height: 2)
-        return button
-    }
-
-    // MARK: - Scrolling
-
-    /// A lone live card scrolling out of sight brings the button up.
-    func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        guard scrollView === showCollectionView, liveCardIds.count == 1,
-              !isFilteringLive else { return }
-        refreshLiveFilterButton()
     }
 }

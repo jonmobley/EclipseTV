@@ -11,10 +11,9 @@ import XCTest
 final class LiveCardFilterTests: XCTestCase {
 
     func testButtonNeedsTwoLiveCardsOrOneOutOfSight() {
-        XCTAssertFalse(LiveCardFilter.offersButton(liveCount: 0, loneLiveCardIsHidden: false))
-        XCTAssertFalse(LiveCardFilter.offersButton(liveCount: 1, loneLiveCardIsHidden: false))
-        XCTAssertTrue(LiveCardFilter.offersButton(liveCount: 1, loneLiveCardIsHidden: true))
-        XCTAssertTrue(LiveCardFilter.offersButton(liveCount: 2, loneLiveCardIsHidden: false))
+        XCTAssertFalse(LiveCardFilter.offersButton(liveCount: 0))
+        XCTAssertFalse(LiveCardFilter.offersButton(liveCount: 1))
+        XCTAssertTrue(LiveCardFilter.offersButton(liveCount: 2))
     }
 
     func testACardTurnedOffStaysUntilTheFilterEnds() {

@@ -176,6 +176,7 @@ extension LibraryGridViewController {
             updateLiveHeroBackdrop()
             layoutHeroTransportBar()
             layoutHeroScoreRow()
+            layoutHeroLiveRow()
             syncHeroOverlayInsets(preservingProgress: currentHeroScrollProgress())
             updateHeroCollapse()
             layoutDockedSlideshowRibbon()
@@ -192,6 +193,7 @@ extension LibraryGridViewController {
         updateLiveHeroBackdrop()
         layoutHeroTransportBar()
         layoutHeroScoreRow()
+        layoutHeroLiveRow()
         syncHeroOverlayInsets(preservingProgress: currentHeroScrollProgress())
         updateHeroCollapse()
         layoutDockedSlideshowRibbon()
@@ -236,7 +238,7 @@ extension LibraryGridViewController {
         let chrome = (isSideBySideChrome || !showsLiveHero)
             ? 0
             : expandedHeroOverlayInset()
-        let top = chrome + (isFilteringLive ? Self.liveFilterBarHeight : 0)
+        let top = chrome
         // Home already pads via section insets + safe area; the extra sectionInset
         // on contentInset.bottom was a ~16pt dead scroll bump. Show mode still
         // wants that breathing room under the last media row.
@@ -270,7 +272,6 @@ extension LibraryGridViewController {
         } else if !isSideBySideChrome {
             emptyTopConstraint?.constant = top + 24
         }
-        refreshLiveFilterButton()
     }
 
     /// Black band the plate and the grid's resting inset add below the
@@ -306,7 +307,8 @@ extension LibraryGridViewController {
     /// change can't leave a stale inset.
     func expandedHeroOverlayInset() -> CGFloat {
         var inset = headerInset + estimatedExpandedHeroHeight()
-            + heroTransportBarHeight + heroScoreRowHeight + liveChromeBottomPadding
+            + heroTransportBarHeight + heroScoreRowHeight
+            + heroLiveRowHeight + liveChromeBottomPadding
         if docksLiveSlideshowRibbon {
             let thumb = Self.slideshowRibbonThumbSize(
                 containerWidth: ribbonThumbContainerWidth(),
@@ -506,8 +508,9 @@ extension LibraryGridViewController {
                 horizontalSizeClass: sizeClass
             )
         }
-        if heroScoreRowHeight > 0 {
-            availableHeight = max(0, availableHeight - heroScoreRowHeight)
+        let rowsHeight = heroScoreRowHeight + heroLiveRowHeight
+        if rowsHeight > 0 {
+            availableHeight = max(0, availableHeight - rowsHeight)
             hero = sideBySideHeroSize(
                 availableWidth: availableWidth,
                 availableHeight: availableHeight,

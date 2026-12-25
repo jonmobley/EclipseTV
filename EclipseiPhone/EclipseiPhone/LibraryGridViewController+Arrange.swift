@@ -35,7 +35,7 @@ extension LibraryGridViewController {
         // the collection view count disagrees with `openShowGridItems`.
         let mustReload = showsShowAddTile || !preservingGesture
         isArranging = true
-        liveFilterButton.isHidden = true
+        syncLiveRow()
         arrangeStartSurface = openShowSurfaceIds
         reorderGesture.minimumPressDuration = 0.15
         if mustReload {

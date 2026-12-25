@@ -20,7 +20,7 @@ extension LibraryGridViewController {
         }
         endLiveFilter()
         isSelecting = true
-        liveFilterButton.isHidden = true
+        syncLiveRow()
         selectedShowItemIds = []
         if let seedId, isShowSelectionIdSelectable(seedId) {
             selectedShowItemIds.insert(seedId)
