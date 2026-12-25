@@ -139,6 +139,10 @@ final class CloudKitSharedSyncHost: NSObject, CKSyncEngineDelegate {
                     zoneID: deletion.recordID.zoneID
                 )
             }
+        case .willFetchChanges:
+            CloudSyncActivity.shared.begin(.sharedFetch)
+        case .didFetchChanges:
+            CloudSyncActivity.shared.end(.sharedFetch)
         default:
             break
         }

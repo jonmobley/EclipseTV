@@ -46,6 +46,12 @@ extension CloudKitSyncEngine: CKSyncEngineDelegate {
         case .sentDatabaseChanges:
             break
 
+        case .willFetchChanges:
+            CloudSyncActivity.shared.begin(.privateFetch)
+
+        case .didFetchChanges:
+            CloudSyncActivity.shared.end(.privateFetch)
+
         default:
             break
         }

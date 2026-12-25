@@ -84,12 +84,15 @@ enum CloudKitRemoteMediaApply {
             hasLocalBytes: LocalMediaStore.shared.hasMedia(forId: libraryId, mode: mode),
             wasEvictedByUser: wasEvictedByUser
         ) else { return }
+        CloudSyncActivity.shared.begin(.fileCopy)
         LocalMediaStore.shared.store(
             fileURL: assetURL,
             forId: libraryId,
             mode: mode,
             provenance: provenance
         ) { stored in
+            // `store` completes on the main queue.
+            MainActor.assumeIsolated { CloudSyncActivity.shared.end(.fileCopy) }
             withExtendedLifetime(asset) {
                 guard stored else { return }
                 onStored()

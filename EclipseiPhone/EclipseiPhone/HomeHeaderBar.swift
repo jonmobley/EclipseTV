@@ -42,6 +42,10 @@ final class HomeHeaderBar: UIView {
     /// Library page's Sort, left of its "+" (moved up from the filter row, 2026-12-22).
     private let sortLibraryButton = MinimumHitTargetButton(type: .system)
     private let trailingStack = UIStackView()
+    /// Turns while iCloud content is arriving: at the end of the tab row on an
+    /// upright phone (beside the name it squeezed the name away), else left of
+    /// the trailing buttons.
+    private let syncSpinner = SyncSpinnerView()
     /// Saves the audience picture as a new card; left of Lock, set apart by a gap.
     private let screenshotButton = MinimumHitTargetButton(type: .system)
     private let lockButton = MinimumHitTargetButton(type: .system)
@@ -138,6 +142,7 @@ final class HomeHeaderBar: UIView {
     /// under the controls (upright) or inside that row (phone landscape).
     private var tabStripBelowConstraints: [NSLayoutConstraint] = []
     private var tabStripInlineConstraints: [NSLayoutConstraint] = []
+    private var syncSpinnerInRowConstraints: [NSLayoutConstraint] = []
     private var searchRowCanvasConstraints: [NSLayoutConstraint] = []
     private var menuPillLeadingToBack: NSLayoutConstraint?
     private var menuPillLeadingToSafe: NSLayoutConstraint?
@@ -195,6 +200,12 @@ final class HomeHeaderBar: UIView {
         leadingNavStack.addArrangedSubview(canvasSearchButton)
         leadingNavStack.setCustomSpacing(Self.searchToTabsGap, after: canvasSearchButton)
         leadingNavStack.addArrangedSubview(navTabs)
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(syncActivityChanged),
+            name: CloudSyncActivity.didChangeNotification,
+            object: nil
+        )
         addSubview(leadingNavStack)
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
             (view: Self, _: UITraitCollection) in
@@ -465,6 +476,7 @@ final class HomeHeaderBar: UIView {
             trailingStack.addArrangedSubview(button)
         }
         addSubview(trailingStack)
+        addSubview(syncSpinner)
 
         let leadingSafe = leadingNavStack.leadingAnchor.constraint(
             equalTo: leadingAnchor, constant: 16
@@ -481,6 +493,12 @@ final class HomeHeaderBar: UIView {
         let searchToTabs = tabStrip.leadingAnchor.constraint(
             equalTo: searchButton.trailingAnchor, constant: Self.searchToTabsGap
         )
+        syncSpinnerInRowConstraints = [
+            syncSpinner.trailingAnchor.constraint(
+                equalTo: trailingStack.leadingAnchor, constant: -8
+            ),
+            syncSpinner.centerYAnchor.constraint(equalTo: rowGuide.centerYAnchor)
+        ]
         tabStripBelowConstraints = [
             tabStrip.topAnchor.constraint(equalTo: rowGuide.bottomAnchor),
             // The glass itself (not its tap area) starts on the page margin,
@@ -495,6 +513,8 @@ final class HomeHeaderBar: UIView {
             tabStrip.trailingAnchor.constraint(
                 lessThanOrEqualTo: trailingAnchor, constant: -12
             ),
+            syncSpinner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -18),
+            syncSpinner.centerYAnchor.constraint(equalTo: tabStrip.centerYAnchor),
             searchRow.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             searchRow.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
             searchRow.centerYAnchor.constraint(equalTo: tabStrip.centerYAnchor)
@@ -581,6 +601,8 @@ final class HomeHeaderBar: UIView {
             leadingNavStack.heightAnchor.constraint(equalToConstant: 44),
 
             menuPill.heightAnchor.constraint(equalToConstant: 36),
+            syncSpinner.widthAnchor.constraint(equalToConstant: 22),
+            syncSpinner.heightAnchor.constraint(equalToConstant: 22),
 
             libraryButton.leadingAnchor.constraint(equalTo: menuPill.leadingAnchor),
             libraryButton.trailingAnchor.constraint(equalTo: menuPill.trailingAnchor),
@@ -734,6 +756,7 @@ final class HomeHeaderBar: UIView {
         isSearching = true
         applyTabRowContent(animated: true)
         applyTrailingChrome()
+        applySyncSpinner()
         searchField.becomeFirstResponder()
         onOverlayStateChange?()
     }
@@ -754,6 +777,7 @@ final class HomeHeaderBar: UIView {
         searchField.resignFirstResponder()
         applyTabRowContent(animated: true)
         applyTrailingChrome()
+        applySyncSpinner()
         onOverlayStateChange?()
     }
 
@@ -959,7 +983,11 @@ final class HomeHeaderBar: UIView {
         let inline = traitCollection.verticalSizeClass == .compact
         NSLayoutConstraint.deactivate(
             tabStripBelowConstraints + tabStripInlineConstraints + searchRowCanvasConstraints
+                + syncSpinnerInRowConstraints
         )
+        if !showsTabStrip || inline {
+            NSLayoutConstraint.activate(syncSpinnerInRowConstraints)
+        }
         guard showsTabStrip else {
             if showsDestinationTabs { NSLayoutConstraint.activate(searchRowCanvasConstraints) }
             return
@@ -983,7 +1011,30 @@ final class HomeHeaderBar: UIView {
             if canvasSearchButton.isHidden == tabs { canvasSearchButton.isHidden = !tabs }
             leadingNavStack.layoutIfNeeded()
         }
+        applySyncSpinner()
     }
+
+    /// Show pages only, and not while cards are being arranged or selected.
+    private func applySyncSpinner() {
+        // The search field covers the tab row and, on iPad, the tabs.
+        syncSpinner.isHidden = !(isSyncingFromCloud && showsShowChrome
+            && !isArranging && !isSelecting && !isSearching)
+    }
+
+    @objc private func syncActivityChanged() {
+        isSyncingFromCloud = CloudSyncActivity.shared.isSyncing
+    }
+
+    private var isSyncingFromCloud = CloudSyncActivity.shared.isSyncing {
+        didSet { applySyncSpinner() }
+    }
+
+    /// Testing only: drives the spinner without iCloud.
+    func setSyncingFromCloud(_ syncing: Bool) {
+        isSyncingFromCloud = syncing
+    }
+
+    var isSyncSpinnerVisible: Bool { !syncSpinner.isHidden }
 
     /// iPad full-width header shows Home / Show / Library tabs.
     var showsDestinationTabs: Bool {

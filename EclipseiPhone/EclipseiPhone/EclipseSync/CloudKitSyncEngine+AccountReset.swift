@@ -28,6 +28,7 @@ extension CloudKitSyncEngine {
         engine = nil
         UserDefaults.standard.removeObject(forKey: stateKey)
         sharedEngineHost.reset()
+        CloudSyncActivity.shared.reset()
         lastKnownRecords.removeAll()
         sharedZones.removeAll()
         pendingDeletes.removeAll()

@@ -140,6 +140,7 @@ final class CloudKitAssetDownloader {
             return
         }
         waiters[cloudId] = [waiter]
+        CloudSyncActivity.shared.begin(.download)
         markDownloading()
         report(0, for: cloudId)
 
@@ -263,7 +264,8 @@ final class CloudKitAssetDownloader {
     }
 
     private func finish(_ id: String, _ result: Result<URL, Error>) {
-        let pending = waiters.removeValue(forKey: id) ?? []
+        guard let pending = waiters.removeValue(forKey: id) else { return }
+        CloudSyncActivity.shared.end(.download)
         for waiter in pending {
             waiter.completion(result)
         }

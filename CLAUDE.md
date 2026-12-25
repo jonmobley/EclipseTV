@@ -791,3 +791,8 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   browser, PDF reader) are saved on this phone and put back on the next launch, within 4 hours. A video comes back paused.
   Countdowns, slideshows, polls, PTZ and the Prompter are not restarted. Separately, a TV scene that drops while the app
   is not in front no longer clears the live item at once (`isDisconnectAwaitingReturn`): it is decided 3 s after return.
+- Syncing icon (iPhone/iPad, 2026-12-25, `CloudSyncActivity`, `SyncSpinnerView`): turning arrows in the header while
+  content is arriving from iCloud (both sync engines' fetches, file copies, on-demand downloads; uploads are not
+  counted), Show pages only (`showsShowChrome`). It waits 0.7 s before showing, so empty checks stay quiet, and stays
+  at least 1.5 s. Upright phone: right end of the tabs row (beside the Show name it squeezed the name away on a narrow
+  phone); otherwise left of the trailing buttons. Tests and a rendered header only; not yet seen with a real iCloud sync.
