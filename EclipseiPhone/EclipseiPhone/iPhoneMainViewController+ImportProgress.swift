@@ -20,7 +20,7 @@ extension iPhoneMainViewController {
         width.priority = .defaultHigh
         NSLayoutConstraint.activate([
             importProgressView.topAnchor.constraint(
-                equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 100
+                equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 134
             ),
             importProgressView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             importProgressView.leadingAnchor.constraint(
