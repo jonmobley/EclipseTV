@@ -43,8 +43,19 @@ struct LiveCardFilter: Equatable {
 /// "N Live", names only, on a soft fill while chosen.
 final class HeroLiveRowView: UIView {
 
-    static let height: CGFloat = 40
     private static let tabHeight: CGFloat = 32
+    /// Black space from the chrome above to the tabs, and from the tabs to the cards.
+    static let gap: CGFloat = 12
+
+    static func height(topGap: CGFloat) -> CGFloat {
+        topGap + tabHeight + gap
+    }
+
+    /// Less than `gap` when what is above already ends in padding of its own.
+    var topGap = HeroLiveRowView.gap {
+        didSet { tabsTop?.constant = topGap }
+    }
+    private var tabsTop: NSLayoutConstraint?
 
     /// Shows every card again.
     let allButton = HeroLiveRowView.makeTab(identifier: "liveFilterAllButton")
@@ -75,9 +86,13 @@ final class HeroLiveRowView: UIView {
         let leading = tabs.leadingAnchor.constraint(equalTo: leadingAnchor)
         leadingTabs = leading
         centeredTabs = tabs.centerXAnchor.constraint(equalTo: centerXAnchor)
+        let top = tabs.topAnchor.constraint(equalTo: topAnchor, constant: topGap)
+        // Gives way while the row slides shut.
+        top.priority = .defaultHigh
+        tabsTop = top
         NSLayoutConstraint.activate([
             leading,
-            tabs.centerYAnchor.constraint(equalTo: centerYAnchor),
+            top,
             tabs.heightAnchor.constraint(equalToConstant: Self.tabHeight)
         ])
     }
@@ -194,7 +209,15 @@ extension LibraryGridViewController {
 
     /// Height the row takes right now.
     var heroLiveRowHeight: CGFloat {
-        showsLiveHero && presentedHeroLiveRow ? HeroLiveRowView.height : 0
+        showsLiveHero && presentedHeroLiveRow
+            ? HeroLiveRowView.height(topGap: heroLiveRowTopGap) : 0
+    }
+
+    /// A docked ribbon ends in padding of its own, which counts toward the gap.
+    private var heroLiveRowTopGap: CGFloat {
+        docksLiveSlideshowRibbon && !showsLiveNote
+            ? HeroLiveRowView.gap - Self.slideshowRibbonBottomPadding
+            : HeroLiveRowView.gap
     }
 
     /// Titles the button and decides whether the row is wanted. Every chrome
@@ -223,6 +246,7 @@ extension LibraryGridViewController {
     func layoutHeroLiveRow() {
         let height = heroLiveRowHeight
         heroLiveRow.centersTabs = isSideBySideChrome
+        heroLiveRow.topGap = heroLiveRowTopGap
         heroLiveRowHeightConstraint?.constant = height
         heroLiveRow.alpha = height > 0 ? 1 : 0
         heroLiveRow.isUserInteractionEnabled = height > 0

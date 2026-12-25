@@ -257,11 +257,14 @@ extension LibraryGridViewController {
         // Fewer columns than tools means the row wraps.
         section.interGroupSpacing = spacing
         section.contentInsets = NSDirectionalEdgeInsets(
-            top: 8, leading: sectionInset,
+            top: showGridTopMargin, leading: sectionInset,
             bottom: 8, trailing: sectionInset
         )
         return section
     }
+
+    /// Space above the first row of a Show's cards.
+    static let showGridTopMargin: CGFloat = 8
 
     /// Top padding above the Recent Shows header.
     static let showsGridTopInset: CGFloat = 12
@@ -583,7 +586,7 @@ extension LibraryGridViewController {
         let section = NSCollectionLayoutSection(group: group)
         section.interGroupSpacing = spacing
         section.contentInsets = NSDirectionalEdgeInsets(
-            top: 8, leading: sectionInset,
+            top: showGridTopMargin, leading: sectionInset,
             bottom: sectionInset, trailing: sectionInset
         )
         return section

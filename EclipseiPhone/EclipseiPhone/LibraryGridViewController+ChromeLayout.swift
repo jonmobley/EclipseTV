@@ -285,7 +285,8 @@ extension LibraryGridViewController {
         Self.liveChromeBottomPadding(
             heroBottomPadding: heroBottomPadding,
             ribbonDocked: docksLiveSlideshowRibbon,
-            noteDocked: showsLiveNote
+            noteDocked: showsLiveNote,
+            liveRowDocked: heroLiveRowHeight > 0
         )
     }
 
@@ -296,8 +297,11 @@ extension LibraryGridViewController {
     static func liveChromeBottomPadding(
         heroBottomPadding: CGFloat,
         ribbonDocked: Bool,
-        noteDocked: Bool = false
+        noteDocked: Bool = false,
+        liveRowDocked: Bool = false
     ) -> CGFloat {
+        // The live row carries the gap under its tabs itself.
+        if liveRowDocked { return 0 }
         if noteDocked { return heroBottomPadding }
         return ribbonDocked ? 0 : heroBottomPadding
     }
@@ -322,6 +326,10 @@ extension LibraryGridViewController {
         if showsLiveNote {
             inset += Self.liveNoteTopGap(ribbonDocked: docksLiveSlideshowRibbon)
                 + measuredLiveNoteHeight()
+        }
+        // The grid's own top margin is already inside the live row's gap.
+        if heroLiveRowHeight > 0 {
+            inset -= Self.showGridTopMargin
         }
         return inset
     }
