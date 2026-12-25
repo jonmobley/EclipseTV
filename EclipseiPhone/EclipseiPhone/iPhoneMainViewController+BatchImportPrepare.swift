@@ -25,11 +25,14 @@ extension iPhoneMainViewController {
     /// of those in flight would mean three of them sitting in the temporary
     /// directory at once. Pick order is carried on each result, so splitting the
     /// work into phases is invisible in the finished library.
-    func prepareImportPicks(_ picks: [PhotoImportPick]) async -> PhotoImportOutcome {
+    func prepareImportPicks(
+        _ picks: [PhotoImportPick],
+        onReady: (PhotoImportPrepared) async -> Void
+    ) async -> PhotoImportOutcome {
         let movies = picks.filter { PhotoImportLoader.isMovie($0.result.itemProvider) }
         let stills = picks.filter { !PhotoImportLoader.isMovie($0.result.itemProvider) }
-        var outcome = await prepareStillPicks(stills)
-        let movieOutcome = await prepareMoviePicks(movies)
+        var outcome = await prepareStillPicks(stills, onReady: onReady)
+        let movieOutcome = await prepareMoviePicks(movies, onReady: onReady)
         outcome.merge(movieOutcome)
         return outcome
     }
@@ -38,10 +41,14 @@ extension iPhoneMainViewController {
 
     /// Runs the still downloads with at most `stillDownloadConcurrency` in flight,
     /// starting the next one as each finishes.
-    private func prepareStillPicks(_ picks: [PhotoImportPick]) async -> PhotoImportOutcome {
+    private func prepareStillPicks(
+        _ picks: [PhotoImportPick],
+        onReady: (PhotoImportPrepared) async -> Void
+    ) async -> PhotoImportOutcome {
         guard !picks.isEmpty else { return PhotoImportOutcome() }
         let collector = PhotoImportCollector()
         var nextToSchedule = 0
+        var order = PhotoImportOrder<PhotoImportPrepared>(indexes: picks.map(\.index))
 
         await withTaskGroup(of: Int.self) { group in
             let slots = min(Self.stillDownloadConcurrency, picks.count)
@@ -56,28 +63,41 @@ extension iPhoneMainViewController {
 
             while let finishedIndex = await group.next() {
                 photoImportSession.finish(at: finishedIndex)
-                guard !photoImportSession.isCancelled,
-                      nextToSchedule < picks.count else { continue }
-                let pick = picks[nextToSchedule]
-                group.addTask { @MainActor in
-                    collector.record(await self.prepareStill(pick), at: pick.index)
-                    return pick.index
+                if !photoImportSession.isCancelled, nextToSchedule < picks.count {
+                    let pick = picks[nextToSchedule]
+                    group.addTask { @MainActor in
+                        collector.record(await self.prepareStill(pick), at: pick.index)
+                        return pick.index
+                    }
+                    nextToSchedule += 1
                 }
-                nextToSchedule += 1
+                let prepared = collector.outcome.prepared.first { $0.index == finishedIndex }
+                for ready in order.finish(finishedIndex, with: prepared) {
+                    await onReady(ready)
+                }
             }
+        }
+        for ready in order.drain() {
+            await onReady(ready)
         }
 
         return collector.outcome
     }
 
     /// Runs the movie downloads one at a time, stopping early if cancelled.
-    private func prepareMoviePicks(_ picks: [PhotoImportPick]) async -> PhotoImportOutcome {
+    private func prepareMoviePicks(
+        _ picks: [PhotoImportPick],
+        onReady: (PhotoImportPrepared) async -> Void
+    ) async -> PhotoImportOutcome {
         var outcome = PhotoImportOutcome()
         for pick in picks {
             guard !photoImportSession.isCancelled else { break }
             let result = await prepareMovie(pick)
             outcome.record(result, at: pick.index)
             photoImportSession.finish(at: pick.index)
+            if case .success(let prepared) = result {
+                await onReady(prepared)
+            }
         }
         return outcome
     }
@@ -150,7 +170,7 @@ extension iPhoneMainViewController {
 
     /// Downscales and encodes off the main thread.
     ///
-    /// The import overlay is on screen by this point, so a 4K JPEG encode on the
+    /// The progress bar is on screen by this point, so a 4K JPEG encode on the
     /// main thread would stall the progress bar it is supposed to be animating.
     private static func writeStill(_ image: UIImage) async -> WrittenStill? {
         await withCheckedContinuation { (continuation: CheckedContinuation<WrittenStill?, Never>) in

@@ -765,7 +765,8 @@ extension iPhoneMainViewController {
         duration: Double,
         toAlbumId: UUID? = nil,
         sendIfConnected: Bool = true,
-        ownerShowId: UUID? = nil
+        ownerShowId: UUID? = nil,
+        usesPendingAlbum: Bool = true
     ) -> String {
         // Match on-disk naming (UUID hyphens → underscores) so orphan recovery won't
         // re-add the same file under a second id.
@@ -802,7 +803,7 @@ extension iPhoneMainViewController {
                                   isLooping: isVideo ? false : nil,
                                   isMuted: isVideo ? false : nil,
                                   isAvailable: true)
-        let membershipId = toAlbumId ?? pendingAlbumId
+        let membershipId = toAlbumId ?? (usesPendingAlbum ? pendingAlbumId : nil)
         TVLibraryStore.shared.addLocalItem(
             item,
             thumbnail: thumbnail,
@@ -812,7 +813,7 @@ extension iPhoneMainViewController {
         if let albumId = membershipId {
             LocalAlbumStore.shared.add(itemId: id, toAlbumId: albumId)
         }
-        if toAlbumId == nil {
+        if toAlbumId == nil, usesPendingAlbum {
             pendingAlbumId = nil
         }
 

@@ -609,7 +609,7 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   Background Music: before, Edit there changed nothing on screen). Tried in the iPhone simulator; not on a real phone or iPad.
 - Library tile pictures (2026-12-19, `TVLibraryStore`, `VideoPosterFrame`): a video that is dark all the way through gets
   its brightest sampled frame as poster instead of none (those tiles stayed on the film icon and re-ran the whole poster
-  search on every redraw, holding up other tiles). A dark poster is trusted only with a `<hash>.final` marker beside its
+  search on every redraw, holding up other tiles). A dark poster is trusted only with a `<hash>.keep` marker beside its
   JPEG (hand-picked in Choose Thumbnail, or the best the video has); without it a dark poster is rebuilt from the file.
   After three failed tries an id goes in `failedDiskLoads` and is not asked for again until a file or picture arrives, the
   library switches, or the app comes back to the front; the Library page then labels the tile "On Apple TV" or
@@ -797,3 +797,9 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   row above the preview, upright and sideways (`LibraryGridViewController+LiveControls`, the header still owns the buttons);
   iPad keeps them in the header. Anything that positions the preview from the top must add `liveControlsExtent`, and the
   row must be raised above `heroSpacer`.
+- Adding runs in the background (iPhone/iPad, 2026-12-25): a small bar (`MediaImportProgressView`) replaced the blocking
+  overlay. Every Photos import goes through `enqueueImport` (one at a time, one progress session). Batch items are added
+  as each is ready: photos in pick order, then videos (`PhotoImportOrder`), so a mixed batch no longer lands interleaved.
+  The library only writes to the Display Mode that is on, so switching mid-import makes it wait
+  (`waitForLibraryMode`). Anything a background add needs must be captured at pick time, never read from `pending…`
+  later. Video pickers use `.current` so Photos does not convert videos first.

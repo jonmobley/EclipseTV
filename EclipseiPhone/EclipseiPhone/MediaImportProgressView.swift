@@ -7,17 +7,16 @@
 
 import UIKit
 
-/// Blocking overlay shown while picked media downloads from iCloud.
+/// Small bar shown while picked media is being added. It covers only itself, so
+/// the rest of the app stays usable.
 ///
 /// A determinate bar when the system tells us how far along the download is, a
-/// spinner when it hasn't said yet, and a Cancel that stops it. The backdrop
-/// swallows touches so a second import can't be started on top of this one.
+/// spinner when it hasn't said yet, and a Cancel that stops it.
 final class MediaImportProgressView: UIView {
 
     /// Called when the user taps Cancel.
     var onCancel: (() -> Void)?
 
-    private let card = UIView()
     private let titleLabel = UILabel()
     private let progressBar = UIProgressView(progressViewStyle: .default)
     private let spinner = UIActivityIndicatorView(style: .medium)
@@ -60,7 +59,7 @@ final class MediaImportProgressView: UIView {
         cancelButton.alpha = canCancel ? 1 : 0.4
     }
 
-    /// Fades the overlay in or out. Repeat calls with the same value do nothing,
+    /// Fades the bar in or out. Repeat calls with the same value do nothing,
     /// so per-tick renders don't restart the animation.
     func setVisible(_ visible: Bool) {
         guard visible != isShown else { return }
@@ -80,16 +79,16 @@ final class MediaImportProgressView: UIView {
     // MARK: - Setup
 
     private func setupUI() {
-        backgroundColor = UIColor.black.withAlphaComponent(0.35)
+        backgroundColor = UIColor.black.withAlphaComponent(0.88)
+        layer.applyContinuousCorner(radius: CornerRadii.card)
+        layer.borderWidth = 1
+        layer.borderColor = UIColor.white.withAlphaComponent(0.15).cgColor
         alpha = 0
         isHidden = true
 
-        card.backgroundColor = UIColor.black.withAlphaComponent(0.8)
-        card.layer.applyContinuousCorner(radius: CornerRadii.card)
-
-        titleLabel.textAlignment = .center
+        titleLabel.textAlignment = .natural
         titleLabel.textColor = .white
-        titleLabel.font = .systemFont(ofSize: 16, weight: .semibold)
+        titleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
         titleLabel.numberOfLines = 2
 
         progressBar.progressTintColor = .systemBlue
@@ -99,17 +98,17 @@ final class MediaImportProgressView: UIView {
         spinner.color = .white
         spinner.hidesWhenStopped = false
         spinner.isHidden = true
+        spinner.transform = CGAffineTransform(scaleX: 0.8, y: 0.8)
 
         cancelButton.setTitle("Cancel", for: .normal)
         cancelButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .medium)
-        cancelButton.setTitleColor(.white, for: .normal)
-        cancelButton.backgroundColor = .systemRed
-        cancelButton.layer.applyContinuousCorner(radius: CornerRadii.standard)
+        cancelButton.setTitleColor(.systemRed, for: .normal)
         cancelButton.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+        cancelButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        cancelButton.setContentHuggingPriority(.required, for: .horizontal)
 
-        addSubview(card)
-        [titleLabel, progressBar, spinner, cancelButton].forEach(card.addSubview)
-        [card, titleLabel, progressBar, spinner, cancelButton].forEach {
+        [titleLabel, progressBar, spinner, cancelButton].forEach {
+            addSubview($0)
             $0.translatesAutoresizingMaskIntoConstraints = false
         }
 
@@ -118,28 +117,25 @@ final class MediaImportProgressView: UIView {
 
     private func activateConstraints() {
         NSLayoutConstraint.activate([
-            card.centerXAnchor.constraint(equalTo: centerXAnchor),
-            card.centerYAnchor.constraint(equalTo: centerYAnchor),
-            card.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 32),
-            card.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -32),
-            card.widthAnchor.constraint(equalToConstant: 280),
+            titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 12),
+            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            titleLabel.trailingAnchor.constraint(
+                equalTo: cancelButton.leadingAnchor, constant: -12
+            ),
 
-            titleLabel.topAnchor.constraint(equalTo: card.topAnchor, constant: 22),
-            titleLabel.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 20),
-            titleLabel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -20),
+            progressBar.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 10),
+            progressBar.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
+            progressBar.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor),
+            progressBar.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
 
-            progressBar.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 18),
-            progressBar.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 20),
-            progressBar.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -20),
-
-            spinner.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            spinner.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
             spinner.centerYAnchor.constraint(equalTo: progressBar.centerYAnchor),
+            spinner.heightAnchor.constraint(equalToConstant: 14),
 
-            cancelButton.topAnchor.constraint(equalTo: progressBar.bottomAnchor, constant: 20),
-            cancelButton.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 20),
-            cancelButton.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -20),
-            cancelButton.heightAnchor.constraint(equalToConstant: 44),
-            cancelButton.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -20)
+            cancelButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            cancelButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            cancelButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 60),
+            cancelButton.heightAnchor.constraint(equalToConstant: 44)
         ])
     }
 

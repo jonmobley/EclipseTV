@@ -182,6 +182,8 @@ class iPhoneMainViewController: UIViewController {
     /// from iCloud. Separate from the transfer toast and `cancelButton`, which belong
     /// to the Multipeer transfer that happens after an import.
     let importProgressView = MediaImportProgressView()
+    /// The last queued import; the next one waits for it.
+    var importQueueTail: Task<Void, Never>?
 
     /// Cancels an in-flight EclipseTV transfer; status itself is a presentation toast.
     let cancelButton: UIButton = {

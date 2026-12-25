@@ -23,27 +23,31 @@ extension iPhoneMainViewController {
         pendingSlideshowShowId = nil
         pendingSlideshowName = nil
         connectionManager.pendingRestoreId = nil
+        // Adding runs in the background, so remember which orientation these
+        // were picked for: the user can switch before they land.
+        let mode = ExternalOutputSettings.libraryMode
 
-        Task { @MainActor in
-            await runImport(
+        enqueueImport { [weak self] in
+            await self?.runImport(
                 results,
                 albumId: albumId,
                 slideshowShowId: slideshowShowId,
-                slideshowName: slideshowName
+                slideshowName: slideshowName,
+                mode: mode
             )
         }
     }
 
-    /// Downloads the picks, then adds them in the order they were picked.
+    /// Downloads the picks and adds each one as soon as it is ready.
     ///
-    /// Download and ingest are separate passes because a pick's original may have
-    /// to come from iCloud: those arrive out of order and some never arrive at
-    /// all, so the library add waits until the files are on disk.
+    /// Stills keep their pick order. Videos follow them, so a long download never
+    /// holds photos back.
     private func runImport(
         _ results: [PHPickerResult],
         albumId: UUID?,
         slideshowShowId: UUID?,
-        slideshowName: String?
+        slideshowName: String?,
+        mode: EclipseShareProtocol.LibraryMode
     ) async {
         let makingSlideshow = slideshowShowId != nil && slideshowName != nil
         var outcome = PhotoImportOutcome()
@@ -58,7 +62,17 @@ extension iPhoneMainViewController {
         }
 
         beginImportProgress(count: picks.count)
-        let downloaded = await prepareImportPicks(picks)
+        var added: [(index: Int, id: String)] = []
+        let downloaded = await prepareImportPicks(picks) { [weak self] pick in
+            guard let self else { return }
+            await self.waitForLibraryMode(mode)
+            let id = await self.ingest(
+                pick,
+                albumId: makingSlideshow ? nil : albumId,
+                ownerShowId: makingSlideshow ? slideshowShowId : nil
+            )
+            added.append((pick.index, id))
+        }
         outcome.merge(downloaded)
         // Picks the user stopped before they were scheduled leave no failure of
         // their own, so the session is the authority on whether this was cut short.
@@ -66,11 +80,7 @@ extension iPhoneMainViewController {
             || photoImportSession.isCancelled
         endImportProgress()
 
-        let addedIds = await ingest(
-            outcome.preparedInPickOrder,
-            albumId: makingSlideshow ? nil : albumId,
-            ownerShowId: makingSlideshow ? slideshowShowId : nil
-        )
+        let addedIds = added.sorted { $0.index < $1.index }.map(\.id)
         outcome.tally.added = addedIds.count
 
         if isConnected() {
@@ -152,28 +162,26 @@ extension iPhoneMainViewController {
 
     // MARK: - Ingest
 
-    /// Adds downloaded files to the library, keeping the user's pick order.
+    /// Adds one downloaded file to the library.
     private func ingest(
-        _ prepared: [PhotoImportPrepared],
+        _ pick: PhotoImportPrepared,
         albumId: UUID?,
         ownerShowId: UUID?
-    ) async -> [String] {
-        var ids: [String] = []
-        for pick in prepared {
-            if pick.isVideo, let thumbnail = pick.thumbnail {
-                await saveCustomThumbnailInBackground(thumbnail, for: pick.localURL)
-            }
-            ids.append(addMedia(
-                localURL: pick.localURL,
-                isVideo: pick.isVideo,
-                thumbnail: pick.thumbnail,
-                duration: pick.duration,
-                toAlbumId: albumId,
-                sendIfConnected: false,
-                ownerShowId: ownerShowId
-            ))
+    ) async -> String {
+        if pick.isVideo, let thumbnail = pick.thumbnail {
+            await saveCustomThumbnailInBackground(thumbnail, for: pick.localURL)
         }
-        return ids
+        return addMedia(
+            localURL: pick.localURL,
+            isVideo: pick.isVideo,
+            thumbnail: pick.thumbnail,
+            duration: pick.duration,
+            toAlbumId: albumId,
+            sendIfConnected: false,
+            ownerShowId: ownerShowId,
+            // A pick made while this one runs sets its own pending Show.
+            usesPendingAlbum: false
+        )
     }
 
     // MARK: - Slideshow finish
