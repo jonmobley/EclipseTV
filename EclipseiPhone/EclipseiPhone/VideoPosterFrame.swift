@@ -43,8 +43,15 @@ enum VideoPosterFrame {
         await assetDurationSeconds(AVURLAsset(url: url))
     }
 
-    /// Best still from `url`: the first sampled frame that isn't black, else the
-    /// brightest one sampled. Nil only when no frame can be read at all.
+    struct Result {
+        let image: UIImage
+        /// Every frame asked for could be read. A dark poster from a search that
+        /// missed some (a read failed) is not the video's best, so try again later.
+        let isComplete: Bool
+    }
+
+    /// Best still from `url`: the first sampled frame that is clearly visible, else
+    /// the brightest one sampled. Nil only when no frame can be read at all.
     ///
     /// A video that is dark all the way through (white titles on black, a stage in
     /// blackout) used to get no poster, so its tile stayed on the film icon for good.
@@ -52,6 +59,11 @@ enum VideoPosterFrame {
     /// Async on purpose: the old blocking version parked a thumbnail-queue thread for
     /// up to 8 s per video, and every photo thumbnail queued behind it waited too.
     static func poster(at url: URL) async -> UIImage? {
+        await search(at: url)?.image
+    }
+
+    /// `poster(at:)`, saying whether the whole video could be looked through.
+    static func search(at url: URL) async -> Result? {
         let signposter = PerformanceSignposts.signposter
         let state = signposter.beginInterval("VideoPoster")
         let image = await generate(at: url)
@@ -61,7 +73,7 @@ enum VideoPosterFrame {
 
     // MARK: - Private
 
-    private static func generate(at url: URL) async -> UIImage? {
+    private static func generate(at url: URL) async -> Result? {
         let asset = AVURLAsset(url: url)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
@@ -75,15 +87,21 @@ enum VideoPosterFrame {
         return await withTaskCancellationHandler {
             let duration = await assetDurationSeconds(asset)
             var brightest: (still: UIImage, level: Double)?
+            var isComplete = duration > 0
             for seconds in candidateSeconds(duration: duration) {
                 if Task.isCancelled { return nil }
                 let time = CMTime(seconds: seconds, preferredTimescale: 600)
-                guard let still = await copyStill(generator, at: time) else { continue }
+                guard let still = await copyStill(generator, at: time) else {
+                    isComplete = false
+                    continue
+                }
                 let level = luminance(of: still)
-                if level >= usableLuminance { return still }
+                // A frame still fading up from black passes `isUsable` yet looks
+                // black on a card, so wait for a clearly visible one.
+                if level >= clearLuminance { return Result(image: still, isComplete: true) }
                 if level > (brightest?.level ?? -1) { brightest = (still, level) }
             }
-            return brightest?.still
+            return brightest.map { Result(image: $0.still, isComplete: isComplete) }
         } onCancel: {
             work.cancel()
         }
@@ -142,6 +160,9 @@ enum VideoPosterFrame {
 
     /// Average brightness (0–255) below which a still counts as black.
     private static let usableLuminance: Double = 14
+
+    /// Brightness (0–255) at which a video frame is taken without looking further.
+    private static let clearLuminance: Double = 40
 
     private static func isNearlyBlack(_ image: UIImage) -> Bool {
         luminance(of: image) < usableLuminance

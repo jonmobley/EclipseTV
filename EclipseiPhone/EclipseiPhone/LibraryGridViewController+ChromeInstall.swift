@@ -184,6 +184,10 @@ extension LibraryGridViewController {
             lessThanOrEqualTo: safe.bottomAnchor, constant: -8
         )
         noteBottomLimit.priority = .defaultHigh
+        let sideBySideHeroTop = liveHeader.topAnchor.constraint(
+            equalTo: safe.topAnchor, constant: headerInset
+        )
+        sideBySideHeroTopConstraint = sideBySideHeroTop
         landscapeChromeConstraints = [
             gridHost.topAnchor.constraint(equalTo: safe.topAnchor),
             gridHost.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
@@ -191,9 +195,7 @@ extension LibraryGridViewController {
             liveHeader.leadingAnchor.constraint(
                 equalTo: safe.leadingAnchor, constant: headerInset
             ),
-            liveHeader.topAnchor.constraint(
-                equalTo: safe.topAnchor, constant: headerInset
-            ),
+            sideBySideHeroTop,
             heroBottomLimit,
             ribbonBottomLimit,
             noteBottomLimit,
