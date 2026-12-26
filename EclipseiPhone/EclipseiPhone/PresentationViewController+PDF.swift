@@ -43,16 +43,13 @@ extension PresentationViewController {
         applyPDFLayout()
 
         if view.document?.documentURL != url {
-            activityIndicator.startAnimating()
             guard let document = PDFDocument(url: url), document.pageCount > 0 else {
                 view.document = nil
-                activityIndicator.stopAnimating()
                 messageLabel.text = "Couldn't open PDF"
                 return
             }
             view.document = document
             view.autoScales = true
-            activityIndicator.stopAnimating()
         }
         setPDFTwoUp(ExternalDisplayManager.shared.pdfViewState.isTwoUp)
         applyPDFViewState(ExternalDisplayManager.shared.pdfViewState)

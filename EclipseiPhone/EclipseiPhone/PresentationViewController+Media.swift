@@ -49,6 +49,8 @@ extension PresentationViewController {
     /// - Parameter framing: When set, crops to that rect and letterboxes the result.
     func showImage(at url: URL, fill: Bool, framing: MediaFraming? = nil) {
         messageLabel.text = nil
+        // A picture left over from earlier must not flash while this one loads.
+        if imageView.isHidden { imageView.image = nil }
         imageView.isHidden = false
         imageView.alpha = 1.0
         let isLogo = LogoStore.shared.isLogoFileURL(url)
@@ -67,9 +69,7 @@ extension PresentationViewController {
             return
         }
 
-        imageView.image = nil
-        activityIndicator.startAnimating()
-
+        // Whatever is up stays up until the new picture is decoded.
         if url.isFileURL {
             imageLoadGeneration += 1
             let generation = imageLoadGeneration
@@ -94,14 +94,13 @@ extension PresentationViewController {
                 }
                 DispatchQueue.main.async {
                     guard let self = self, generation == self.imageLoadGeneration else { return }
-                    self.activityIndicator.stopAnimating()
-                    self.imageView.image = image
+                    // A file that won't decode leaves the current picture up.
+                    if let image { self.imageView.image = image }
                 }
             }
         } else {
             imageRequest = RemoteImageLoader.shared.loadImage(from: url) { [weak self] image in
                 guard let self else { return }
-                self.activityIndicator.stopAnimating()
                 if let framing, let image, !isLogo,
                    let crop = framing.resolvedRect(in: image.size) {
                     self.imageView.image = MediaAspect.framed(image, to: crop) ?? image
@@ -123,7 +122,6 @@ extension PresentationViewController {
             return false
         }
         imageLoadGeneration += 1
-        activityIndicator.stopAnimating()
         imageView.image = image
         return true
     }
@@ -143,7 +141,6 @@ extension PresentationViewController {
     ) {
         messageLabel.text = nil
         imageView.isHidden = true
-        activityIndicator.stopAnimating()
         teardownScreensaver()
         showMediaContainer()
 
@@ -241,7 +238,9 @@ extension PresentationViewController {
             forName: .AVPlayerItemDidPlayToEndTime,
             object: player.currentItem,
             queue: .main
-        ) { _ in
+        ) { [weak self] _ in
+            // A video held while the next item loads is no longer the live one.
+            if MainActor.assumeIsolated({ self?.isTransitionInFlight == true }) { return }
             NotificationCenter.default.post(name: VideoEndDecision.didFinishNotification, object: nil)
         }
     }
@@ -277,7 +276,6 @@ extension PresentationViewController {
     func showScreensaver(at url: URL, crossfade: Bool = true) {
         messageLabel.text = nil
         imageView.isHidden = true
-        activityIndicator.stopAnimating()
         showMediaContainer()
 
         // Keep the already-decoded incoming loop — a new player flashes black.
@@ -339,7 +337,6 @@ extension PresentationViewController {
 
     /// Shows an unavailable placeholder thumbnail on the primary media surface.
     func showUnavailable(thumbnail: UIImage?) {
-        activityIndicator.stopAnimating()
         messageLabel.text = nil
         imageView.contentMode = .scaleAspectFit
         imageView.alpha = 1.0

@@ -808,3 +808,8 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   The library only writes to the Display Mode that is on, so switching mid-import makes it wait
   (`waitForLibraryMode`). Anything a background add needs must be captured at pick time, never read from `pending…`
   later. Video pickers use `.current` so Photos does not convert videos first.
+- The external screen holds the current picture until the next one is ready (2026-12-25, owner's rule; `TransitionDeadline`,
+  `PresentationViewController+Transition`). Never show a spinner or an empty screen there while something loads. A slow item
+  waits (web: once it is drawing; web video: when the player says it is playing); after 30 s, or if it can't load, the old
+  picture stays and the phone says so. Content being left (website, PDF, countdown, Prompter) is retired with
+  `retireAfterHandoff`, never hidden before the next item commits. AirPlay / HDMI only, not the Apple TV app.
