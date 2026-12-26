@@ -273,7 +273,9 @@ final class QuestPollHostViewController: UIViewController {
 
         let timerRunning = session.phase == .questionOpen || session.phase == .locked
         extendButton.isHidden = !timerRunning
-        timeTile.value = Self.timeLeftText(timerRunning ? session.remainingMs : nil)
+        timeTile.value = session.isTimerPaused && session.phase == .questionOpen
+            ? Self.pausedText(session.timerPausedMs)
+            : Self.timeLeftText(timerRunning ? session.remainingMs : nil)
         refreshResults(session)
 
         let qrToggle = LivePollAdvance.joinQRToggle(
@@ -383,6 +385,12 @@ final class QuestPollHostViewController: UIViewController {
         guard let remainingMs, remainingMs > 0 else { return "—" }
         let seconds = Int(ceil(remainingMs / 1000))
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+
+    /// "Paused 0:12": a clock stopped on the website or another device.
+    static func pausedText(_ pausedMs: Double?) -> String {
+        let left = timeLeftText(pausedMs)
+        return left == "—" ? "Paused" : "Paused \(left)"
     }
 
     /// "12", or "12/50" for a capped room.

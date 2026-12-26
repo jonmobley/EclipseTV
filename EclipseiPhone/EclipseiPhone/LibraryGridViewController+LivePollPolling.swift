@@ -18,8 +18,11 @@ extension LibraryGridViewController {
         stopQuestPollStatusPolling()
         guard QuestPollSessionStore.shared.session != nil else { return }
         questPollStatusPollTask = Task { @MainActor [weak self] in
+            // Refreshes in a row that could not reach Queso.
+            var failures = 0
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                let delay = QuestPollStatusPoll.delay(afterFailures: failures)
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 // The loop body reads only shared stores, so `self` is a liveness
                 // check: stop polling once the grid is gone.
                 guard self != nil, !Task.isCancelled else { return }
@@ -50,10 +53,24 @@ extension LibraryGridViewController {
                     self?.showPresentationToast(session.mode == .qa ? "Q&A ended" : "Poll ended")
                     return
                 }
-                if case .success(let updated) = result {
+                let wasInTrouble = QuestPollStatusPoll.showsReconnecting(failures: failures)
+                switch result {
+                case .success(let updated):
+                    failures = 0
                     QuestPollSessionStore.shared.adopt(updated)
+                    if wasInTrouble {
+                        self?.showPresentationToast("Connected to Queso")
+                    }
+                case .failure:
+                    // Transient: keep the last known state, wait longer, and
+                    // tell the presenter once it is more than a blip.
+                    failures += 1
+                    if QuestPollStatusPoll.showsReconnecting(failures: failures), !wasInTrouble {
+                        self?.showPresentationToast(
+                            "Can't reach Queso · reconnecting…", duration: nil
+                        )
+                    }
                 }
-                // Other errors are transient; keep the last known state.
             }
         }
     }
@@ -105,6 +122,24 @@ extension LibraryGridViewController {
 
 /// Decisions for the 2-second room refresh.
 enum QuestPollStatusPoll {
+    /// Seconds between refreshes while Queso answers.
+    static let normalDelay: TimeInterval = 2
+    /// Longest wait between tries while it doesn't.
+    static let maxDelay: TimeInterval = 10
+
+    /// Waits 2 s normally, then longer after each refresh that failed
+    /// (2, 4, 8, 10 s…), so a dead network isn't hammered and the battery
+    /// is spared; the first success goes back to every 2 s.
+    static func delay(afterFailures failures: Int) -> TimeInterval {
+        guard failures > 0 else { return normalDelay }
+        return min(maxDelay, normalDelay * pow(2, Double(failures - 1)))
+    }
+
+    /// Two misses in a row (about 4 s) is more than a blip: show the notice.
+    static func showsReconnecting(failures: Int) -> Bool {
+        failures >= 2
+    }
+
     /// True when the room was ended elsewhere or no longer exists.
     static func roomIsGone(_ result: Result<LivePollSession, Error>) -> Bool {
         switch result {
