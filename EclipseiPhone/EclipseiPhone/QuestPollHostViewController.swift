@@ -31,6 +31,13 @@ final class QuestPollHostViewController: UIViewController {
     private let projectorQRButton = UIButton(type: .system)
     private let joinQRButton = UIButton(type: .system)
     private let moreButton = UIButton(type: .system)
+    /// Puts the Black card over the big screen, or takes it down.
+    let blackButton = UIButton(type: .system)
+    /// The presenter's note for the step on screen (made on queso.live).
+    let notesView = QuestPollNotesView()
+    /// The poll the room runs, fetched once for its notes.
+    var notesDeck: LivePollDeck?
+    var notesDeckRequested: String?
     private var storeObserver: NSObjectProtocol?
     private var controlsObserver: NSObjectProtocol?
 
@@ -111,6 +118,9 @@ final class QuestPollHostViewController: UIViewController {
         actions.spacing = 10
         stack.addArrangedSubview(actions)
 
+        notesView.isHidden = true
+        stack.addArrangedSubview(notesView)
+
         resultsStack.axis = .vertical
         resultsStack.spacing = 6
         resultsStack.isHidden = true
@@ -125,10 +135,17 @@ final class QuestPollHostViewController: UIViewController {
         joinQRButton.addAction(UIAction { [weak self] _ in
             self?.presentJoinQR()
         }, for: .touchUpInside)
+        styleChip(blackButton, title: "Black", systemImage: "rectangle.fill")
+        blackButton.accessibilityIdentifier = "questpoll.host.black"
+        blackButton.addAction(UIAction { [weak self] _ in
+            self?.toggleBlack()
+        }, for: .touchUpInside)
         styleChip(moreButton, title: nil, systemImage: "ellipsis")
         moreButton.accessibilityLabel = "More"
         moreButton.showsMenuAsPrimaryAction = true
-        let chips = UIStackView(arrangedSubviews: [projectorQRButton, joinQRButton, moreButton])
+        let chips = UIStackView(
+            arrangedSubviews: [projectorQRButton, blackButton, joinQRButton, moreButton]
+        )
         chips.axis = .horizontal
         chips.spacing = 8
         stack.addArrangedSubview(chips)
@@ -171,6 +188,7 @@ final class QuestPollHostViewController: UIViewController {
             extendWidth,
             projectorQRButton.heightAnchor.constraint(equalToConstant: 40),
             joinQRButton.heightAnchor.constraint(equalTo: projectorQRButton.heightAnchor),
+            blackButton.heightAnchor.constraint(equalTo: projectorQRButton.heightAnchor),
             moreButton.heightAnchor.constraint(equalTo: projectorQRButton.heightAnchor),
             moreButton.widthAnchor.constraint(equalToConstant: 48)
         ])
@@ -262,7 +280,9 @@ final class QuestPollHostViewController: UIViewController {
             phase: session.phase,
             questionIndex: session.questionIndex,
             questionCount: store.questionCount,
-            mode: mode
+            mode: mode,
+            stage: session.stage,
+            cover: session.effectiveDisplay.cover
         )
         primaryButton.isHidden = advance == nil
         if var config = primaryButton.configuration {
@@ -277,6 +297,7 @@ final class QuestPollHostViewController: UIViewController {
             ? Self.pausedText(session.timerPausedMs)
             : Self.timeLeftText(timerRunning ? session.remainingMs : nil)
         refreshResults(session)
+        refreshStage(session)
 
         let qrToggle = LivePollAdvance.joinQRToggle(
             phase: session.phase,
@@ -296,6 +317,7 @@ final class QuestPollHostViewController: UIViewController {
         primaryButton.isEnabled = !busy && advance != nil
         extendButton.isEnabled = !busy && timerRunning
         projectorQRButton.isEnabled = !busy && qrToggle != nil
+        blackButton.isEnabled = !busy && session.phase != .ended
         moreButton.isEnabled = !busy
         moreButton.menu = makeMoreMenu(
             canSkip: timerRunning && !busy,
@@ -414,7 +436,7 @@ final class QuestPollHostViewController: UIViewController {
         resultsStack.addArrangedSubview(heading)
         for option in results.options {
             let row = UILabel()
-            row.text = "\(option.text)  \(option.percent)% · \(option.count)"
+            row.text = "\(option.label)  \(option.percent)% · \(option.count)"
             row.font = .scaled(15, weight: .medium, relativeTo: .subheadline)
             row.adjustsFontForContentSizeCategory = true
             row.textColor = .white
@@ -432,7 +454,9 @@ final class QuestPollHostViewController: UIViewController {
                 phase: session.phase,
                 questionIndex: session.questionIndex,
                 questionCount: store.questionCount,
-                mode: session.mode ?? .quiz
+                mode: session.mode ?? .quiz,
+                stage: session.stage,
+                cover: session.effectiveDisplay.cover
               )
         else { return }
         onAdvance?(advance.command)
