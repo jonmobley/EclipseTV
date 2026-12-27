@@ -99,6 +99,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             }
             return
         }
+        // A queso.live presenter link: that poll's editor, or a running poll's controls.
+        if let link = QuesoLink(url: url) {
+            DispatchQueue.main.async {
+                // A camera volunteer's phone stays on the camera.
+                guard !CameraOperatorMode.shared.isActive else { return }
+                iPhoneMainViewController.current?.libraryViewController.openQuesoLink(link)
+            }
+            return
+        }
         let scheme = url.scheme?.lowercased()
         let host = url.host?.lowercased()
         guard scheme == ConnectURLParser.appScheme || scheme == "eclipse" else {

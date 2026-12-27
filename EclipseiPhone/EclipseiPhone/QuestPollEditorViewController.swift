@@ -33,6 +33,9 @@ final class QuestPollEditorViewController: UITableViewController,
     /// The poll being edited; nil while an existing one is still loading.
     private(set) var draft: QuestPollDraft?
     private var original: QuestPollDraft?
+    /// When the opened version was saved on the account; sent with Save so a
+    /// newer save from another device is caught instead of replaced.
+    private var savedAt: Int64?
     private var loadError: String?
     private var isWorking = false
 
@@ -116,10 +119,12 @@ final class QuestPollEditorViewController: UITableViewController,
         Task { @MainActor [weak self] in
             guard let self else { return }
             do {
-                var loaded = QuestPollDraft(deck: try await self.client.deck(id: pollId))
+                let opened = try await self.client.savedPoll(id: pollId)
+                var loaded = QuestPollDraft(deck: opened.deck)
                 loaded.id = pollId
                 self.draft = loaded
                 self.original = loaded
+                self.savedAt = opened.savedAt
             } catch {
                 self.loadError = Self.message(for: error, fallback: "Could not load this poll.")
             }
@@ -538,11 +543,16 @@ final class QuestPollEditorViewController: UITableViewController,
         view.endEditing(true)
         let deck = draft.deck()
         let client = self.client
+        let base = savedAt
         setWorking(true)
         Task { @MainActor [weak self] in
             do {
-                let saved = try await client.saveDeck(deck)
-                self?.finishSave(saved, fallbackId: deck.id)
+                let saved = try await client.savePoll(deck, basedOn: base)
+                self?.savedAt = saved.savedAt
+                self?.finishSave(saved.deck, fallbackId: deck.id)
+            } catch let changed as LivePollPollChanged {
+                self?.setWorking(false)
+                self?.askAfterChange(changed.current)
             } catch {
                 self?.setWorking(false)
                 self?.showFailure(
@@ -568,6 +578,37 @@ final class QuestPollEditorViewController: UITableViewController,
         original = draft
         isWorking = false
         close { [onSaved] in onSaved?(stored) }
+    }
+
+    /// Another device saved this poll after it was opened here: keep this
+    /// version (saved over the other) or take the other one.
+    private func askAfterChange(_ newer: LivePollSavedPoll) {
+        let alert = UIAlertController(
+            title: "Changed on Another Device",
+            message: "This poll was saved on the website or another device after you opened it here. "
+                + "Keep your version, or use the other one instead?",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Keep My Version", style: .default) { [weak self] _ in
+            self?.savedAt = newer.savedAt
+            self?.saveTapped()
+        })
+        alert.addAction(UIAlertAction(title: "Use the Other Version", style: .destructive) { [weak self] _ in
+            self?.useOtherVersion(newer)
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        present(alert, animated: true)
+    }
+
+    /// Replaces this editor's poll, unsaved edits included, with the newer one.
+    private func useOtherVersion(_ newer: LivePollSavedPoll) {
+        var taken = QuestPollDraft(deck: newer.deck)
+        taken.id = newer.deck.id ?? draft?.id
+        draft = taken
+        original = taken
+        savedAt = newer.savedAt
+        tableView.reloadData()
+        updateChrome()
     }
 
     /// Closes the sheet, then runs `then` (callers may present or dismiss
