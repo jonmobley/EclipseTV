@@ -23,10 +23,10 @@ final class QuestPollQuestionEditorViewController: UITableViewController, UIText
     private let isQuiz: Bool
     private let canDelete: Bool
 
-    private enum Section { case prompt, answers, time, delete }
+    private enum Section { case prompt, answers, time, notes, delete }
 
     private var sections: [Section] {
-        canDelete ? [.prompt, .answers, .time, .delete] : [.prompt, .answers, .time]
+        canDelete ? [.prompt, .answers, .time, .notes, .delete] : [.prompt, .answers, .time, .notes]
     }
 
     private var answersSection: Int { sections.firstIndex(of: .answers) ?? 1 }
@@ -82,7 +82,7 @@ final class QuestPollQuestionEditorViewController: UITableViewController, UIText
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch sections[section] {
-        case .prompt, .time, .delete: return 1
+        case .prompt, .time, .notes, .delete: return 1
         case .answers: return question.options.count + (canAddAnswer ? 1 : 0)
         }
     }
@@ -93,6 +93,7 @@ final class QuestPollQuestionEditorViewController: UITableViewController, UIText
         switch sections[section] {
         case .prompt: return "Question"
         case .answers: return "Answers"
+        case .notes: return "Presenter Notes"
         case .time, .delete: return nil
         }
     }
@@ -100,6 +101,9 @@ final class QuestPollQuestionEditorViewController: UITableViewController, UIText
     override func tableView(
         _ tableView: UITableView, titleForFooterInSection section: Int
     ) -> String? {
+        if sections[section] == .notes {
+            return "Only you see these, while presenting. Never on phones or the big screen."
+        }
         guard sections[section] == .answers else { return nil }
         let range = "Two to five answers."
         return isQuiz ? "\(range) Tap the circle beside the right one." : range
@@ -130,6 +134,8 @@ final class QuestPollQuestionEditorViewController: UITableViewController, UIText
             return cell
         case .answers:
             return answerCell(at: indexPath)
+        case .notes:
+            return notesCell(at: indexPath)
         case .time:
             let cell = plainCell(at: indexPath)
             cell.selectionStyle = .none
@@ -167,6 +173,26 @@ final class QuestPollQuestionEditorViewController: UITableViewController, UIText
         return cell
     }
 
+    private func notesCell(at indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(
+            withIdentifier: QuestPollTextViewCell.reuseIdentifier, for: indexPath
+        ) as? QuestPollTextViewCell ?? QuestPollTextViewCell()
+        cell.placeholder = "What to say or remember for this question"
+        cell.maxCharacters = QuestPollDraft.maxNoteCharacters
+        cell.text = question.notes
+        cell.textView.accessibilityIdentifier = "questpoll.question.notes"
+        cell.onTextChange = { [weak self] text in
+            guard let self else { return }
+            self.question.notes = text
+            self.changed()
+            UIView.performWithoutAnimation {
+                self.tableView.beginUpdates()
+                self.tableView.endUpdates()
+            }
+        }
+        return cell
+    }
+
     private func answerCell(at indexPath: IndexPath) -> UITableViewCell {
         guard question.options.indices.contains(indexPath.row) else {
             let cell = plainCell(at: indexPath)
@@ -181,8 +207,10 @@ final class QuestPollQuestionEditorViewController: UITableViewController, UIText
         let cell = tableView.dequeueReusableCell(
             withIdentifier: QuestPollTextFieldCell.reuseIdentifier, for: indexPath
         ) as? QuestPollTextFieldCell ?? QuestPollTextFieldCell()
-        cell.textField.placeholder = "Answer \(row + 1)"
-        cell.textField.text = question.options[row]
+        // A picture answer made on the website keeps its picture; words are optional.
+        cell.textField.placeholder = question.options[row].image == nil
+            ? "Answer \(row + 1)" : "Picture answer (words optional)"
+        cell.textField.text = question.options[row].text
         cell.textField.returnKeyType = .next
         cell.textField.delegate = self
         cell.textField.tag = row
@@ -190,7 +218,7 @@ final class QuestPollQuestionEditorViewController: UITableViewController, UIText
         cell.setMark(isQuiz ? question.correctIndex == row : nil)
         cell.onTextChange = { [weak self] text in
             guard let self, self.question.options.indices.contains(row) else { return }
-            self.question.options[row] = text
+            self.question.options[row].text = text
             self.changed()
         }
         cell.onMarkTapped = { [weak self] in
@@ -284,7 +312,7 @@ final class QuestPollQuestionEditorViewController: UITableViewController, UIText
             if !isAnswerRow(indexPath) { addAnswer() }
         case .delete:
             onDelete?()
-        case .prompt, .time:
+        case .prompt, .time, .notes:
             break
         }
     }

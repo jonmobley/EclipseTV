@@ -101,7 +101,8 @@ struct QuestPollEditorTests {
         #expect(editor.title == "New Poll")
         // Details and Questions; Delete appears only for a saved poll.
         #expect(editor.tableView.numberOfSections == 2)
-        #expect(editor.tableView.numberOfRows(inSection: 0) == 4)
+        // Name, type, time, phones, and the nickname switch.
+        #expect(editor.tableView.numberOfRows(inSection: 0) == 5)
         // One empty question plus the Add Question row.
         #expect(editor.tableView.numberOfRows(inSection: 1) == 2)
         #expect(editor.navigationItem.rightBarButtonItem?.isEnabled == false)
@@ -149,7 +150,8 @@ struct QuestPollEditorTests {
         // Padded to two answer rows, plus Add Answer.
         #expect(editor.question.options == ["A", ""])
         #expect(editor.tableView.numberOfRows(inSection: 1) == 3)
-        #expect(editor.tableView.numberOfSections == 4)
+        // Prompt, answers, time, presenter notes, Delete Question.
+        #expect(editor.tableView.numberOfSections == 5)
 
         let full = QuestPollQuestionEditorViewController(
             question: QuestPollDraft.Question(
@@ -160,7 +162,7 @@ struct QuestPollEditorTests {
         full.loadViewIfNeeded()
         // Five answers is the most: no Add Answer row, and no Delete Question.
         #expect(full.tableView.numberOfRows(inSection: 1) == 5)
-        #expect(full.tableView.numberOfSections == 3)
+        #expect(full.tableView.numberOfSections == 4)
     }
 }
 

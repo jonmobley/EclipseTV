@@ -37,7 +37,7 @@ final class QuestPollEditorViewController: UITableViewController,
     private var isWorking = false
 
     private enum Section { case details, questions, delete }
-    private enum DetailRow: Int, CaseIterable { case name, type, time, showQuestion }
+    private enum DetailRow: Int, CaseIterable { case name, type, time, showQuestion, nickname }
 
     private var sections: [Section] {
         guard let draft else { return [] }
@@ -294,6 +294,7 @@ final class QuestPollEditorViewController: UITableViewController,
                 let isQuiz = control?.selectedSegmentIndex == 1
                 self?.mutate { $0.mode = isQuiz ? .quiz : .poll }
                 self?.reloadDeleteRow()
+                self?.reloadNicknameRow()
             }, for: .valueChanged)
             control.sizeToFit()
             cell.editingAccessoryView = control
@@ -319,6 +320,8 @@ final class QuestPollEditorViewController: UITableViewController,
                 self?.mutate { $0.showQuestionOnPhone = isOn }
             }, for: .valueChanged)
             cell.editingAccessoryView = toggle
+        case .nickname:
+            configureNicknameRow(cell, content: &content, draft: draft)
         }
         cell.contentConfiguration = content
         return cell
@@ -357,6 +360,33 @@ final class QuestPollEditorViewController: UITableViewController,
         let count = question.filledOptions.count
         let answers = count == 0 ? "No answers yet" : "\(count) answer\(count == 1 ? "" : "s")"
         return showsTime ? "\(answers) · \(QuestPollDraft.timeLabel(question.seconds))" : answers
+    }
+
+    /// "Ask for Nicknames": a poll's choice; quizzes always ask (the leaderboard needs names).
+    private func configureNicknameRow(
+        _ cell: UITableViewCell, content: inout UIListContentConfiguration, draft: QuestPollDraft
+    ) {
+        let isQuiz = draft.mode == .quiz
+        content.text = "Ask for Nicknames"
+        content.secondaryText = isQuiz
+            ? "Quizzes always ask, for the leaderboard."
+            : "Off lets people join straight from the QR code."
+        let toggle = UISwitch()
+        toggle.isOn = isQuiz || draft.askNickname
+        toggle.isEnabled = !isQuiz
+        toggle.accessibilityIdentifier = "questpoll.editor.askNickname"
+        toggle.addAction(UIAction { [weak self, weak toggle] _ in
+            let isOn = toggle?.isOn ?? false
+            self?.mutate { $0.askNickname = isOn }
+        }, for: .valueChanged)
+        cell.editingAccessoryView = toggle
+    }
+
+    private func reloadNicknameRow() {
+        guard let section = sections.firstIndex(of: .details) else { return }
+        let path = IndexPath(row: DetailRow.nickname.rawValue, section: section)
+        guard tableView.indexPathsForVisibleRows?.contains(path) == true else { return }
+        tableView.reloadRows(at: [path], with: .none)
     }
 
     private func reloadVisibleRows() {
