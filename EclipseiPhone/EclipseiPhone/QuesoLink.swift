@@ -32,14 +32,17 @@ enum QuesoLink: Equatable {
         guard url.scheme?.lowercased() == "https",
               let host = url.host?.lowercased(), Self.hosts.contains(host) else { return nil }
         let parts = url.path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
-        guard parts.count == 3, parts[0] == "host", let value = parts[2].removingPercentEncoding,
-              !value.isEmpty, value.count <= 100 else { return nil }
+        // `url.path` is already decoded once; never decode again, and take only the
+        // characters ids and codes use, so a link can't steer the app's calls elsewhere.
+        guard parts.count == 3, parts[0] == "host" else { return nil }
+        let value = parts[2]
+        guard value.range(of: "^[A-Za-z0-9_-]{1,100}$", options: .regularExpression) != nil else { return nil }
         switch parts[1] {
         case "poll":
             self = .editPoll(id: value)
         case "live":
             let code = value.uppercased()
-            guard code.allSatisfy({ $0.isLetter || $0.isNumber }) else { return nil }
+            guard code.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return nil }
             self = .livePoll(code: code)
         default:
             return nil

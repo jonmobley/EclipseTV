@@ -40,6 +40,10 @@ struct QuesoLinkTests {
             "http://queso.live/host/poll/abc",
             "https://example.com/host/poll/abc",
             "https://moxieapps.io/eclipse/iphone#c=123456",
+            "https://queso.live/host/poll/..%252F..%252Fv1",
+            "https://queso.live/host/poll/..%2F..%2Fv1",
+            "https://queso.live/host/poll/%2E%2E",
+            "https://queso.live/host/poll/a%20b",
         ] {
             #expect(link(text) == nil, "\(text)")
         }
