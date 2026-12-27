@@ -19,7 +19,8 @@ struct QuestPollDraftTests {
         seconds: Int = 30
     ) -> QuestPollDraft.Question {
         QuestPollDraft.Question(
-            prompt: prompt, options: options, correctIndex: correct, seconds: seconds
+            prompt: prompt, options: options.map { QuestPollDraft.Answer(text: $0) },
+            correctIndex: correct, seconds: seconds
         )
     }
 
@@ -181,6 +182,60 @@ struct QuestPollDraftTests {
         let cleared = QuestPollQuestionEditorViewController.removingAnswer(in: start, at: 2)
         #expect(cleared.options == ["A", "B"])
         #expect(cleared.correctIndex == nil)
+    }
+
+    // MARK: - Polls made on queso.live
+
+    /// A website poll with a picture answer that has no words, notes, a layout
+    /// and a big-screen look the app does not edit.
+    private func webDeck() throws -> LivePollDeck {
+        let json = #"{"id":"p9","title":"Web","mode":"poll","showQuestionOnPhone":true,"askNickname":true,"#
+            + #""notes":{"intro":"Hi"},"stage":{"thanks":{"kind":"image","url":"/media/t.jpg"}},"#
+            + #""questions":[{"id":"q1","prompt":"Which?","timeLimitSeconds":20,"notes":"Point left","#
+            + #""layout":"images","answerFit":"fit","background":{"kind":"image","url":"/media/bg.jpg"},"#
+            + #""options":[{"id":"q1-o1","text":"","image":"/media/a.jpg","focus":{"x":10,"y":90}},"#
+            + #"{"id":"q1-o2","text":"Bee"}]}]}"#
+        return try JSONDecoder().decode(LivePollDeck.self, from: Data(json.utf8))
+    }
+
+    @Test func savingAWebPollKeepsItsPicturesNotesAndLook() throws {
+        let original = try webDeck()
+        var draft = QuestPollDraft(deck: original)
+        #expect(draft.problem == nil)
+        draft.questions[0].prompt = "Which one?"
+        let saved = draft.deck()
+        let question = try #require(saved.questions.first)
+        #expect(question.options.map(\.image) == ["/media/a.jpg", nil])
+        #expect(question.options[0].focus == LivePollImageFocus(x: 10, y: 90))
+        #expect(question.notes == "Point left")
+        #expect(question.layout == "images")
+        #expect(question.answerFit == "fit")
+        #expect(question.background?.url == "/media/bg.jpg")
+        #expect(saved.askNickname == true)
+        #expect(saved.notes?.intro == "Hi")
+        #expect(saved.stage?.thanks?.url == "/media/t.jpg")
+    }
+
+    @Test func aPictureAnswerCountsTowardsTheTwoAnswers() throws {
+        var draft = QuestPollDraft(deck: try webDeck())
+        draft.questions[0].options.remove(at: 1)
+        draft.questions[0].options.append("")
+        #expect(draft.problem == "Question 1 needs at least two answers.")
+        draft.questions[0].options[1].text = "Cat"
+        #expect(draft.problem == nil)
+    }
+
+    @Test func nicknameAndNotesAreSavedForPollsOnly() {
+        var poll = draft([question()])
+        poll.askNickname = true
+        poll.questions[0].notes = "  Smile  "
+        #expect(poll.deck().askNickname == true)
+        #expect(poll.deck().questions[0].notes == "Smile")
+        poll.mode = .quiz
+        poll.questions[0].correctIndex = 0
+        #expect(poll.deck().askNickname == nil)
+        poll.questions[0].notes = "   "
+        #expect(poll.deck().questions[0].notes == nil)
     }
 
     // MARK: - Typing limits

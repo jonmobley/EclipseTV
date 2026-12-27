@@ -25,35 +25,61 @@ struct QuestPollDraft: Equatable {
     static let minSeconds = 5
     static let maxSeconds = 300
     static let defaultSeconds = 30
+    static let maxNoteCharacters = 600
 
     /// Answer windows offered in the Time menus.
     static let timeChoices = [10, 15, 20, 30, 45, 60, 90, 120, 180, 300]
 
+    /// One answer: its words and, for polls made on the website, its picture.
+    /// A picture answer may have no words; it still counts as an answer.
+    struct Answer: Equatable, ExpressibleByStringLiteral {
+        var text: String
+        /// Picture made on queso.live (`/media/...`); the app keeps it as is.
+        var image: String?
+        var focus: LivePollImageFocus?
+
+        init(text: String, image: String? = nil, focus: LivePollImageFocus? = nil) {
+            self.text = text
+            self.image = image
+            self.focus = focus
+        }
+
+        init(stringLiteral value: String) {
+            self.init(text: value)
+        }
+
+        var trimmedText: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+        /// Has words or a picture, so it is saved.
+        var isFilled: Bool { !trimmedText.isEmpty || image != nil }
+    }
+
     struct Question: Equatable {
         var prompt: String
-        /// Answer texts in order; blank ones are dropped on save.
-        var options: [String]
+        /// Answers in order; ones with neither words nor a picture are dropped on save.
+        var options: [Answer]
         /// Row of the right answer (quiz only). Kept while the poll is a Poll
         /// so switching back to Quiz does not lose it.
         var correctIndex: Int?
         var seconds: Int
+        /// The presenter's own notes; never shown to phones or the big screen.
+        var notes: String = ""
+        /// Layout, question picture and background made on the website. The
+        /// app does not edit them; it keeps them so a save never loses them.
+        var look: LivePollQuestion?
 
-        /// Answers that have text, in order.
-        var filledOptions: [String] {
-            options
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
+        /// Answers that have words or a picture, in order.
+        var filledOptions: [Answer] {
+            options.filter(\.isFilled)
         }
 
-        /// `correctIndex` counted among the answers that have text, or nil
-        /// when none is marked or the marked answer is blank.
+        /// `correctIndex` counted among the filled answers, or nil when none
+        /// is marked or the marked answer is blank.
         var filledCorrectIndex: Int? {
             guard let correctIndex, options.indices.contains(correctIndex),
-                  !options[correctIndex].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                  options[correctIndex].isFilled
             else { return nil }
-            return options[..<correctIndex]
-                .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-                .count
+            return options[..<correctIndex].filter(\.isFilled).count
         }
     }
 
@@ -63,7 +89,12 @@ struct QuestPollDraft: Equatable {
     /// `.poll` or `.quiz`.
     var mode: LivePollMode
     var showQuestionOnPhone: Bool
+    /// Poll only: phones ask for a nickname before joining.
+    var askNickname: Bool
     var questions: [Question]
+    /// Big-screen look and intro/wrap-up notes made on the website, kept as is.
+    var stage: LivePollStage?
+    var deckNotes: LivePollDeckNotes?
 
     // MARK: - Init
 
@@ -74,6 +105,7 @@ struct QuestPollDraft: Equatable {
         title = ""
         mode = .poll
         showQuestionOnPhone = true
+        askNickname = false
         questions = [Self.blankQuestion(seconds: Self.defaultSeconds)]
     }
 
@@ -82,12 +114,17 @@ struct QuestPollDraft: Equatable {
         title = deck.title
         mode = deck.mode == .quiz ? .quiz : .poll
         showQuestionOnPhone = deck.showQuestionOnPhone
+        askNickname = deck.askNickname == true
+        stage = deck.stage
+        deckNotes = deck.notes
         questions = deck.questions.map { question in
             Question(
                 prompt: question.prompt,
-                options: question.options.map(\.text),
+                options: question.options.map { Answer(text: $0.text, image: $0.image, focus: $0.focus) },
                 correctIndex: question.correctIndex,
-                seconds: Self.clampedSeconds(question.timeLimitSeconds)
+                seconds: Self.clampedSeconds(question.timeLimitSeconds),
+                notes: question.notes ?? "",
+                look: question
             )
         }
     }
@@ -179,20 +216,26 @@ struct QuestPollDraft: Equatable {
     func deck() -> LivePollDeck {
         let cleaned = questions.enumerated().map { index, question -> LivePollQuestion in
             let number = index + 1
-            let options = question.filledOptions.enumerated().map { optionIndex, text in
+            let options = question.filledOptions.enumerated().map { optionIndex, answer in
                 LivePollOption(
                     id: "q\(number)-o\(optionIndex + 1)",
-                    text: String(text.prefix(Self.maxOptionCharacters))
+                    text: String(answer.trimmedText.prefix(Self.maxOptionCharacters)),
+                    image: answer.image,
+                    focus: answer.image == nil ? nil : answer.focus
                 )
             }
             let prompt = question.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-            return LivePollQuestion(
+            let notes = question.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+            var saved = LivePollQuestion(
                 id: "q\(number)",
                 prompt: String(prompt.prefix(Self.maxPromptCharacters)),
                 options: options,
                 correctIndex: mode == .quiz ? question.filledCorrectIndex : nil,
                 timeLimitSeconds: Self.clampedSeconds(question.seconds)
             )
+            if let look = question.look { saved = look.carryingExtras(to: saved) }
+            saved.notes = notes.isEmpty ? nil : String(notes.prefix(Self.maxNoteCharacters))
+            return saved
         }
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         return LivePollDeck(
@@ -200,7 +243,10 @@ struct QuestPollDraft: Equatable {
             title: String(trimmedTitle.prefix(Self.maxTitleCharacters)),
             questions: cleaned,
             showQuestionOnPhone: showQuestionOnPhone,
-            mode: mode
+            mode: mode,
+            askNickname: mode == .poll && askNickname ? true : nil,
+            stage: stage,
+            notes: deckNotes
         )
     }
 }
