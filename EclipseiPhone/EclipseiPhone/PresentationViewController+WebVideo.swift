@@ -20,7 +20,6 @@ extension PresentationViewController: WKScriptMessageHandler {
         messageLabel.text = nil
         imageView.isHidden = true
         imageView.image = nil
-        activityIndicator.stopAnimating()
 
         // Bookmark web views lack the embed message handler — rebuild.
         if webVideoLink == nil, webView != nil {
@@ -115,6 +114,14 @@ extension PresentationViewController: WKScriptMessageHandler {
 
         webVideoPlaybackState = event.playbackState
         event.reportFailureIfNeeded()
+        if let web = message.webView, web === incomingWebView {
+            if event.failure != nil {
+                // The toast above already says why.
+                keepPreviousContent(generation: transitionGeneration, tellOperator: false)
+            } else if event.playbackState.isPlaying, !event.paused {
+                notifyContentReadyForTransition()
+            }
+        }
         if event.action == "play"
             || (event.action == "timeupdate" && !event.paused) {
             configureAudioSession(muted: event.muted)

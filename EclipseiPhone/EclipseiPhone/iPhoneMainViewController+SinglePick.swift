@@ -21,7 +21,7 @@ extension iPhoneMainViewController {
 
     // MARK: - Download
 
-    /// Downloads one picked still behind the import overlay.
+    /// Downloads one picked still while the progress bar shows.
     private func downloadPickedImage(
         _ provider: NSItemProvider
     ) async -> Result<UIImage, PhotoImportFailure> {
@@ -34,7 +34,7 @@ extension iPhoneMainViewController {
         return result
     }
 
-    /// Downloads one picked movie behind the import overlay.
+    /// Downloads one picked movie while the progress bar shows.
     private func downloadPickedMovie(
         _ provider: NSItemProvider
     ) async -> Result<URL, PhotoImportFailure> {
@@ -51,9 +51,11 @@ extension iPhoneMainViewController {
 
     /// Saves a picked still as the home-grid Background.
     func handlePickedLogo(_ provider: NSItemProvider) {
-        Task { @MainActor in
+        // Cleared now, not after the download: the next pick must not be read as this one.
+        pendingLogoPick = false
+        enqueueImport { [weak self] in
+            guard let self else { return }
             let result = await downloadPickedImage(provider)
-            pendingLogoPick = false
             switch result {
             case .success(let image):
                 // Save only — tap Background to go live. Already-live output
@@ -83,9 +85,10 @@ extension iPhoneMainViewController {
             )
             return
         }
-        Task { @MainActor in
+        pendingScreensaverPick = false
+        enqueueImport { [weak self] in
+            guard let self else { return }
             let result = await downloadPickedImage(provider)
-            pendingScreensaverPick = false
             switch result {
             case .success(let image):
                 // Save only — tap Screensaver to go live. Already-live output
@@ -100,9 +103,10 @@ extension iPhoneMainViewController {
     }
 
     private func handlePickedScreensaverVideo(_ provider: NSItemProvider) {
-        Task { @MainActor in
+        pendingScreensaverPick = false
+        enqueueImport { [weak self] in
+            guard let self else { return }
             let result = await downloadPickedMovie(provider)
-            pendingScreensaverPick = false
             switch result {
             case .success(let localURL):
                 ScreensaverStore.shared.saveVideo(from: localURL)
@@ -119,25 +123,47 @@ extension iPhoneMainViewController {
 
     /// Single video add: download, validate, then open the thumbnail picker.
     func handlePickedVideo(_ provider: NSItemProvider) {
-        Task { @MainActor in
+        let albumId = pendingAlbumId
+        pendingAlbumId = nil
+        let mode = ExternalOutputSettings.libraryMode
+        enqueueImport { [weak self] in
+            guard let self else { return }
             switch await downloadPickedMovie(provider) {
             case .success(let localURL):
                 switch await MediaValidator.validateVideo(at: localURL) {
                 case .valid:
-                    showVideoThumbnailPreview(for: localURL)
+                    await presentVideoConfirm(localURL, albumId: albumId, mode: mode)
                 case .warning(let reason):
                     // Importable — the confirm sheet carries the caution.
-                    showVideoThumbnailPreview(for: localURL, notice: reason)
+                    await presentVideoConfirm(
+                        localURL, albumId: albumId, mode: mode, notice: reason
+                    )
                 case .invalid(let reason):
                     cleanupTempFile(at: localURL)
                     showAlert(title: "Video Rejected", message: reason)
                 }
             case .failure(let failure):
                 reportImportFailure(failure, noun: "video") { [weak self] in
+                    self?.pendingAlbumId = albumId
                     self?.handlePickedVideo(provider)
                 }
             }
         }
+    }
+
+    /// Opens the confirm sheet once the user is not in the middle of something else.
+    private func presentVideoConfirm(
+        _ url: URL,
+        albumId: UUID?,
+        mode: EclipseShareProtocol.LibraryMode,
+        notice: String? = nil
+    ) async {
+        while presentedViewController != nil {
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        await waitForLibraryMode(mode)
+        pendingAlbumId = albumId
+        showVideoThumbnailPreview(for: url, notice: notice)
     }
 
     /// Re-send of a purged Apple TV item: keeps crop/confirm so it can be framed.
@@ -145,7 +171,8 @@ extension iPhoneMainViewController {
     /// The restore id is put back only by Try Again. Left set after a failed
     /// download it would turn the user's next ordinary send into a restore.
     func handlePickedImage(_ provider: NSItemProvider) {
-        Task { @MainActor in
+        enqueueImport { [weak self] in
+            guard let self else { return }
             switch await downloadPickedImage(provider) {
             case .success(let image):
                 // Vertical + non-9:16 → crop first; otherwise confirm preview.

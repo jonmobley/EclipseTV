@@ -11,15 +11,22 @@ import UIKit
 
 extension iPhoneMainViewController {
 
-    /// Adds the import overlay above the rest of the home chrome.
+    /// Adds the progress bar above the rest of the home chrome. It floats near the
+    /// top and takes touches only on itself, so the app stays usable.
     func setupImportProgressOverlay() {
         importProgressView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(importProgressView)
+        let width = importProgressView.widthAnchor.constraint(equalToConstant: 320)
+        width.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            importProgressView.topAnchor.constraint(equalTo: view.topAnchor),
-            importProgressView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            importProgressView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            importProgressView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            importProgressView.topAnchor.constraint(
+                equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 134
+            ),
+            importProgressView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            importProgressView.leadingAnchor.constraint(
+                greaterThanOrEqualTo: view.leadingAnchor, constant: 16
+            ),
+            width
         ])
 
         importProgressView.onCancel = { [weak self] in
@@ -32,20 +39,51 @@ extension iPhoneMainViewController {
         }
     }
 
+    /// Runs imports one after another: there is one progress session, and a second
+    /// pick made while the first is still adding waits its turn.
+    func enqueueImport(_ work: @escaping @MainActor () async -> Void) {
+        let previous = importQueueTail
+        importQueueTail = Task { @MainActor in
+            await previous?.value
+            await work()
+        }
+    }
+
+    /// Holds an add until the app is back in the orientation it was picked for,
+    /// since the library only writes to the one that is on.
+    func waitForLibraryMode(_ mode: EclipseShareProtocol.LibraryMode) async {
+        func matches() -> Bool {
+            ExternalOutputSettings.libraryMode == mode
+                && TVLibraryStore.shared.activeLibraryMode == mode
+        }
+        guard !matches() else { return }
+        let name = mode == .vertical ? "Vertical" : "Landscape"
+        importProgressView.update(
+            title: "Switch back to \(name) to finish adding",
+            fraction: nil,
+            canCancel: false
+        )
+        importProgressView.setVisible(true)
+        while !matches() {
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        renderImportProgress()
+    }
+
     /// Starts tracking an import of `count` picks.
     ///
-    /// The overlay reveals itself only if the work outlasts the session's reveal
+    /// The bar reveals itself only if the work outlasts the session's reveal
     /// delay, so picks already on the device import with no chrome at all.
     func beginImportProgress(count: Int) {
         photoImportSession.begin(total: count)
     }
 
-    /// Stops tracking and takes the overlay down.
+    /// Stops tracking and takes the bar down.
     func endImportProgress() {
         photoImportSession.end()
     }
 
-    /// Mirrors the session onto the overlay.
+    /// Mirrors the session onto the bar.
     func renderImportProgress() {
         let session = photoImportSession
         guard session.isVisible else {
@@ -69,6 +107,7 @@ extension iPhoneMainViewController {
                 fraction: session.fraction > 0 ? session.fraction : nil
             )
         }
+        view.bringSubviewToFront(importProgressView)
         importProgressView.setVisible(true)
     }
 

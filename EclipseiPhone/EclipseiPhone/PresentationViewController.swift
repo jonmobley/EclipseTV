@@ -99,13 +99,6 @@ final class PresentationViewController: UIViewController {
         return stack
     }()
 
-    let activityIndicator: UIActivityIndicatorView = {
-        let indicator = UIActivityIndicatorView(style: .large)
-        indicator.color = .white
-        indicator.translatesAutoresizingMaskIntoConstraints = false
-        return indicator
-    }()
-
     /// Host for the live camera preview; rotated for vertically mounted TVs.
     let cameraContainer: UIView = {
         let view = UIView()
@@ -237,6 +230,13 @@ final class PresentationViewController: UIViewController {
     var isCommittingTransition = false
     var transitionFallbackWorkItem: DispatchWorkItem?
     var transitionGeneration = 0
+    /// Content the output has left that stays up until the next item is ready.
+    var retiredContent: [RetiredContent] = []
+    /// The next item couldn't load, so the one before it is still showing.
+    var didKeepPreviousContent = false
+    /// The overlay's web page has started to draw / has finished loading.
+    var incomingWebDidCommit = false
+    var incomingWebDidFinish = false
 
     var incomingMediaHost: UIView?
     var incomingImageView: UIImageView?
@@ -310,7 +310,6 @@ final class PresentationViewController: UIViewController {
         mediaContentView.addSubview(imageView)
         view.addSubview(idleBrandView)
         view.addSubview(messageLabel)
-        view.addSubview(activityIndicator)
         stageView.addSubview(cameraContainer)
         stageView.addSubview(webContainer)
         stageView.addSubview(pdfContainer)
@@ -355,9 +354,6 @@ final class PresentationViewController: UIViewController {
             messageLabel.trailingAnchor.constraint(
                 lessThanOrEqualTo: view.trailingAnchor, constant: -60
             ),
-
-            activityIndicator.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            activityIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor),
 
             cameraContainer.topAnchor.constraint(equalTo: stageView.topAnchor),
             cameraContainer.bottomAnchor.constraint(equalTo: stageView.bottomAnchor),
@@ -489,6 +485,7 @@ final class PresentationViewController: UIViewController {
         if pendingTransitionSource == source, isTransitionInFlight { return }
         if shouldSkipScreensaverReshow(source) { return }
         if shouldSkipCameraReshow(source) { return }
+        if keepHeldContent(for: source) { return }
         performContentTransition(to: source)
     }
 
@@ -532,6 +529,8 @@ final class PresentationViewController: UIViewController {
     /// Installs `source` into the primary containers. Caller must cover with the
     /// opaque transition overlay when replacing live camera/video.
     func applyShowDirect(_ source: PresentationSource) {
+        didKeepPreviousContent = false
+        finishRetiringContent()
         teardownPlayer()
         imageRequest?.cancel()
         imageRequest = nil
@@ -624,7 +623,6 @@ final class PresentationViewController: UIViewController {
         imageRequest = nil
         imageView.image = nil
         imageView.isHidden = true
-        activityIndicator.stopAnimating()
         messageLabel.text = nil
         setIdleBrandVisible(false)
     }
@@ -637,6 +635,8 @@ final class PresentationViewController: UIViewController {
         isTransitionInFlight = false
         isRevealScheduled = false
         isCommittingTransition = false
+        didKeepPreviousContent = false
+        retiredContent = []
 
         teardownPlayer()
         hideCamera()
@@ -650,7 +650,6 @@ final class PresentationViewController: UIViewController {
         imageRequest = nil
         imageView.image = nil
         imageView.isHidden = true
-        activityIndicator.stopAnimating()
         messageLabel.text = nil
         setIdleBrandVisible(true)
         presentedSource = nil

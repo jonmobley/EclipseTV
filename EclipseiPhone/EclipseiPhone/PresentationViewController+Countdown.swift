@@ -20,7 +20,6 @@ extension PresentationViewController {
         messageLabel.text = nil
         imageView.isHidden = true
         imageView.image = nil
-        activityIndicator.stopAnimating()
         setIdleBrandVisible(false)
 
         installCountdownClockIfNeeded()
@@ -92,6 +91,8 @@ extension PresentationViewController {
     }
 
     private func refreshCountdownClock() {
+        // The clock being left keeps its last reading until it is replaced.
+        if retiredContent.contains(.countdown) { return }
         applyLiveCountdownClock(to: countdownTimeLabel, in: countdownClockHost.bounds)
     }
 }

@@ -20,7 +20,6 @@ extension PresentationViewController {
         messageLabel.text = nil
         imageView.isHidden = true
         imageView.image = nil
-        activityIndicator.stopAnimating()
 
         cameraContainer.isHidden = false
         cameraPreviewView.attach(

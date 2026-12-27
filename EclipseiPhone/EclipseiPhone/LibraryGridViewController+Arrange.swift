@@ -33,7 +33,10 @@ extension LibraryGridViewController {
         }
         // Add tile drops out of the data source when arranging; must reload or
         // the collection view count disagrees with `openShowGridItems`.
-        let mustReload = showsShowAddTile || !preservingGesture
+        // A long press keeps its touch for the drag, so only the "+" card (always
+        // last) is taken out; a full reload would drop the gesture.
+        let mustReload = !preservingGesture
+        let addCard = preservingGesture ? addCardIndexPath : nil
         isArranging = true
         syncLiveRow()
         arrangeStartSurface = openShowSurfaceIds
@@ -41,6 +44,9 @@ extension LibraryGridViewController {
         if mustReload {
             reloadForArrangeChange()
         } else {
+            if let addCard {
+                UIView.performWithoutAnimation { collectionView.deleteItems(at: [addCard]) }
+            }
             for case let cell as LibraryThumbnailCell in collectionView.visibleCells {
                 guard let indexPath = collectionView.indexPath(for: cell) else { continue }
                 applyArrangeAppearance(to: cell, at: indexPath)
@@ -50,6 +56,15 @@ extension LibraryGridViewController {
         onArrangingChanged?(true)
         Haptics.impactRigid()
         showPresentationToast("Drag to reorder, then tap Done")
+    }
+
+    /// Where the "+" card sits in the grid on screen, if it does.
+    private var addCardIndexPath: IndexPath? {
+        guard showsShowAddTile, let last = openShowGridItems.indices.last,
+              case .add = openShowGridItems[last],
+              let section = (0..<collectionView.numberOfSections)
+                  .first(where: { homeSection(at: $0) == .shows }) else { return nil }
+        return IndexPath(item: last, section: section)
     }
 
     func cancelArranging() {

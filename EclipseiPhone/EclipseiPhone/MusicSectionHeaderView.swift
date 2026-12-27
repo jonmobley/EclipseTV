@@ -46,6 +46,9 @@ final class MusicSectionHeaderView: UITableViewHeaderFooterView {
         sortButton.configuration = config
         sortButton.accessibilityLabel = "Sort tracks"
         sortButton.translatesAutoresizingMaskIntoConstraints = false
+        // The words are never squeezed: the heading has the whole row to give.
+        sortButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        sortButton.setContentHuggingPriority(.required, for: .horizontal)
 
         contentView.addSubview(titleLabel)
         contentView.addSubview(sortButton)
@@ -75,5 +78,9 @@ final class MusicSectionHeaderView: UITableViewHeaderFooterView {
         sortButton.menu = menu
         sortButton.configuration?.title = sort?.shortTitle
         sortButton.accessibilityValue = sort?.title
+        // The button can be measured before it has words (its arrows alone are
+        // about 28 pt wide) and keep that width, clipping the name on both sides.
+        sortButton.invalidateIntrinsicContentSize()
+        setNeedsLayout()
     }
 }

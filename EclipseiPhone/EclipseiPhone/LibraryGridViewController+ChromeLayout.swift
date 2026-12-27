@@ -82,6 +82,7 @@ extension LibraryGridViewController {
         // Always relayout when hiding — a stuck visible hero can already report
         // `isHidden == true` after a partial teardown (See All page-sheet dismiss
         // often skips `viewWillAppear`), and skipping layout leaves it on screen.
+        syncLiveControlsRow()
         guard visibilityChanged || shouldHide else { return }
         // Force the guarded work in `updateChromeLayoutIfNeeded` to run: the axis
         // and the grid's top inset both depend on whether the hero is on screen.
@@ -126,6 +127,7 @@ extension LibraryGridViewController {
             }
         }
         syncHomeHeroVisibility()
+        syncLiveControlsRow()
         applyHeroChrome()
         invalidatePageLayouts()
     }
@@ -310,7 +312,7 @@ extension LibraryGridViewController {
     /// Derived from geometry rather than measured bounds so a Display Mode
     /// change can't leave a stale inset.
     func expandedHeroOverlayInset() -> CGFloat {
-        var inset = headerInset + estimatedExpandedHeroHeight()
+        var inset = headerInset + liveControlsExtent + estimatedExpandedHeroHeight()
             + heroTransportBarHeight + heroScoreRowHeight
             + heroLiveRowHeight + liveChromeBottomPadding
         if docksLiveSlideshowRibbon {
@@ -453,6 +455,10 @@ extension LibraryGridViewController {
         heroSpacer.isHidden = !show
         guard show else { return }
         view.insertSubview(heroSpacer, belowSubview: liveHeader)
+        // The plate runs up to the top of the page, behind the button row.
+        if let row = liveControlsRow, row.superview === view {
+            view.bringSubviewToFront(row)
+        }
     }
 
     /// Portrait: full-bleed hero in the output's shape, or a capped centered one
@@ -489,7 +495,7 @@ extension LibraryGridViewController {
         var availableHeight = max(
             0,
             view.bounds.height - safe.top - safe.bottom
-                - headerInset - 8 - miniReserve
+                - headerInset - liveControlsExtent - 8 - miniReserve
         )
         let aspect = heroAspect
         // Plus/Max landscape is `.regular` width — still phone chrome, not iPad.

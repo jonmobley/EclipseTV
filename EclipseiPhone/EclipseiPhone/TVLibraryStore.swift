@@ -305,7 +305,7 @@ final class TVLibraryStore {
             for url in thumbURLs {
                 if let loaded = ThumbnailDecoder.decode(fileURL: url) {
                     // A dark poster is right when it was chosen by hand or is the
-                    // brightest frame the video has (`.final` marker beside it).
+                    // brightest frame the video has (`.keep` marker beside it).
                     // Otherwise it is an encoder's black first frame: try again.
                     if isVideo && !VideoPosterFrame.isUsable(loaded)
                         && !Self.isMarkedFinal(url) {
@@ -329,14 +329,14 @@ final class TVLibraryStore {
 
             Task { @MainActor in
                 if decoded == nil, isVideo, !mediaURLs.isEmpty {
-                    let poster = await self.posterLimiter.run {
+                    let found = await self.posterLimiter.run {
                         await Self.firstPoster(from: mediaURLs)
                     }
-                    // Whatever comes back is the best this video has, so it is not
-                    // rebuilt on every load even when it is dark.
+                    // Only a search through the whole video settles that a dark
+                    // poster is its best; otherwise it is tried again later.
                     self.finishThumbnailLoad(
-                        id: id, image: poster ?? dark?.image, needsPersist: true,
-                        isFinal: true, tvName: tvName, mode: mode
+                        id: id, image: found?.image ?? dark?.image, needsPersist: true,
+                        isFinal: found?.isComplete ?? false, tvName: tvName, mode: mode
                     )
                 } else if decoded == nil, let dark {
                     // No video file on this phone: a dark poster beats an empty tile.
@@ -356,9 +356,11 @@ final class TVLibraryStore {
     }
 
     /// First usable poster among `urls` (active mode's file, then the other mode's).
-    private nonisolated static func firstPoster(from urls: [URL]) async -> UIImage? {
+    private nonisolated static func firstPoster(
+        from urls: [URL]
+    ) async -> VideoPosterFrame.Result? {
         for url in urls {
-            if let poster = await VideoPosterFrame.poster(at: url) { return poster }
+            if let found = await VideoPosterFrame.search(at: url) { return found }
         }
         return nil
     }
@@ -401,7 +403,9 @@ final class TVLibraryStore {
 
     /// Marker beside a saved poster: use it as it is, even when it is dark.
     private nonisolated static func finalMarkerURL(for thumbnailURL: URL) -> URL {
-        thumbnailURL.deletingPathExtension().appendingPathExtension("final")
+        // Was `.final`, which older builds also wrote after a search that had only
+        // managed to read a black first frame; those are looked at again.
+        thumbnailURL.deletingPathExtension().appendingPathExtension("keep")
     }
 
     private nonisolated static func isMarkedFinal(_ thumbnailURL: URL) -> Bool {
@@ -1115,7 +1119,7 @@ final class TVLibraryStore {
     private func pruneDiskThumbnails(keeping liveIds: Set<String>) {
         guard let directory = activeThumbnailDirectory() else { return }
         let liveFileNames = Set(liveIds.flatMap {
-            ["\(Self.stableHash($0)).jpg", "\(Self.stableHash($0)).final"]
+            ["\(Self.stableHash($0)).jpg", "\(Self.stableHash($0)).keep"]
         })
         ioQueue.async {
             guard let files = try? FileManager.default.contentsOfDirectory(

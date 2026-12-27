@@ -33,7 +33,6 @@ extension iPhoneMainViewController {
             )
         )
         headerBar.setLibraryMenu(makeLibraryMenu())
-        headerBar.setAddMenu(makeAddMenu())
         refreshPresentedSettingsConnectionState()
     }
 

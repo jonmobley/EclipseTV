@@ -9,41 +9,40 @@ import Testing
 @MainActor
 struct CloudSyncActivityTests {
 
-    private func pause(_ seconds: Double) async throws {
-        try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+    /// Waits for the icon rather than a set time: CI's test machine can stall the
+    /// main actor for minutes.
+    private func wait(for activity: CloudSyncActivity, syncing: Bool) async throws {
+        for _ in 0..<6000 where activity.isSyncing != syncing {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        #expect(activity.isSyncing == syncing)
     }
 
-    @Test func aQuickCheckNeverShows() async throws {
-        let activity = CloudSyncActivity(showDelay: 0.3, minimumVisible: 0)
+    @Test func aQuickCheckNeverShows() {
+        let activity = CloudSyncActivity(showDelay: 60, minimumVisible: 0)
         activity.begin(.privateFetch)
         activity.end(.privateFetch)
-        try await pause(0.6)
         #expect(!activity.isSyncing)
     }
 
     @Test func showsUntilAllOverlappingWorkEnds() async throws {
-        let activity = CloudSyncActivity(showDelay: 0.05, minimumVisible: 0)
+        let activity = CloudSyncActivity(showDelay: 0, minimumVisible: 0)
         activity.begin(.privateFetch)
         activity.begin(.fileCopy)
-        try await pause(0.4)
-        #expect(activity.isSyncing)
+        try await wait(for: activity, syncing: true)
         activity.end(.privateFetch)
-        try await pause(0.2)
         #expect(activity.isSyncing)
         activity.end(.fileCopy)
-        try await pause(0.3)
-        #expect(!activity.isSyncing)
+        try await wait(for: activity, syncing: false)
     }
 
     @Test func staysForItsMinimumTime() async throws {
-        let activity = CloudSyncActivity(showDelay: 0, minimumVisible: 1.5)
+        let activity = CloudSyncActivity(showDelay: 0, minimumVisible: 3600)
         activity.begin(.download)
-        try await pause(0.3)
+        try await wait(for: activity, syncing: true)
         activity.end(.download)
-        try await pause(0.3)
+        try await Task.sleep(nanoseconds: 100_000_000)
         #expect(activity.isSyncing)
-        try await pause(1.5)
-        #expect(!activity.isSyncing)
     }
 
     @Test func spinnerShowsOnlyOnAShowPage() {

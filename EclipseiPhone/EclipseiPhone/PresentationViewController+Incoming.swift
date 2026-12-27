@@ -97,6 +97,10 @@ extension PresentationViewController {
                 }
                 DispatchQueue.main.async {
                     guard let self, generation == self.transitionGeneration else { return }
+                    guard let image else {
+                        self.keepPreviousContent(generation: generation)
+                        return
+                    }
                     imageView.image = image
                     self.notifyIfCurrent(generation)
                 }
@@ -104,6 +108,10 @@ extension PresentationViewController {
         } else {
             incomingImageRequest = RemoteImageLoader.shared.loadImage(from: url) { [weak self] image in
                 guard let self, generation == self.transitionGeneration else { return }
+                guard image != nil else {
+                    self.keepPreviousContent(generation: generation)
+                    return
+                }
                 if let framing, let image, !isLogo,
                    let crop = framing.resolvedRect(in: image.size) {
                     imageView.image = MediaAspect.framed(image, to: crop) ?? image
@@ -191,7 +199,7 @@ extension PresentationViewController {
                     guard item.status == .readyToPlay || item.status == .failed else { return }
                     self?.incomingVideoReadyObservation = nil
                     if item.status == .failed {
-                        self?.notifyIfCurrent(generation)
+                        self?.keepPreviousContent(generation: generation)
                     } else {
                         beginPlayback()
                     }
@@ -312,9 +320,19 @@ extension PresentationViewController {
         view.isUserInteractionEnabled = false
         view.translatesAutoresizingMaskIntoConstraints = true
 
-        let nav = IncomingWebNavigation { [weak self] in
-            self?.notifyIfCurrent(generation)
-        }
+        let nav = IncomingWebNavigation(
+            onCommit: { [weak self] in
+                guard generation == self?.transitionGeneration else { return }
+                self?.incomingWebDidCommit = true
+            },
+            onDone: { [weak self] loaded in
+                if loaded {
+                    self?.notifyIfCurrent(generation)
+                } else {
+                    self?.keepPreviousContent(generation: generation)
+                }
+            }
+        )
         view.navigationDelegate = nav
         incomingWebNavigation = nav
         incomingWebView = view
@@ -347,9 +365,16 @@ extension PresentationViewController {
         view.isUserInteractionEnabled = false
         view.translatesAutoresizingMaskIntoConstraints = true
 
-        let nav = IncomingWebNavigation { [weak self] in
-            self?.notifyIfCurrent(generation)
-        }
+        let nav = IncomingWebNavigation(
+            onDone: { [weak self] loaded in
+                guard generation == self?.transitionGeneration else { return }
+                if loaded {
+                    self?.incomingWebDidFinish = true
+                } else {
+                    self?.keepPreviousContent(generation: generation)
+                }
+            }
+        )
         view.navigationDelegate = nav
         incomingWebNavigation = nav
         incomingWebView = view
@@ -464,27 +489,35 @@ extension PresentationViewController {
 /// Tiny delegate so overlay WKWebView can signal first paint without fighting the
 /// primary web view's navigation delegate.
 private final class IncomingWebNavigation: NSObject, WKNavigationDelegate {
-    private let onDone: () -> Void
+    private let onCommit: () -> Void
+    /// False when there is no page to show.
+    private let onDone: (Bool) -> Void
     private var didSignal = false
 
-    init(onDone: @escaping () -> Void) {
+    init(onCommit: @escaping () -> Void = {}, onDone: @escaping (Bool) -> Void) {
+        self.onCommit = onCommit
         self.onDone = onDone
     }
 
-    private func signal() {
+    private func signal(_ loaded: Bool) {
         guard !didSignal else { return }
         didSignal = true
-        onDone()
+        onDone(loaded)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        onCommit()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        signal()
+        signal(true)
     }
 
     func webView(
         _ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error
     ) {
-        signal()
+        // The page had started drawing, so there is something to show.
+        signal(true)
     }
 
     func webView(
@@ -492,6 +525,8 @@ private final class IncomingWebNavigation: NSObject, WKNavigationDelegate {
         didFailProvisionalNavigation navigation: WKNavigation!,
         withError error: Error
     ) {
-        signal()
+        // A redirect cancels the load before it; that is not a failure.
+        guard (error as NSError).code != NSURLErrorCancelled else { return }
+        signal(false)
     }
 }

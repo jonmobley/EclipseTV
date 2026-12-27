@@ -508,8 +508,8 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         libraryViewController.onAddWebsiteToAlbum = { [weak self] albumId in
             self?.promptAddWebsite(toAlbumId: albumId)
         }
-        libraryViewController.addMenuProvider = { [weak self] in
-            self?.makeAddMenu() ?? UIMenu(children: [])
+        libraryViewController.onRequestAddDrawer = { [weak self] in
+            self?.presentAddDrawer()
         }
         libraryViewController.onCreateSlideshow = { [weak self] albumId in
             self?.promptNewSlideshow(inShowId: albumId)
