@@ -135,8 +135,10 @@ final class QuestPollHostViewController: UIViewController {
         joinQRButton.addAction(UIAction { [weak self] _ in
             self?.presentJoinQR()
         }, for: .touchUpInside)
-        styleChip(blackButton, title: "Black", systemImage: "rectangle.fill")
+        // Icon only, like More: four titled chips don't fit a small iPhone.
+        styleChip(blackButton, title: nil, systemImage: "rectangle.fill")
         blackButton.accessibilityIdentifier = "questpoll.host.black"
+        blackButton.accessibilityLabel = "Black"
         blackButton.addAction(UIAction { [weak self] _ in
             self?.toggleBlack()
         }, for: .touchUpInside)
@@ -144,7 +146,7 @@ final class QuestPollHostViewController: UIViewController {
         moreButton.accessibilityLabel = "More"
         moreButton.showsMenuAsPrimaryAction = true
         let chips = UIStackView(
-            arrangedSubviews: [projectorQRButton, blackButton, joinQRButton, moreButton]
+            arrangedSubviews: [projectorQRButton, joinQRButton, blackButton, moreButton]
         )
         chips.axis = .horizontal
         chips.spacing = 8
@@ -190,7 +192,8 @@ final class QuestPollHostViewController: UIViewController {
             joinQRButton.heightAnchor.constraint(equalTo: projectorQRButton.heightAnchor),
             blackButton.heightAnchor.constraint(equalTo: projectorQRButton.heightAnchor),
             moreButton.heightAnchor.constraint(equalTo: projectorQRButton.heightAnchor),
-            moreButton.widthAnchor.constraint(equalToConstant: 48)
+            moreButton.widthAnchor.constraint(equalToConstant: 48),
+            blackButton.widthAnchor.constraint(equalToConstant: 48)
         ])
     }
 

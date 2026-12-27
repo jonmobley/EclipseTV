@@ -177,7 +177,7 @@ final class QuestPollQuestionEditorViewController: UITableViewController, UIText
         let cell = tableView.dequeueReusableCell(
             withIdentifier: QuestPollTextViewCell.reuseIdentifier, for: indexPath
         ) as? QuestPollTextViewCell ?? QuestPollTextViewCell()
-        cell.placeholder = "What to say or remember for this question"
+        cell.placeholder = "What to say at this question"
         cell.maxCharacters = QuestPollDraft.maxNoteCharacters
         cell.text = question.notes
         cell.textView.accessibilityIdentifier = "questpoll.question.notes"

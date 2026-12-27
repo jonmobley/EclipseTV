@@ -18,11 +18,11 @@ extension QuestPollHostViewController {
         let cover = session.effectiveDisplay.cover
         let isBlack = cover == .black
         if var config = blackButton.configuration {
-            config.title = isBlack ? "Show Poll" : "Black"
             config.image = UIImage(systemName: isBlack ? "eye" : "rectangle.fill")
             config.baseForegroundColor = isBlack ? .systemYellow : .white
             blackButton.configuration = config
         }
+        blackButton.accessibilityLabel = isBlack ? "Show Poll" : "Black"
         blackButton.accessibilityHint = isBlack
             ? "Takes the black screen down."
             : "Shows a black screen without changing the poll."
