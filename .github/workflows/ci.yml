@@ -158,6 +158,14 @@ jobs:
           fi
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
+      # Start the simulator and wait until it has finished starting up before any
+      # test runs. Left to xcodebuild, the start-up overlapped the tests and the
+      # runner's 7 GB ran out (load average over 600, tests frozen for minutes).
+      - name: Boot the simulator
+        run: |
+          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+
       # Unit tests only. The UI test targets need a booted simulator and app launch,
       # which is slow and flaky enough that it belongs in its own job if we want it.
       #
