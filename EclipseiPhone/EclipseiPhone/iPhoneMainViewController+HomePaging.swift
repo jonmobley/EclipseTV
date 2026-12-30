@@ -487,6 +487,12 @@ extension iPhoneMainViewController: UIScrollViewDelegate {
         libraryViewController.onRequestEdit = { [weak self] id in
             self?.beginEditCrop(forItemId: id)
         }
+        libraryViewController.onRequestEditSlide = { [weak self] id in
+            self?.editSlide(itemId: id)
+        }
+        libraryViewController.onRequestDuplicateSlide = { [weak self] id in
+            self?.duplicateSlide(itemId: id)
+        }
         libraryViewController.onRequestTrim = { [weak self] id in
             self?.beginTrimVideo(forItemId: id)
         }

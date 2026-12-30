@@ -813,3 +813,13 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   waits (web: once it is drawing; web video: when the player says it is playing); after 30 s, or if it can't load, the old
   picture stays and the phone says so. Content being left (website, PDF, countdown, Prompter) is retired with
   `retireAfterHandoff`, never hidden before the next item commits. AirPlay / HDMI only, not the Apple TV app.
+- **Slide designer on iPhone** (2026-12-30, `SlideDesigner/`, `iPhoneMainViewController+Slide.swift`): + ▸ Slide and a designed
+  slide's card menu (Edit Slide…, Duplicate Slide; Show page only). A slide is an ordinary PNG whose design (JSON, pictures
+  included) sits in a private chunk `ecSd` right after IHDR: the same file format as the Mac (eclipsepro
+  `Templates/SlideDesigner`; `SlideDesign*.swift` and `SlideDesignerModel*` are copies, keep them in step). The file must
+  keep its bytes and its `.png` name: go through `addMedia(localURL:)`, never a `UIImage` path (`MediaValidator.stillData`
+  re-encodes and drops the design). An edit is saved as a NEW picture swapped into the old one's place
+  (`LocalAlbumStore.replaceItem`), because other devices never re-download a picture id they already have; the old picture is
+  deleted unless another Show or a slideshow still uses it. With an Apple TV linked, a live slide keeps the old picture until
+  its card is tapped again. Exports strip the design (`SlideCards.exportCopy`). Tried in the simulator; not yet tried with
+  iCloud against the Mac, on AirPlay, or with an Apple TV. Not on iPhone: saved slide templates, copy and paste between slides.

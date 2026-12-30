@@ -202,6 +202,54 @@ final class LocalAlbumStore {
         scheduleShowSaveIfNeeded(albumId)
     }
 
+    /// Puts `newId` where `oldId` sits in the album: the same place in the
+    /// order, and the cover when the old one was. An edited slide is saved as
+    /// a new picture, and this is how it takes the old one's place.
+    ///
+    /// - Returns: False when the album does not hold `oldId` (nothing changed).
+    @discardableResult
+    func replaceItem(_ oldId: String, with newId: String, inAlbumId albumId: UUID) -> Bool {
+        guard let index = albums.firstIndex(where: { $0.id == albumId }),
+              let slot = albums[index].itemIds.firstIndex(of: oldId),
+              !albums[index].itemIds.contains(newId) else { return false }
+        albums[index].itemIds[slot] = newId
+        if var surface = albums[index].surfaceIds {
+            if let place = surface.firstIndex(of: oldId) { surface[place] = newId }
+            albums[index].surfaceIds = LocalAlbum.sanitizedSurface(
+                surface, itemIds: albums[index].itemIds
+            )
+        }
+        if albums[index].coverId == oldId { albums[index].coverId = newId }
+        SyncTombstones.markRemoved(oldId, in: &albums[index].deletedItemIds)
+        SyncTombstones.markAdded(newId, in: &albums[index].deletedItemIds)
+        persist(changedAlbumId: albumId)
+        scheduleShowSaveIfNeeded(albumId)
+        return true
+    }
+
+    /// Moves a member so it sits straight after another one (a copy beside
+    /// its original). Does nothing when either is not in the album.
+    func move(itemId: String, after anchorId: String, inAlbumId albumId: UUID) {
+        guard let index = albums.firstIndex(where: { $0.id == albumId }), itemId != anchorId,
+              albums[index].itemIds.contains(itemId),
+              albums[index].itemIds.contains(anchorId) else { return }
+        albums[index].itemIds = Self.moving(itemId, after: anchorId, in: albums[index].itemIds)
+        if let surface = albums[index].surfaceIds, surface.contains(anchorId) {
+            albums[index].surfaceIds = LocalAlbum.sanitizedSurface(
+                Self.moving(itemId, after: anchorId, in: surface), itemIds: albums[index].itemIds
+            )
+        }
+        persist(changedAlbumId: albumId)
+        scheduleShowSaveIfNeeded(albumId)
+    }
+
+    private static func moving(_ id: String, after anchor: String, in list: [String]) -> [String] {
+        var list = list.filter { $0 != id }
+        guard let place = list.firstIndex(of: anchor) else { return list + [id] }
+        list.insert(id, at: place + 1)
+        return list
+    }
+
     /// Removes `itemId` from the album when present.
     func remove(itemId: String, fromAlbumId albumId: UUID) {
         guard let index = albums.firstIndex(where: { $0.id == albumId }) else { return }

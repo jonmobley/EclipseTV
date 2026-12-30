@@ -377,6 +377,7 @@ extension iPhoneMainViewController {
             tool("Prompter", ThumbnailTypeIcon.prompter.systemName) { $0.addPrompter(toShowId: $1) },
             tool("Poll", "chart.bar.fill") { $0.libraryViewController.addLivePollCard(toShowId: $1) },
             tool("Q&A", "questionmark.bubble.fill") { $0.libraryViewController.addQACard(toShowId: $1) },
+            tool("Slide", ThumbnailTypeIcon.slide.systemName) { $0.addSlide(toShowId: $1) },
             tool("Template…", ThumbnailTypeIcon.template.systemName) { $0.addTemplate(toShowId: $1) },
         ]
     }

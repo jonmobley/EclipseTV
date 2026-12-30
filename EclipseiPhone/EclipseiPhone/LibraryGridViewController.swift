@@ -27,6 +27,10 @@ final class LibraryGridViewController: UIViewController {
     var onRequestResend: ((String) -> Void)?
     /// Invoked when the user chooses Crop — host opens the crop tool for that item.
     var onRequestEdit: ((String) -> Void)?
+    /// Open the slide designer on a designed slide (picture id).
+    var onRequestEditSlide: ((String) -> Void)?
+    /// Copy a designed slide and put the copy beside it (picture id).
+    var onRequestDuplicateSlide: ((String) -> Void)?
     /// Invoked when the user chooses Trim — host opens the video trimmer.
     var onRequestTrim: ((String) -> Void)?
     /// Invoked when the user chooses Thumbnail — host opens the video frame picker.

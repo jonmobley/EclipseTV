@@ -135,7 +135,9 @@ enum ShowMediaExporter {
         nodes.append(
             .file(title: mediaTitle(forId: id), pathExtension: url.pathExtension)
         )
-        sources.append(url)
+        // A designed slide leaves Eclipse as a plain picture: its editable
+        // design (which can hold other pictures) stays behind.
+        sources.append(SlideCards.exportCopy(of: url))
     }
 
     @MainActor

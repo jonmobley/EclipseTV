@@ -21,6 +21,8 @@ enum ThumbnailTypeIcon: Equatable {
     case countdown
     case prompter
     case template
+    /// A slide made in the slide designer (the + menu's Slide).
+    case slide
 
     /// SF Symbol for this kind of content, everywhere it is named: the + menu, tile
     /// placeholders and the hero. Website, PDF, Prompter and Slideshow use the same
@@ -39,6 +41,7 @@ enum ThumbnailTypeIcon: Equatable {
         case .countdown: return "timer"
         case .prompter: return "text.viewfinder"
         case .template: return "textformat"
+        case .slide: return "rectangle.and.pencil.and.ellipsis"
         }
     }
 
@@ -57,6 +60,7 @@ enum ThumbnailTypeIcon: Equatable {
         case .countdown: return "countdown"
         case .prompter: return "prompter"
         case .template: return "template"
+        case .slide: return "slide"
         }
     }
 

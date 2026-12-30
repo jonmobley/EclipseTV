@@ -735,6 +735,7 @@ extension LibraryGridViewController {
             },
             titleAction(for: item)
         ]
+        children.append(contentsOf: slideActions(for: item))
         children.append(noteAction(for: item))
         if item.isVideo {
             children.append(contentsOf: videoOptionActions(for: item))
