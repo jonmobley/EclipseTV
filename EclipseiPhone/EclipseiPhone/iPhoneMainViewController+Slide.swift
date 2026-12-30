@@ -23,10 +23,37 @@ extension iPhoneMainViewController {
     /// + ▸ Slide: opens the designer on a blank slide shaped like the Show.
     ///
     /// - Parameter showId: The open Show that receives the slide.
+    ///
+    /// Once a person has saved templates, a chooser comes first: Start Blank
+    /// or one of Your Templates.
     func addSlide(toShowId showId: UUID) {
         let isVertical = LocalAlbumStore.shared.album(id: showId)?.orientation == .portrait
         let blank = SlideDesign(blend: TitleSlideBlend.all[0], isVertical: isVertical)
-        presentSlideDesigner(blank, title: "New Slide", doneTitle: "Add") { [weak self] design in
+        guard !SlideTemplateStore.shared.templates.isEmpty else {
+            startSlide(blank, inShowId: showId)
+            return
+        }
+        guard !isAlreadyOpen(SlideTemplatePickerHostingController.self) else { return }
+        weak var host: UIViewController?
+        let picker = SlideTemplatePickerView(
+            templates: .shared,
+            isVertical: isVertical,
+            onChoose: { [weak self] design in
+                host?.dismiss(animated: true) {
+                    self?.startSlide(design ?? blank, inShowId: showId)
+                }
+            },
+            onCancel: { host?.dismiss(animated: true) }
+        )
+        let controller = SlideTemplatePickerHostingController(rootView: picker)
+        controller.modalPresentationStyle = .formSheet
+        host = controller
+        presentationAnchor.present(controller, animated: true)
+    }
+
+    /// Opens the designer on a new slide's starting design.
+    private func startSlide(_ start: SlideDesign, inShowId showId: UUID) {
+        presentSlideDesigner(start, title: "New Slide", doneTitle: "Add") { [weak self] design in
             guard let self else { return }
             guard let id = self.storeSlide(design, memberOf: showId, ownerShowId: showId) else {
                 self.showPresentationToast("Couldn't save the slide.")
@@ -168,3 +195,8 @@ extension iPhoneMainViewController {
 
 /// Named host so a second tap does not stack another designer.
 final class SlideDesignerHostingController: UIHostingController<SlideDesignerScreen> {}
+
+// MARK: - SlideTemplatePickerHostingController
+
+/// Named host so a second tap on Slide does not stack another chooser.
+final class SlideTemplatePickerHostingController: UIHostingController<SlideTemplatePickerView> {}

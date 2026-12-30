@@ -37,6 +37,10 @@ struct SlideDesignerScreen: View {
 
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var asksToDiscard = false
+    @State private var isNamingTemplate = false
+    @State private var templateName = ""
+    /// "Saved to Your Templates" or why it could not be saved.
+    @State private var templateNotice: String?
 
     // MARK: - Body
 
@@ -59,6 +63,19 @@ struct SlideDesignerScreen: View {
             .confirmationDialog("Discard your changes?", isPresented: $asksToDiscard, titleVisibility: .visible) {
                 Button("Discard Changes", role: .destructive, action: onCancel)
                 Button("Keep Editing", role: .cancel) {}
+            }
+            .alert("Save as Template", isPresented: $isNamingTemplate) {
+                TextField("Name", text: $templateName)
+                Button("Cancel", role: .cancel) {}
+                Button("Save", action: saveTemplate)
+            } message: {
+                Text("It shows under Your Templates when you add a slide.")
+            }
+            .alert(
+                templateNotice ?? "",
+                isPresented: Binding(get: { templateNotice != nil }, set: { if !$0 { templateNotice = nil } })
+            ) {
+                Button("OK", role: .cancel) {}
             }
         }
         .preferredColorScheme(.dark)
@@ -89,10 +106,25 @@ struct SlideDesignerScreen: View {
             }
             .disabled(!model.canUndo)
         }
+        ToolbarItem(placement: .primaryAction) {
+            Menu {
+                Button("Save as Template…", systemImage: "square.and.arrow.down.on.square") {
+                    templateName = model.design.cardName
+                    isNamingTemplate = true
+                }
+            } label: {
+                Label("More", systemImage: "ellipsis.circle")
+            }
+        }
         ToolbarItem(placement: .confirmationAction) {
             Button(doneTitle) { onDone(model.design) }
                 .fontWeight(.semibold)
         }
+    }
+
+    private func saveTemplate() {
+        let saved = SlideTemplateStore.shared.save(model.design, named: templateName)
+        templateNotice = saved == nil ? "The template could not be saved." : "Saved to Your Templates"
     }
 
     private var addBar: some View {

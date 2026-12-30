@@ -121,6 +121,44 @@ struct SlideDesignerTests {
         #expect(SlideDesign(blend: TitleSlideBlend.all[0]).cardName == SlideDesign.fallbackName)
     }
 
+    // MARK: - Templates
+
+    private func templateFolder() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("SlideTemplates-\(UUID().uuidString)")
+    }
+
+    @Test func aSavedTemplateIsThereAfterTheAppRestarts() throws {
+        let folder = templateFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let design = sampleDesign()
+        let saved = try #require(SlideTemplateStore(folder: folder).save(design, named: "  Awards  "))
+        #expect(saved.name == "Awards")
+        let reopened = SlideTemplateStore(folder: folder)
+        #expect(reopened.templates == [saved])
+        #expect(reopened.templates.first?.design == design)
+    }
+
+    @Test func aTemplateWithNoNameTakesTheSlidesFirstWords() throws {
+        let folder = templateFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(SlideTemplateStore(folder: folder).save(sampleDesign(), named: "   ")?.name == "Team Awards")
+    }
+
+    @Test func aDeletedTemplateStaysDeleted() throws {
+        let folder = templateFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = SlideTemplateStore(folder: folder)
+        let first = try #require(store.save(sampleDesign(), named: "One"))
+        let second = try #require(store.save(sampleDesign(isVertical: true), named: "Two"))
+        store.delete(first.id)
+        #expect(store.templates == [second])
+        #expect(SlideTemplateStore(folder: folder).templates == [second])
+    }
+
+    @Test func aStoreWithNoFolderStartsEmpty() {
+        #expect(SlideTemplateStore(folder: templateFolder()).templates.isEmpty)
+    }
+
     // MARK: - The Show
 
     @Test func anEditedSlideKeepsItsPlaceAndCover() throws {

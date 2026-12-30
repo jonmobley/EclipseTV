@@ -821,5 +821,5 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   re-encodes and drops the design). An edit is saved as a NEW picture swapped into the old one's place
   (`LocalAlbumStore.replaceItem`), because other devices never re-download a picture id they already have; the old picture is
   deleted unless another Show or a slideshow still uses it. With an Apple TV linked, a live slide keeps the old picture until
-  its card is tapped again. Exports strip the design (`SlideCards.exportCopy`). Tried in the simulator; not yet tried with
-  iCloud against the Mac, on AirPlay, or with an Apple TV. Not on iPhone: saved slide templates, copy and paste between slides.
+  its card is tapped again. Exports strip the design (`SlideCards.exportCopy`). Saved templates (2026-12-30, `SlideTemplateStore`, JSON files in Application Support/SlideTemplates, this device only, like the Mac: no sync): designer ⋯ ▸ Save as Template…; + ▸ Slide shows a chooser (Start Blank + Your Templates) only once a template exists. Tried in the simulator; not yet tried with
+  iCloud against the Mac, on AirPlay, or with an Apple TV. Not on iPhone: copy and paste between slides.
