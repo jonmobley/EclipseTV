@@ -69,10 +69,15 @@ struct CameraRecordingClockTests {
         hero.setCameraCaptureVisible(true, isRecording: false)
         #expect(hero.cameraRecordingPill == nil)
 
-        hero.setCameraRecordingTime(since: Date().addingTimeInterval(-65))
+        let start = Date().addingTimeInterval(-65)
+        hero.setCameraRecordingTime(since: start)
         hero.layoutIfNeeded()
         let pill = try #require(hero.cameraRecordingPill)
-        #expect(hero.cameraRecordingLabel?.text == "1:05")
+        // A busy machine can take seconds to get here, so any time from the start
+        // of this test to now is an honest reading (GitHub once showed "1:06").
+        let newest = max(65, Int(Date().timeIntervalSince(start)))
+        let honest = (65...newest).map { CameraManager.recordingClockText(elapsed: TimeInterval($0)) }
+        #expect(honest.contains(hero.cameraRecordingLabel?.text ?? ""))
         #expect(abs(pill.center.x - hero.bounds.midX) < 1)
         #expect(pill.frame.minY < 20)
 
