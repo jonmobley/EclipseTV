@@ -160,9 +160,14 @@ jobs:
 
       # Unit tests only. The UI test targets need a booted simulator and app launch,
       # which is slow and flaky enough that it belongs in its own job if we want it.
+      #
+      # Parallel testing is off: it boots a second, cloned simulator, and on the
+      # runner's 7 GB that ran the machine out of memory for about 8 minutes at the
+      # start of every run, failing whichever timing test was unlucky.
       - name: Run unit tests
         run: |
           xcodebuild test \
+            -parallel-testing-enabled NO \
             -project "${{ matrix.project }}" \
             -scheme "${{ matrix.scheme }}" \
             -destination "platform=${{ matrix.simulator_platform }},id=${{ steps.sim.outputs.udid }}" \
