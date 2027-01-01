@@ -828,3 +828,7 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   deleted unless another Show or a slideshow still uses it. With an Apple TV linked, a live slide keeps the old picture until
   its card is tapped again. Exports strip the design (`SlideCards.exportCopy`). Saved templates (2026-12-30, `SlideTemplateStore`, JSON files in Application Support/SlideTemplates, this device only, like the Mac: no sync): designer ⋯ ▸ Save as Template…; + ▸ Slide shows a chooser (Start Blank + Your Templates) only once a template exists. Tried in the simulator; not yet tried with
   iCloud against the Mac, on AirPlay, or with an Apple TV. Not on iPhone: copy and paste between slides.
+- Words on the live controls (iPhone, 2027-01-01, owner): the row above the preview reads Screenshot · Lock · Freeze ·
+  Black (White when that colour is picked), in the tabs' type with smaller icons; the control is still called Blackout
+  elsewhere. In the sideways column the words are 2 pt smaller (`LiveControlsRowView`); the row swipes sideways if
+  large text makes it too wide. iPad keeps icons in the header. Seen on an iPhone 17e simulator, not a real phone.
