@@ -44,6 +44,7 @@ extension LibraryGridViewController {
         row.isHidden = !(isShowMode && showsLiveHero)
         // Beside the cards (sideways) the row stays within the preview's column.
         row.limitWidth(to: isSideBySideChrome ? liveHeader : nil)
+        row.setNeedsLayout()
         let top = headerInset + liveControlsExtent
         heroTopConstraint?.constant = top
         sideBySideHeroTopConstraint?.constant = top
@@ -54,6 +55,9 @@ extension LibraryGridViewController {
 /// The words-and-icons row. As wide as its buttons when they fit; otherwise
 /// (large text, a narrow phone or column) it swipes sideways.
 final class LiveControlsRowView: UIScrollView {
+
+    /// The gap between buttons in the sideways column.
+    private static let columnSpacing: ClosedRange<CGFloat> = 2...12
 
     private let stack: UIStackView
     private var columnWidth: NSLayoutConstraint?
@@ -93,7 +97,28 @@ final class LiveControlsRowView: UIScrollView {
         columnWidth?.isActive = false
         columnWidth = column.map { widthAnchor.constraint(lessThanOrEqualTo: $0.widthAnchor) }
         columnWidth?.isActive = true
-        stack.spacing = column == nil ? 4 : 2
+        stack.spacing = column == nil ? 4 : Self.columnSpacing.lowerBound
         onCompactChange?(column != nil)
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        spreadInColumn()
+        super.layoutSubviews()
+    }
+
+    /// Sideways, shares the column's spare width out between the buttons, so a
+    /// wide preview gives them air and a narrow one still fits them all.
+    private func spreadInColumn() {
+        guard let column = columnWidth?.secondItem as? UIView, column.bounds.width > 0 else { return }
+        let shown = stack.arrangedSubviews.filter { !$0.isHidden }
+        guard shown.count > 1 else { return }
+        let buttons = shown.reduce(0) {
+            $0 + $1.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width
+        }
+        let spare = (column.bounds.width - buttons) / CGFloat(shown.count - 1)
+        let spacing = min(Self.columnSpacing.upperBound,
+                          max(Self.columnSpacing.lowerBound, spare.rounded(.down)))
+        if stack.spacing != spacing { stack.spacing = spacing }
     }
 }
