@@ -294,23 +294,31 @@ extension CameraManager: AVCaptureFileOutputRecordingDelegate {
     // MARK: - Recording audio (no blips in other apps' music)
 
     /// Called when a screen that can record appears (`owner` names it): turns the mic on now, so pressing record
-    /// or stop changes nothing about audio. Switching the mic on or off makes iOS re-route
+    /// or stop changes nothing about audio. Not with an AirPlay / HDMI screen attached: there
+    /// switching the audio held up the picture and blacked out the TV, so the mic waits for Record. Switching the mic on or off makes iOS re-route
     /// audio, which cuts other apps' music (Spotify…) for a moment; doing it at record
     /// start and stop put that cut on every recording.
+    @MainActor
     func armRecordingAudio(owner: String) {
+        let hasExternalScreen = ExternalDisplayManager.shared.isConnected
         sessionQueue.async { [weak self] in
             guard let self else { return }
             self.recordingAudioOwners.insert(owner)
             // Called on every hero refresh, also by a new owner (a photo refreshes the
             // Show's hero): touch the session only when there is something to add.
             let session = self.captureSession
-            guard self.needsRecordingReconfigurationLocked(session) else { return }
+            let needsMovieOutput = !session.outputs.contains(self.movieFileOutput)
+            let needsMicrophone = !hasExternalScreen
+                && self.needsRecordingReconfigurationLocked(session)
+            guard needsMovieOutput || needsMicrophone else { return }
             session.beginConfiguration()
             if !session.outputs.contains(self.movieFileOutput),
                session.canAddOutput(self.movieFileOutput) {
                 session.addOutput(self.movieFileOutput)
             }
-            self.attachMicrophoneInConfigurationLocked(session)
+            if !hasExternalScreen {
+                self.attachMicrophoneInConfigurationLocked(session)
+            }
             session.commitConfiguration()
         }
     }

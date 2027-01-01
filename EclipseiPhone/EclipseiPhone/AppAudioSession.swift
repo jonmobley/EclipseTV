@@ -49,13 +49,18 @@ enum AppAudioSession {
         pauseMusicForVideo ? [] : [.mixWithOthers]
     }
 
+    /// Options while the mic is on. `.allowAirPlay` matters: `.playAndRecord` without it
+    /// takes sound off the TV, and the AirPlay link renegotiating blacks the screen out
+    /// for seconds.
+    static let recordingOptions: AVAudioSession.CategoryOptions =
+        [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay]
+
     /// Before adding the mic to the capture session (when the full-screen camera opens):
     /// record without stopping other audio.
     /// Safe to call from any queue.
     static func beginRecording() {
         let session = AVAudioSession.sharedInstance()
-        let options: AVAudioSession.CategoryOptions =
-            [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP]
+        let options = recordingOptions
         lock.lock()
         if savedBeforeRecording == nil {
             savedBeforeRecording = (session.category, session.mode, session.categoryOptions)
@@ -86,6 +91,9 @@ enum AppAudioSession {
         savedBeforeRecording = nil
         lock.unlock()
         guard let saved else { return }
+        // Something else has set up audio since (a video starting as the camera left):
+        // putting the old category back would switch the route a second time.
+        guard AVAudioSession.sharedInstance().category == .playAndRecord else { return }
         do {
             try AVAudioSession.sharedInstance().setCategory(
                 saved.category,

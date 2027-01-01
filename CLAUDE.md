@@ -767,6 +767,11 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   `armRecordingAudio` configures only when the movie output or mic is missing, the mic stays on while the camera is on
   AirPlay / HDMI (`CameraManager.setCameraOnExternalScreen`), and `PresentationViewController` skips re-showing a camera
   (and, on re-assertion, a still / black / PDF) that is already up. Not yet tried on a real phone with a TV.
+- Camera audio and AirPlay (2027-01-01, `AppAudioSession.recordingOptions`): `.playAndRecord` must include
+  `.allowAirPlay`, or turning the mic on takes sound off the TV and the AirPlay link renegotiating delays the camera,
+  blacks the screen on leaving and stalls the next video. With an AirPlay / HDMI screen attached the mic is no longer
+  armed when the camera opens (only at Record). `endRecording` restores the old category only if the session is still
+  `.playAndRecord`. Not yet tried on a real phone with AirPlay.
 - Camera header + (2026-12-23, owner): the Pictures button by the shutter is gone. Header + (left of the gear) opens the
   add choices plus "All Pictures…" (the sheet with hide / rename / rotate / delete); Save as Preset moved beside Back.
   The first card shows the camera icon when it stands for the camera, as the Show's Camera card does.

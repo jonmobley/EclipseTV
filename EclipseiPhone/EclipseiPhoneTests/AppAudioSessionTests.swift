@@ -18,5 +18,7 @@ struct AppAudioSessionTests {
 
     @Test func pauseMusicForVideoTakesOverAudio() {
         #expect(AppAudioSession.presentationOptions(pauseMusicForVideo: true).isEmpty)
+        // Without this the camera's mic takes sound off AirPlay and blacks out the TV.
+        #expect(AppAudioSession.recordingOptions.contains(.allowAirPlay))
     }
 }
