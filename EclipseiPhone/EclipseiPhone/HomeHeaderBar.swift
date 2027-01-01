@@ -60,7 +60,7 @@ final class HomeHeaderBar: UIView {
     /// Screenshot, Lock, Freeze and Blackout on an iPhone: a row of their own
     /// that the Show page places above the preview (owner's call 2026-12-25).
     /// Nil on iPad, where they stay beside "+".
-    private(set) var liveControlsRow: UIStackView?
+    private(set) var liveControlsRow: LiveControlsRowView?
 
     /// The "+" was tapped.
     var onAdd: (() -> Void)?
@@ -131,6 +131,7 @@ final class HomeHeaderBar: UIView {
     private var isLiveLocked = false
     private var isBlackLive = false
     private var isFrozen = false
+    private var compactLiveControls = false
     private var blankKind = OutputBlankKind.current
     private var showsShowChrome = false
     private var isArranging = false
@@ -276,7 +277,7 @@ final class HomeHeaderBar: UIView {
         screenshotConfig.contentInsets = NSDirectionalEdgeInsets(
             top: 7, leading: 6, bottom: 5, trailing: 6
         )
-        screenshotButton.configuration = screenshotConfig
+        screenshotButton.configuration = liveControl(screenshotConfig, title: LiveScreenshot.title)
         screenshotButton.translatesAutoresizingMaskIntoConstraints = false
         screenshotButton.accessibilityLabel = LiveScreenshot.title
         screenshotButton.accessibilityHint =
@@ -486,13 +487,11 @@ final class HomeHeaderBar: UIView {
         }
         addSubview(trailingStack)
         addSubview(syncSpinner)
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            let row = UIStackView(arrangedSubviews: [
+        if labelsLiveControls {
+            let row = LiveControlsRowView(buttons: [
                 screenshotButton, lockButton, freezeButton, blackButton
             ])
-            row.alignment = .center
-            row.spacing = 28
-            row.translatesAutoresizingMaskIntoConstraints = false
+            row.onCompactChange = { [weak self] in self?.setLiveControlsCompact($0) }
             liveControlsRow = row
         }
 
@@ -634,13 +633,9 @@ final class HomeHeaderBar: UIView {
             addButton.heightAnchor.constraint(equalToConstant: 36),
             settingsButton.widthAnchor.constraint(equalToConstant: 36),
             settingsButton.heightAnchor.constraint(equalToConstant: 36),
-            screenshotButton.widthAnchor.constraint(equalToConstant: 36),
             screenshotButton.heightAnchor.constraint(equalToConstant: 36),
-            lockButton.widthAnchor.constraint(equalToConstant: 36),
             lockButton.heightAnchor.constraint(equalToConstant: 36),
-            freezeButton.widthAnchor.constraint(equalToConstant: 36),
             freezeButton.heightAnchor.constraint(equalToConstant: 36),
-            blackButton.widthAnchor.constraint(equalToConstant: 36),
             blackButton.heightAnchor.constraint(equalToConstant: 36),
             newShowButton.heightAnchor.constraint(equalToConstant: 36),
             selectActionsButton.heightAnchor.constraint(equalToConstant: 36),
@@ -650,6 +645,12 @@ final class HomeHeaderBar: UIView {
                 lessThanOrEqualTo: trailingStack.leadingAnchor, constant: -8
             )
         ])
+        if !labelsLiveControls {
+            NSLayoutConstraint.activate(
+                [screenshotButton, lockButton, freezeButton, blackButton]
+                    .map { $0.widthAnchor.constraint(equalToConstant: 36) }
+            )
+        }
         for button in [
             backButton, screenshotButton, lockButton, freezeButton, blackButton, settingsButton,
             addButton, addMusicButton, sortLibraryButton, addLibraryButton, newShowButton
@@ -665,6 +666,54 @@ final class HomeHeaderBar: UIView {
     }
 
     /// Toolbar-style icon button (plain SF Symbol, no stroked circle chrome).
+    /// An iPhone shows Screenshot, Lock, Freeze and Blackout on their own row,
+    /// with room for words. iPad keeps them as icons in the header.
+    private var labelsLiveControls: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
+    private func liveControl(
+        _ config: UIButton.Configuration, title: String
+    ) -> UIButton.Configuration {
+        labelsLiveControls
+            ? Self.liveControlConfig(config, title: title, compact: compactLiveControls)
+            : config
+    }
+
+    /// Sideways, the row shares a narrow column with the preview.
+    private func setLiveControlsCompact(_ compact: Bool) {
+        compactLiveControls = compact
+        if let config = screenshotButton.configuration {
+            screenshotButton.configuration = liveControl(config, title: LiveScreenshot.title)
+        }
+        applyLockButtonAppearance()
+        applyFreezeButtonAppearance()
+        applyBlackButtonAppearance()
+    }
+
+    /// The icon config with a smaller icon and its word, in the tabs' type.
+    static func liveControlConfig(
+        _ base: UIButton.Configuration, title: String, compact: Bool = false
+    ) -> UIButton.Configuration {
+        var config = base
+        config.title = title
+        config.image = base.image?.applyingSymbolConfiguration(
+            UIImage.SymbolConfiguration(pointSize: compact ? 13 : 15, weight: .medium)
+        )
+        config.imagePadding = compact ? 3 : 4
+        config.titleLineBreakMode = .byClipping
+        let side: CGFloat = compact ? 4 : 6
+        config.contentInsets = NSDirectionalEdgeInsets(
+            top: 6, leading: side, bottom: 6, trailing: side
+        )
+        config.titleTextAttributesTransformer =
+            UIConfigurationTextAttributesTransformer { incoming in
+                var outgoing = incoming
+                let font = HomeTabStripView.tabFont
+                outgoing.font = compact ? font.withSize(font.pointSize - 2) : font
+                return outgoing
+            }
+        return config
+    }
+
     static func barIconConfig(
         systemName: String,
         symbolConfig: UIImage.SymbolConfiguration,
@@ -1181,11 +1230,11 @@ final class HomeHeaderBar: UIView {
             config.contentInsets = NSDirectionalEdgeInsets(
                 top: 6, leading: 6, bottom: 6, trailing: 6
             )
-            lockButton.configuration = config
+            lockButton.configuration = liveControl(config, title: "Lock")
         } else {
-            lockButton.configuration = Self.barIconConfig(
-                systemName: name,
-                symbolConfig: symbolConfig
+            lockButton.configuration = liveControl(
+                Self.barIconConfig(systemName: name, symbolConfig: symbolConfig),
+                title: "Lock"
             )
         }
         lockButton.accessibilityValue = isLiveLocked ? "On" : "Off"
@@ -1204,11 +1253,11 @@ final class HomeHeaderBar: UIView {
             config.contentInsets = NSDirectionalEdgeInsets(
                 top: 6, leading: 6, bottom: 6, trailing: 6
             )
-            blackButton.configuration = config
+            blackButton.configuration = liveControl(config, title: blankKind.title)
         } else {
-            blackButton.configuration = Self.barIconConfig(
-                systemName: name,
-                symbolConfig: symbolConfig
+            blackButton.configuration = liveControl(
+                Self.barIconConfig(systemName: name, symbolConfig: symbolConfig),
+                title: blankKind.title
             )
         }
         blackButton.accessibilityValue = isBlackLive ? "On" : "Off"
@@ -1243,11 +1292,11 @@ final class HomeHeaderBar: UIView {
             config.contentInsets = NSDirectionalEdgeInsets(
                 top: 6, leading: 6, bottom: 6, trailing: 6
             )
-            freezeButton.configuration = config
+            freezeButton.configuration = liveControl(config, title: "Freeze")
         } else {
-            freezeButton.configuration = Self.barIconConfig(
-                systemName: name,
-                symbolConfig: symbolConfig
+            freezeButton.configuration = liveControl(
+                Self.barIconConfig(systemName: name, symbolConfig: symbolConfig),
+                title: "Freeze"
             )
         }
         freezeButton.accessibilityValue = isFrozen ? "On" : "Off"

@@ -109,6 +109,22 @@ struct LiveScreenshotTests {
         #expect(button?.accessibilityLabel == "Screenshot")
     }
 
+    @Test @MainActor func iPhoneRowNamesItsButtonsAndFollowsTheBlackoutColour() {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        let bar = HomeHeaderBar()
+        func titles() -> [String] {
+            let stack = bar.liveControlsRow?.subviews.compactMap { $0 as? UIStackView }.first
+            return stack?.arrangedSubviews.compactMap { ($0 as? UIButton)?.configuration?.title } ?? []
+        }
+        bar.setBlankKind(.black)
+        #expect(titles() == ["Screenshot", "Lock", "Freeze", "Black"])
+        bar.setBlankKind(.white)
+        bar.setBlackLive(true)
+        bar.setFrozen(true)
+        bar.setLiveLocked(true)
+        #expect(titles() == ["Screenshot", "Lock", "Freeze", "White"])
+    }
+
     // MARK: Hero
 
     @Test @MainActor func heroPictureIsOutputSizedAndPutsTheBadgesBack() {

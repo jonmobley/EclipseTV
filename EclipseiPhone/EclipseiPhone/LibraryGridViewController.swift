@@ -96,7 +96,7 @@ final class LibraryGridViewController: UIViewController {
     var heroTopConstraint: NSLayoutConstraint?
     var sideBySideHeroTopConstraint: NSLayoutConstraint?
     /// The header's Screenshot / Lock / Freeze / Blackout row (iPhone only).
-    var liveControlsRow: UIStackView?
+    var liveControlsRow: LiveControlsRowView?
     /// Stacked hero-above-grid constraints (phone portrait / iPad).
     var portraitChromeConstraints: [NSLayoutConstraint] = []
     /// Preview-left / grid-right constraints (phone + iPad landscape).
