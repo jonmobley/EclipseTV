@@ -74,6 +74,18 @@ struct MediaFitMenuTests {
         #expect(custom?.image == UIImage(systemName: "checkmark"))
     }
 
+    /// A resized overlay is neither Fit nor Fill any more, so neither is checked.
+    @Test func resizedOverlayLeavesFitAndFillUnchecked() {
+        let id = "fit-menu-\(UUID().uuidString)"
+        defer { MediaFramingStore.clear(forId: id) }
+        let menu = MediaFitMenu.make(
+            forId: id, offersFitFill: true, marksMode: false,
+            onSelectFit: { _ in }, onCustom: {}
+        )
+        let images = menu.children.compactMap { ($0 as? UIAction)?.image }
+        #expect(!images.contains(UIImage(systemName: "checkmark")!))
+    }
+
     @Test func aStillShapedLikeThePanelKeepsOnlyCustom() {
         // Fit and Fill are the same picture here, so offering them is offering a row
         // that does nothing. Custom stays: the cropper can still punch in and pan.

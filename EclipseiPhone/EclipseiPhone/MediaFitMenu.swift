@@ -20,10 +20,13 @@ enum MediaFitMenu {
     ///   but it still punches in and pans, so Reset takes over the job of getting
     ///   back to the whole photo.
     /// - Parameter allowsCustom: Pass false for video, which has Fit and Fill only.
+    /// - Parameter marksMode: Pass false to leave Fit and Fill unchecked, for an
+    ///   overlay that has since been resized or moved.
     static func make(
         forId id: String,
         offersFitFill: Bool,
         allowsCustom: Bool = true,
+        marksMode: Bool = true,
         onSelectFit: @escaping (MediaFitMode) -> Void,
         onCustom: @escaping () -> Void
     ) -> UIMenu {
@@ -36,7 +39,7 @@ enum MediaFitMenu {
             // Checkmark rides in the trailing image slot rather than `state:` so the
             // selected row keeps the same title inset as the others.
             actions = MediaFitMode.allCases.map { mode in
-                let isCurrent = !hasCustom && mode == current
+                let isCurrent = marksMode && !hasCustom && mode == current
                 return UIAction(
                     title: mode.rawValue,
                     image: UIImage(systemName: isCurrent ? "checkmark" : mode.iconName)

@@ -83,6 +83,35 @@ extension LibraryGridViewController {
         )
     }
 
+    /// Whether the overlay still sits where Screen Fit would put it; false once
+    /// Size or Position has moved it. True for anything that isn't an overlay.
+    func overlayFollowsScreenFit(_ item: LibraryItemDTO) -> Bool {
+        guard let entry = MediaOverlayStore.shared.entry(for: item.id),
+              let size = store.thumbnail(for: item.id)?.size else { return true }
+        let placement = MediaOverlayPlacement.matchingLive(
+            mediaSize: size,
+            outputAspect: MediaAspect.activeTarget,
+            isFill: MediaFitSettings.isFill(forId: item.id)
+        )
+        return abs(entry.scale - placement.scale) < 0.02
+            && abs(entry.centerX - placement.centerX) < 0.01
+            && abs(entry.centerY - placement.centerY) < 0.01
+    }
+
+    /// Moves an overlay to where Screen Fit (or Custom) now puts the picture.
+    func realignMediaOverlay(_ item: LibraryItemDTO) {
+        guard isMediaOverlay(item) else { return }
+        Task { @MainActor [weak self] in
+            guard let placement = await Self.liveOverlayPlacement(for: item),
+                  var entry = MediaOverlayStore.shared.entry(for: item.id) else { return }
+            entry.centerX = placement.centerX
+            entry.centerY = placement.centerY
+            entry.scale = placement.scale
+            MediaOverlayStore.shared.update(entry)
+            self?.reloadGridIfSafe()
+        }
+    }
+
     // MARK: - Private
 
     private func useAsOverlay(_ item: LibraryItemDTO) {
@@ -102,7 +131,7 @@ extension LibraryGridViewController {
     }
 
     /// Where `item` is drawn when shown live; nil when its file isn't on this phone.
-    private static func liveOverlayPlacement(
+    static func liveOverlayPlacement(
         for item: LibraryItemDTO
     ) async -> MediaOverlayPlacement? {
         guard let url = LocalMediaStore.shared.localURL(forId: item.id) else { return nil }

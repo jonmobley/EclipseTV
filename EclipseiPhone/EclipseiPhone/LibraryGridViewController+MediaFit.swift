@@ -21,14 +21,18 @@ extension LibraryGridViewController {
     /// A still already shaped like the panel drops Fit and Fill, since they are the
     /// same picture there. An unmeasured still keeps them: a row missing because a
     /// thumbnail happened to be purged is worse than a row that does nothing.
+    ///
+    /// An overlay keeps Fit and Fill whatever its shape: they are the way back to
+    /// full screen after Size has shrunk it.
     func screenFitMenu(for item: LibraryItemDTO) -> UIMenu {
         MediaFitMenu.make(
             forId: item.id,
-            offersFitFill: MediaFitAvailability.offersFitFill(
+            offersFitFill: isMediaOverlay(item) || MediaFitAvailability.offersFitFill(
                 forId: item.id,
                 isVideo: item.isVideo
             ),
             allowsCustom: !item.isVideo,
+            marksMode: overlayFollowsScreenFit(item),
             onSelectFit: { [weak self] mode in
                 self?.applyScreenFit(mode, to: item)
             },
@@ -43,12 +47,13 @@ extension LibraryGridViewController {
     func applyScreenFit(_ mode: MediaFitMode, to item: LibraryItemDTO) {
         let hadFraming = MediaFramingStore.hasFraming(forId: item.id)
         let modeChanged = MediaFitSettings.mode(forId: item.id) != mode
-        guard modeChanged || hadFraming else { return }
+        guard modeChanged || hadFraming || isMediaOverlay(item) else { return }
         MediaFramingStore.clear(forId: item.id)
         MediaFitSettings.setMode(mode, forId: item.id)
         EclipseSyncController.shared.backend.scheduleMediaPrefsSave(libraryId: item.id)
         Haptics.selection()
         connectionManager.sendImageFit(id: item.id, isFill: mode == .fill)
+        realignMediaOverlay(item)
         reloadLibraryGrid()
         refreshLiveHeader()
         if item.isVideo {
@@ -72,6 +77,7 @@ extension LibraryGridViewController {
             isFill: true,
             framing: framing
         )
+        realignMediaOverlay(item)
         reloadLibraryGrid()
         refreshLiveHeader()
         refreshLivePresentationIfNeeded(for: item)
@@ -103,6 +109,7 @@ extension LibraryGridViewController {
         Haptics.selection()
         let isFill = MediaFitSettings.isFill(forId: item.id)
         connectionManager.sendImageFit(id: item.id, isFill: isFill)
+        realignMediaOverlay(item)
         reloadLibraryGrid()
         refreshLiveHeader()
         refreshLivePresentationIfNeeded(for: item)

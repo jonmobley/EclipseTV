@@ -832,3 +832,5 @@ JSON fields, settings keys and the pairing protocol keep their old names (`Eclip
   Black (White when that colour is picked), in the tabs' type with smaller icons; the control is still called Blackout
   elsewhere. In the sideways column the words are 2 pt smaller (`LiveControlsRowView`); the row swipes sideways if
   large text makes it too wide. iPad keeps icons in the header. Seen on an iPhone 17e simulator, not a real phone.
+- Screen Fit on an overlay (2027-01-01): Fit / Fill show for every overlay, even one shaped like the screen (the way back to
+  full screen after Size shrinks it), and Fit / Fill / Custom move the overlay (`realignMediaOverlay`).
